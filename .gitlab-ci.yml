@@ -1,12 +1,28 @@
 stages:
+  - build
   - deploy
+
+build:
+  stage: build
+  image: node:18-alpine
+  script:
+    - npm ci
+    - npm run build
+  artifacts:
+    paths:
+      - dist/
+    expire_in: 1 hour
+  only:
+    - master
 
 deploy:
   stage: deploy
   script:
     - rm -rf /var/www/spotifint/
     - mkdir -p /var/www/spotifint/
-    - cp -r * /var/www/spotifint/
+    - cp -r dist/* /var/www/spotifint/
+  dependencies:
+    - build
   only:
     - master
   tags:

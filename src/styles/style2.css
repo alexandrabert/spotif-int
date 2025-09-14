@@ -59,7 +59,7 @@
 /* Importer une police locale */
 @font-face {
     font-family: 'Nico Moji';
-    src: url('/public/fonts/NicoMoji-Regular.ttf') format('truetype');
+    src: url('/fonts/NicoMoji-Regular.ttf') format('truetype');
     font-weight: normal;
     font-style: normal;
 }
@@ -151,6 +151,23 @@ nav {
     justify-content: flex-end;
     font-size: 0.2em;
     gap: 1%;
+}
+
+@media (max-width: 480px) {
+  nav {
+    font-size: 0.5em;
+    gap: 2px;
+    width: 50%;
+  }
+  
+  nav a {
+    margin: 1px 1px;
+    padding: 2px;
+  }
+  
+  nav p {
+    margin: 1px 1px;
+  }
 }
 
 @media (min-width: 520px) {
@@ -310,8 +327,9 @@ main {
   padding-top: 15px;
   background-color: #ffffff;
   border-radius: 20px;
-  width:640px;
-  height:480px
+  max-width:640px;
+  width: 100%;
+  min-height:480px
 }
 
 @media (min-width: 1773px) {
@@ -352,6 +370,13 @@ main {
   align-items: center;
 }
 
+@media (max-width: 480px) {
+  .category-container {
+    flex-direction: column;
+    gap: 10px;
+  }
+}
+
 .secret {
   position: absolute;
   left: 5px;
@@ -375,6 +400,30 @@ main {
     flex-direction: column;
     font-size: 1em;
 }
+
+@media (max-width: 480px) {
+  .main-btn {
+    width: 90%;
+    max-width: 300px;
+    margin: 5px 0;
+    padding: 10px;
+    flex-direction: row;
+    justify-content: flex-start;
+    text-align: left;
+  }
+  
+  .main-btn img {
+    width: 60px !important;
+    height: 60px;
+    margin-right: 15px;
+  }
+  
+  .main-btn p {
+    margin: 0;
+    font-size: 1.1em;
+  }
+}
+
 @media (min-width: 650px) {
   .main-btn{
     width: 170px;
@@ -441,6 +490,35 @@ main {
   display: flex;
   align-items: center;
   flex-direction: column;
+}
+
+@media (max-width: 480px) {
+  .sub-container {
+    flex-direction: column;
+    gap: 10px;
+    padding: 15px;
+  }
+  
+  .sub-btn {
+    width: 90%;
+    max-width: 280px;
+    flex-direction: row;
+    justify-content: flex-start;
+    text-align: left;
+    margin: 5px 0;
+    padding: 8px;
+  }
+  
+  .sub-btn img {
+    width: 50px !important;
+    height: 50px !important;
+    margin-right: 15px;
+  }
+  
+  .sub-btn p {
+    margin: 0 !important;
+    font-size: 0.9em !important;
+  }
 }
 
 .sub-btn:hover {

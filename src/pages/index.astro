@@ -1,0 +1,161 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Header from "../components/Header.astro";
+---
+
+<Layout title="Spotif'INT">
+  <Header showBackButton={false} />
+
+  <main>
+    <!-- Contenu principal aligné -->
+    <div class="main-container">
+      <div class="logo-image mobile-order-1">
+        <img src="/images/SpotifINTlogoText.png" alt="LogoTexte" />
+      </div>
+      <div class="text-content mobile-order-2">
+        <h1 class="sub-title">
+          Tous les <span class="blue">sons</span><br /> de l'INT
+        </h1>
+        <a class="add-btn mobile-order-3" href="/formulaire">Ajouter un son</a>
+      </div>
+    </div>
+  </main>
+
+  <!-- Sous boutons BDE -->
+  <section id="categoryBDE" class="sub-container hidden">
+    <a class="sub-btn" href="/category/bde">
+      <img src="/images/logoBDE.png" alt="BDE" />
+      <p>Mandat et Listes</p>
+    </a>
+
+    <a class="sub-btn" href="/category/intv">
+      <img src="/images/logoINTv.png" alt="INTv" />
+      <p>INTv</p>
+    </a>
+
+    <a class="sub-btn" href="/category/bpm">
+      <img src="/images/logoBPM.png" alt="BPM" />
+      <p>BPM</p>
+    </a>
+
+    <a class="sub-btn" href="/category/absinthe">
+      <img src="/images/logoAbsINThe.png" alt="AbsINThe" />
+      <p>AbsINThe</p>
+    </a>
+
+    <a class="sub-btn" href="/category/autre_bde">
+      <img src="/images/logoAutre.png" alt="Autre" />
+      <p>Autre</p>
+    </a>
+  </section>
+
+  <!-- Catégories principales-->
+  <section class="category-container">
+    <a class="main-btn" id="scroll-btn" data-target="categoryBDE">
+      <img src="/images/logoBDE.png" alt="BDE" />
+      <p>BDE et Listes</p>
+    </a>
+
+    <a class="main-btn" href="/category/asint">
+      <img src="/images/logoASINT.png" alt="ASINT" />
+      <p>ASINT</p>
+    </a>
+
+    <a class="main-btn" href="/category/bda">
+      <img src="/images/logoBDA.png" alt="BDA" />
+      <p>BDA</p>
+    </a>
+
+    <a class="main-btn" href="/category/minet">
+      <img src="/images/logoMiNET_noir.png" alt="MiNET" />
+      <p>MiNET</p>
+    </a>
+
+    <a class="main-btn" href="/category/autre_assos">
+      <img src="/images/logoAutre.png" alt="Autre" />
+      <p>Autre</p>
+    </a>
+
+    <a class="secret" href="/category/secret">secret</a>
+  </section>
+</Layout>
+
+<script>
+  // Add the scroll functionality for the BDE category button
+  document.addEventListener("DOMContentLoaded", () => {
+    const scrollBtn = document.getElementById("scroll-btn");
+    if (scrollBtn) {
+      scrollBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        const target = document.getElementById("categoryBDE");
+        if (target) {
+          target.classList.toggle("hidden");
+          target.scrollIntoView({ behavior: "smooth" });
+        }
+      });
+    }
+  });
+</script>
+
+<style>
+  /* Styles pour l'ordre mobile responsive */
+  @media (max-width: 768px) {
+    .main-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .mobile-order-1 {
+      order: 1;
+      margin-bottom: 1.5rem;
+    }
+
+    .mobile-order-2 {
+      order: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .mobile-order-3 {
+      order: 3;
+      margin-top: 1rem;
+    }
+
+    .logo-image {
+      max-width: 280px;
+      margin: 0;
+    }
+
+    .text-content {
+      width: 100%;
+    }
+
+    .sub-title {
+      margin-bottom: 0.5rem;
+      text-align: center;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .mobile-order-1 {
+      margin-bottom: 1rem;
+    }
+
+    .logo-image {
+      max-width: 240px;
+    }
+
+    .sub-title {
+      font-size: 1.8rem;
+      line-height: 1.2;
+    }
+
+    .add-btn {
+      padding: 0.8rem 1.5rem;
+      font-size: 0.9rem;
+    }
+  }
+</style>

@@ -1,0 +1,29 @@
+---
+export interface Props {
+  title: string;
+  description?: string;
+}
+
+const { title, description = "Tous les sons de l'INT" } = Astro.props;
+---
+
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/png" href="/images/SpotifINTlogo.png" />
+  </head>
+  <body>
+    <slot />
+    <footer id="target">
+      <p>Créé par Néréide | Alexandra BERT</p>
+    </footer>
+  </body>
+</html>
+
+<style is:global>
+  @import "../styles/style2.css";
+</style>

@@ -1,0 +1,51 @@
+---
+import type { AuthorImageProps } from "../data/media-types";
+
+export interface Props extends AuthorImageProps {}
+
+const { auteur, category } = Astro.props;
+
+// Function to get the correct image for a music item
+function getImageSrc(category: string, auteur: string): string {
+  if (category === "intv") {
+    return "/images/logoINTv.png";
+  }
+  return `/images/logo${encodeURIComponent(auteur)}.png`;
+}
+
+const imageSource = getImageSrc(category, auteur);
+---
+
+<img
+  src={imageSource}
+  alt={auteur}
+  class="author-image"
+  onerror="this.src='/images/logo_inconnu.svg'"
+/>
+
+<style>
+  .author-image {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid rgba(255, 255, 255, 0.2);
+    transition:
+      transform 0.3s ease,
+      border-color 0.3s ease;
+  }
+
+  .author-image:hover {
+    transform: scale(1.1);
+    border-color: rgba(255, 255, 255, 0.4);
+  }
+
+  /* Mobile responsiveness */
+  @media (max-width: 480px) {
+    .author-image {
+      width: 50px;
+      height: 50px;
+      border-width: 2px;
+    }
+  }
+</style>

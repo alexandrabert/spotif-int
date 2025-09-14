@@ -1,0 +1,32 @@
+---
+export interface Props {
+  showBackButton?: boolean;
+}
+
+const { showBackButton = true } = Astro.props;
+---
+
+<header>
+  <div class="header">
+    {
+      showBackButton && (
+        <a class="backbutton" href="/">
+          ←
+        </a>
+      )
+    }
+    {!showBackButton && <a class="backbutton" href="/" />}
+    <a class="logo" href="/">
+      <img src="/images/SpotifINTlogo.png" alt="SpotifINTLogo" />
+      <span>Spotif'<span class="blue">INT</span></span>
+    </a>
+
+    <nav>
+      <a href="/category/bde">Listes BDE</a>
+      <p>|</p>
+      <a href="/category/asint">Listes ASINT</a>
+      <p>|</p>
+      <a href="/category/intv">INTv</a>
+    </nav>
+  </div>
+</header>

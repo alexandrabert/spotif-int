@@ -1,0 +1,146 @@
+---
+import type { MediaInfo } from "../data/media-types";
+
+export interface Props {
+  mediaInfo: MediaInfo;
+  buttonId: string;
+  isVisible?: boolean;
+}
+
+const { mediaInfo, buttonId, isVisible = false } = Astro.props;
+
+// Déterminer le texte du bouton selon le type de média
+function getButtonText(mediaInfo: MediaInfo, isVisible: boolean): string {
+  if (isVisible) {
+    return "✖ Masquer le média";
+  }
+
+  switch (mediaInfo?.type) {
+    case "youtube":
+      return "▶ Afficher la vidéo";
+    case "soundcloud":
+      return "🎵 Afficher l'audio";
+    case "local":
+      return "📱 Afficher le média";
+    default:
+      return "▶ Afficher le média";
+  }
+}
+
+const buttonText = getButtonText(mediaInfo, isVisible);
+---
+
+<button
+  id={buttonId}
+  class="toggle-media-button"
+  data-media-info={JSON.stringify(mediaInfo)}
+  data-visible={isVisible}
+  type="button"
+>
+  <span class="button-icon">
+    {
+      isVisible
+        ? "✖"
+        : mediaInfo?.type === "youtube"
+          ? "▶"
+          : mediaInfo?.type === "soundcloud"
+            ? "🎵"
+            : mediaInfo?.type === "local"
+              ? "📱"
+              : "▶"
+    }
+  </span>
+  <span class="button-text">
+    {
+      isVisible
+        ? "Masquer le média"
+        : mediaInfo?.type === "youtube"
+          ? "Afficher la vidéo"
+          : mediaInfo?.type === "soundcloud"
+            ? "Afficher l'audio"
+            : mediaInfo?.type === "local"
+              ? "Afficher le média"
+              : "Afficher le média"
+    }
+  </span>
+</button>
+
+<style>
+  .toggle-media-button {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 10px 16px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    min-width: 160px;
+    justify-content: center;
+    text-align: center;
+    user-select: none;
+  }
+
+  .toggle-media-button:hover {
+    background: linear-gradient(135deg, #5a67d8 0%, #6b46c1 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  }
+
+  .toggle-media-button:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  }
+
+  .toggle-media-button[data-visible="true"] {
+    background: linear-gradient(135deg, #e53e3e 0%, #c53030 100%);
+  }
+
+  .toggle-media-button[data-visible="true"]:hover {
+    background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+  }
+
+  .button-icon {
+    font-size: 16px;
+    line-height: 1;
+  }
+
+  .button-text {
+    white-space: nowrap;
+  }
+
+  /* Mobile responsiveness */
+  @media (max-width: 768px) {
+    .toggle-media-button {
+      padding: 8px 12px;
+      font-size: 13px;
+      min-width: 140px;
+      gap: 0.4rem;
+    }
+
+    .button-icon {
+      font-size: 14px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .toggle-media-button {
+      padding: 6px 10px;
+      font-size: 12px;
+      min-width: 120px;
+      gap: 0.3rem;
+    }
+
+    .button-icon {
+      font-size: 13px;
+    }
+
+    .button-text {
+      font-size: 11px;
+    }
+  }
+</style>

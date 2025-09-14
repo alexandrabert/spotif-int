@@ -1,0 +1,354 @@
+import type { CategoriesData, MusicItem } from "./types";
+
+const SECRET_PASSWORD = "SpotifINT2025!";
+
+// Musiques BDE et Listes (beaucoup de contenu, donc séparé)
+const musiquesBDE: MusicItem[] = [
+  {
+    titre: "Once in a Blue Moon",
+    auteur: "Lycan",
+    lien: "https://youtu.be/tR7vw_kdywg",
+  },
+  {
+    titre: "Dans la nuit (Rap des listes)",
+    auteur: "Lycan",
+    lien: "https://youtu.be/2xvD0SCpits",
+  },
+  {
+    titre: "J'me coucherai pas (Rap des vieux)",
+    auteur: "Lycan",
+    lien: "https://youtu.be/V19GSZBOXYs",
+  },
+  {
+    titre: "Jusqu'à gagner",
+    auteur: "Lycan",
+    lien: "https://youtu.be/iJ9n4g9JKXk",
+  },
+  {
+    titre: "Traque (Rap de liste) - REMIX Fixette, Ziak",
+    auteur: "HYDRA",
+    lien: "https://www.youtube.com/embed/xTRPHDEBdjM",
+  },
+  {
+    titre:
+      "J'aime les vieux (Clip des vieux) - REMIX j'aime les moches, Max Doublil",
+    auteur: "HYDRA",
+    lien: "https://youtu.be/T_G_XxM-DE4",
+  },
+  {
+    titre: "J'étais BDE - Rap de fin de mandat",
+    auteur: "Aquila",
+    lien: "https://youtu.be/mWHlm_jx06c",
+  },
+  {
+    titre: "Jusqu'au dernier",
+    auteur: "Aquila",
+    lien: "https://youtu.be/dWEDdHaoFWI",
+  },
+  {
+    titre: "Procus (Rap de liste)",
+    auteur: "Aquila",
+    lien: "https://youtu.be/yh5IVhNgzqY",
+  },
+  {
+    titre: "Rap des vieux",
+    auteur: "Aquila",
+    lien: "https://youtu.be/eGuNinkpxnE",
+  },
+  {
+    titre: "Diamant",
+    auteur: "Skyfall",
+    lien: "https://youtu.be/wAR7FSb7TMw?list=RDwAR7FSb7TMw",
+  },
+  {
+    titre: "Braquage en finesse",
+    auteur: "Skyfall",
+    lien: "https://youtu.be/cGsilYjfYE4",
+  },
+  {
+    titre: "Lulu & Melo",
+    auteur: "Skyfall",
+    lien: "https://youtu.be/h4WXL99gO2g",
+  },
+  {
+    titre: "l'Histoire de ma liste (Julia REMIX DOJA)",
+    auteur: "Astro",
+    lien: "https://youtu.be/fyYrAMOy6Lc",
+  },
+  {
+    titre: "Astro décolle",
+    auteur: "Astro",
+    lien: "https://youtu.be/-PwVk_ETVBg",
+  },
+  {
+    titre: "Rap des vieux",
+    auteur: "Astro",
+    lien: "https://youtu.be/DSiRcOlTbaE",
+  },
+  {
+    titre: "Rap des vieux : Sous les étoiles et les prémix",
+    auteur: "Astro",
+    lien: "https://youtu.be/RFG4-p0dAvk",
+  },
+  {
+    titre: "Elle est bonne ta bière",
+    auteur: "Astro",
+    lien: "https://youtu.be/aZx4Gk9DgM4",
+  },
+  {
+    titre: "Amis ou pas",
+    auteur: "Astro",
+    lien: "https://youtu.be/DujKxlYvuik",
+  },
+  {
+    titre: "Dans l'Edda",
+    auteur: "Asgard",
+    lien: "https://youtu.be/hkLFMoXLc50",
+  },
+  {
+    titre: "R",
+    auteur: "Asgard",
+    lien: "https://youtu.be/qNI9rHQeyjA",
+  },
+  {
+    titre: "Je défendrai toujours Asgard",
+    auteur: "Asgard",
+    lien: "https://youtu.be/gbHuFl6WfZg?t=6",
+  },
+  {
+    titre: "Atl'ice",
+    auteur: "Atlas",
+    lien: "https://youtu.be/DLfdXVzLvjs?list=PLm0mNrqmLNpmTxf0_jDo2EJHzpf5xjmf5",
+  },
+  {
+    titre: "Étoiles",
+    auteur: "Horus",
+    lien: "https://youtu.be/4IULsmef4io",
+  },
+  {
+    titre: "Welcom to the party",
+    auteur: "Horus",
+    lien: "https://youtu.be/2m-74FB2Jc0",
+  },
+  {
+    titre: "J'aime la bite",
+    auteur: "Horus",
+    lien: "https://youtu.be/FrkyVm9G7jE?list=RDFrkyVm9G7jE",
+  },
+  {
+    titre: "The Last Stand",
+    auteur: "Blaze",
+    lien: "https://youtu.be/7H4mE1GL6Ko",
+  },
+];
+
+// Musiques INTv (beaucoup de contenu, donc séparé)
+const musiquesINTv: MusicItem[] = [
+  {
+    titre: "Double V",
+    auteur: "Piña Crewlada",
+    lien: "https://youtu.be/4-QBzUJfzyE",
+  },
+  {
+    titre: "Crew",
+    auteur: "Piña Crewlada",
+    lien: "https://youtu.be/wCDZSVwy7oQ",
+  },
+  {
+    titre: "Défaite (Hydra)",
+    auteur: "Piña Crewlada",
+    lien: "https://youtu.be/QzzNgiAfxDQ",
+  },
+  {
+    titre: "Agent Noir pt.2 - Glacial",
+    auteur: "Piña Crewlada",
+    lien: "https://youtu.be/vNAXvUkWWK8",
+  },
+  {
+    titre: "Youyou",
+    auteur: "Piña Crewlada",
+    lien: "https://youtu.be/O1HUrOx_rMM",
+  },
+  {
+    titre: "Dernière chance",
+    auteur: "Tabascrew",
+    lien: "https://youtu.be/g6FrhgFA50w",
+  },
+  {
+    titre: "Chasse",
+    auteur: "Tabascrew",
+    lien: "https://youtu.be/GQsxa8brZyQ",
+  },
+  {
+    titre: "DOSE",
+    auteur: "Tabascrew",
+    lien: "https://youtu.be/dgb-bBgjSKU",
+  },
+  {
+    titre: "Agent Noir",
+    auteur: "Tabascrew",
+    lien: "https://youtu.be/Et8p_SpoT1A",
+  },
+  {
+    titre: "Fleurs",
+    auteur: "Tiramicrew",
+    lien: "https://youtu.be/aYuuKqbZMXU",
+  },
+];
+
+// Musiques ASINT (assez de contenu, donc séparé)
+const musiquesASINT: MusicItem[] = [
+  {
+    titre: "FIAK x Angèle",
+    auteur: "Jackass",
+    lien: "https://youtu.be/OANEvCbdpnw",
+  },
+  {
+    titre: "Jackass retourne l'INT",
+    auteur: "Jackass",
+    lien: "https://youtu.be/soatTPR7qEY",
+  },
+  {
+    titre: "Son de campagne",
+    auteur: "Jackass",
+    lien: "https://youtu.be/QDiECOgsdxw?t=253",
+  },
+  {
+    titre: "J'me tire",
+    auteur: "Dickens",
+    lien: "https://youtu.be/EVu9bWH4RB4",
+  },
+  {
+    titre: "Trailer soirée Youyou",
+    auteur: "Dickens",
+    lien: "https://youtu.be/y_QHv2QjsKk?t=888",
+  },
+  {
+    titre: "ASINT toute la life",
+    auteur: "Kenobi",
+    lien: "https://youtu.be/iOrXN0eCpLc",
+  },
+  {
+    titre: "Kenobi recherché (TRAILER WES)",
+    auteur: "Kenobi",
+    lien: "https://youtu.be/c-bHsibrfiI",
+  },
+  {
+    titre: "Flou",
+    auteur: "Azteque",
+    lien: "https://youtu.be/Zu6fNWbgmu0",
+  },
+];
+
+// Données des catégories avec toutes les informations
+const categoriesData: CategoriesData = {
+  bde: {
+    id: "bde",
+    color: "navy",
+    link: "https://bde-imtbs-tsp.fr/fr/",
+    displayName: "BDE et Listes",
+    musics: musiquesBDE,
+  },
+  intv: {
+    id: "intv",
+    color: "#e70101",
+    link: null,
+    displayName: "INTv",
+    musics: musiquesINTv,
+  },
+  bpm: {
+    id: "bpm",
+    color: "black",
+    link: null,
+    displayName: "BPM",
+    musics: [
+      {
+        titre: "25BPMTRC",
+        auteur: "BPM",
+        lien: "https://soundcloud.com/glarev/bpm?utm_source=clipboard&utm_medium=text&utm_campaign=social_sharing",
+      },
+    ],
+  },
+  asint: {
+    id: "asint",
+    color: "rgb(255, 14, 115)",
+    link: null,
+    displayName: "ASINT",
+    musics: musiquesASINT,
+  },
+  bda: {
+    id: "bda",
+    color: "#ff0000",
+    link: null,
+    displayName: "BDA",
+    musics: [
+      {
+        titre: "J'aime la bite",
+        auteur: "Horus",
+        lien: "https://youtu.be/FrkyVm9G7jE?list=RDFrkyVm9G7jE",
+      },
+    ],
+  },
+  minet: {
+    id: "minet",
+    color: "#22CBEE",
+    link: null,
+    displayName: "MiNET",
+    musics: [
+      {
+        titre: "MiNET FR4",
+        auteur: "MiNET",
+        lien: "https://soundcloud.com/glarev/minetfr4?utm_source=clipboard&utm_medium=text&utm_campaign=social_sharing",
+      },
+    ],
+  },
+  secret: {
+    id: "secret",
+    color: "rgb(217, 189, 28)",
+    link: null,
+    displayName: "Secret",
+    musics: [
+      {
+        titre: "Rap des Tenture - Nathan B",
+        auteur: "HYDRA",
+        lien: "https://youtu.be/D-kjCbLjEO0?t=1212",
+      },
+      {
+        titre: "Drill Gustave",
+        auteur: "HYDRA",
+        lien: "Drill_Gustave.mov",
+      },
+    ],
+  },
+  absinthe: {
+    id: "absinthe",
+    color: "green",
+    link: null,
+    displayName: "AbsINThe",
+    musics: [],
+  },
+  autre_bde: {
+    id: "autre_bde",
+    color: "rgb(49, 49, 49)",
+    link: null,
+    displayName: "Autre BDE",
+    musics: [],
+  },
+  autre_assos: {
+    id: "autre_assos",
+    color: "rgb(49, 49, 49)",
+    link: null,
+    displayName: "Autre Associations",
+    musics: [],
+  },
+};
+
+// Compatibilité avec l'ancien format (pour la transition)
+const musicData = Object.fromEntries(
+  Object.entries(categoriesData).map(([key, category]) => [
+    key,
+    category.musics,
+  ])
+);
+export default categoriesData;
+export { musicData, SECRET_PASSWORD };

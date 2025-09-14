@@ -1,0 +1,194 @@
+---
+import type { MusicItemProps, MediaInfo } from "../data/media-types";
+import AuthorImage from "./AuthorImage.astro";
+import MediaToggleButton from "./MediaToggleButton.astro";
+import MediaPlayer from "./MediaPlayer.astro";
+
+export interface Props extends MusicItemProps {
+  index: number;
+}
+
+const { titre, auteur, lien, category, index } = Astro.props;
+
+// Function to extract media info from URL
+function extractMediaInfo(url: string): MediaInfo {
+  // YouTube
+  const youtubeRegex =
+    /(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/(?:[^\/\n\s]+\/\S+\/|(?:v|e(?:mbed)?)\/|\S*?[?&]v=)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
+  const youtubeMatch = url.match(youtubeRegex);
+  if (youtubeMatch) {
+    return { type: "youtube", url, videoId: youtubeMatch[1] };
+  }
+
+  // SoundCloud
+  if (url.includes("soundcloud.com")) {
+    return { type: "soundcloud", url };
+  }
+
+  // Local files
+  if (url.endsWith(".mov") || url.endsWith(".mp4") || url.endsWith(".mp3")) {
+    return { type: "local", url };
+  }
+
+  return { type: null, url };
+}
+
+const mediaInfo = extractMediaInfo(lien);
+const buttonId = `toggle-btn-${category}-${index}`;
+const containerId = `media-container-${category}-${index}`;
+---
+
+<div class="music-item" data-category={category} data-index={index}>
+  <div class="music-header">
+    <div class="author-section">
+      <AuthorImage auteur={auteur} category={category} />
+    </div>
+
+    <div class="info-section">
+      <h3 class="music-title">{titre}</h3>
+      <p class="music-author">{auteur}</p>
+    </div>
+
+    <div class="controls-section">
+      <MediaToggleButton mediaInfo={mediaInfo} buttonId={buttonId} />
+    </div>
+  </div>
+
+  <MediaPlayer
+    mediaInfo={mediaInfo}
+    title={`${titre} - ${auteur}`}
+    containerId={containerId}
+  />
+</div>
+
+<style>
+  .music-item {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    transition: all 0.3s ease;
+    backdrop-filter: blur(10px);
+  }
+
+  .music-item:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.2);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+  }
+
+  .music-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .author-section {
+    flex-shrink: 0;
+  }
+
+  .info-section {
+    flex-grow: 1;
+    min-width: 0; /* Pour permettre l'ellipsis */
+  }
+
+  .controls-section {
+    flex-shrink: 0;
+  }
+
+  .music-title {
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: #ffffff;
+    margin: 0 0 0.25rem 0;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .music-author {
+    font-size: 0.95rem;
+    color: #cccccc;
+    margin: 0;
+    font-weight: 400;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Mobile responsiveness */
+  @media (max-width: 768px) {
+    .music-item {
+      padding: 1.2rem;
+      margin-bottom: 1.2rem;
+      border-radius: 10px;
+    }
+
+    .music-header {
+      gap: 0.8rem;
+    }
+
+    .music-title {
+      font-size: 1.1rem;
+    }
+
+    .music-author {
+      font-size: 0.9rem;
+    }
+  }
+
+  @media (max-width: 650px) {
+    .music-header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+
+    .author-section,
+    .info-section,
+    .controls-section {
+      width: 100%;
+    }
+
+    .info-section {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .controls-section {
+      display: flex;
+      justify-content: center;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .music-item {
+      padding: 1rem;
+      margin-bottom: 1rem;
+      border-radius: 8px;
+    }
+
+    .music-header {
+      gap: 0.8rem;
+    }
+
+    .music-title {
+      font-size: 1rem;
+    }
+
+    .music-author {
+      font-size: 0.85rem;
+    }
+
+    .info-section {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.3rem;
+    }
+  }
+</style>

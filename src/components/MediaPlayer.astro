@@ -1,0 +1,144 @@
+---
+import type { MediaInfo } from "../data/media-types";
+import YouTubePlayer from "./YouTubePlayer.astro";
+import SoundCloudPlayer from "./SoundCloudPlayer.astro";
+import LocalMediaPlayer from "./LocalMediaPlayer.astro";
+
+export interface Props {
+  mediaInfo: MediaInfo;
+  title?: string;
+  containerId: string;
+}
+
+const { mediaInfo, title, containerId } = Astro.props;
+
+// Extraire l'ID vidéo YouTube si nécessaire
+function extractYouTubeId(url: string): string | null {
+  const regex =
+    /(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/(?:[^\/\n\s]+\/\S+\/|(?:v|e(?:mbed)?)\/|\S*?[?&]v=)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
+  const match = url.match(regex);
+  return match ? match[1] : null;
+}
+
+// Déterminer le type de fichier local
+function getLocalFileType(url: string): "video" | "audio" {
+  return url.endsWith(".mp3") ? "audio" : "video";
+}
+---
+
+<div
+  id={containerId}
+  class="media-player-container"
+  data-media-type={mediaInfo?.type || "unknown"}
+  style="max-height: 0; overflow: hidden; transition: max-height 0.4s ease;"
+>
+  {
+    mediaInfo?.type === "youtube" && mediaInfo.videoId && (
+      <YouTubePlayer videoId={mediaInfo.videoId} title={title} />
+    )
+  }
+
+  {
+    mediaInfo?.type === "soundcloud" && (
+      <SoundCloudPlayer url={mediaInfo.url} title={title} />
+    )
+  }
+
+  {
+    mediaInfo?.type === "local" && (
+      <LocalMediaPlayer
+        url={mediaInfo.url}
+        title={title}
+        type={getLocalFileType(mediaInfo.url)}
+      />
+    )
+  }
+
+  {
+    !mediaInfo?.type && (
+      <div class="unsupported-media">
+        <p>Type de média non supporté</p>
+        <a href={mediaInfo?.url} target="_blank" rel="noopener noreferrer">
+          Ouvrir dans un nouvel onglet
+        </a>
+      </div>
+    )
+  }
+</div>
+
+<style>
+  .media-player-container {
+    width: 100%;
+    background: rgba(0, 0, 0, 0.1);
+    border-radius: 8px;
+    margin-top: 1rem;
+    box-sizing: border-box;
+  }
+
+  .media-player-container[data-media-type="youtube"] {
+    background: rgb(255, 0, 0, 0.4);
+  }
+
+  .media-player-container[data-media-type="soundcloud"] {
+    background: rgb(255, 102, 0, 0.4);
+  }
+
+  .media-player-container[data-media-type="local"] {
+    background: rgb(51, 51, 51, 0.4);
+  }
+
+  .unsupported-media {
+    padding: 2rem;
+    text-align: center;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+  }
+
+  .unsupported-media p {
+    margin-bottom: 1rem;
+    color: #ccc;
+  }
+
+  .unsupported-media a {
+    color: #22cbee;
+    text-decoration: none;
+    font-weight: 500;
+    padding: 0.5rem 1rem;
+    border: 1px solid #22cbee;
+    border-radius: 4px;
+    transition: all 0.3s ease;
+  }
+
+  .unsupported-media a:hover {
+    background: #22cbee;
+    color: white;
+  }
+
+  /* Mobile responsiveness */
+  @media (max-width: 768px) {
+    .media-player-container {
+      border-radius: 6px;
+      margin-top: 0.8rem;
+    }
+
+    .unsupported-media {
+      padding: 1.5rem;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .media-player-container {
+      border-radius: 4px;
+      margin-top: 0.6rem;
+    }
+
+    .unsupported-media {
+      padding: 1rem;
+    }
+
+    .unsupported-media a {
+      font-size: 0.9rem;
+      padding: 0.4rem 0.8rem;
+    }
+  }
+</style>

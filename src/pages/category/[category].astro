@@ -1,0 +1,142 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import Header from "../../components/Header.astro";
+import MusicContainer from "../../components/MusicContainer.astro";
+import categoriesData from "../../data/data";
+import type { CategoryInfo } from "../../data/types";
+import { SECRET_HASH } from "../../utils/auth";
+
+export async function getStaticPaths() {
+  // Generate static paths for each category in the data
+  const categories = Object.keys(categoriesData);
+  const paths = [];
+
+  for (const category of categories) {
+    if (category === "secret") {
+      // Generate the secret path using the pre-computed SHA256 hash
+      paths.push({
+        params: { category: SECRET_HASH },
+        props: { category: SECRET_HASH, originalCategory: category },
+      });
+    } else {
+      // Generate normal category paths
+      paths.push({
+        params: { category: category.toLowerCase().replace(/\s+/g, "-") },
+        props: { category, originalCategory: category },
+      });
+    }
+  }
+
+  return paths;
+}
+
+const { category, originalCategory } = Astro.props;
+
+// Handle secret category access via hash
+let actualCategory = originalCategory;
+let info: CategoryInfo;
+
+if (originalCategory === "secret") {
+  // This is the secret category accessed via hash
+  info = categoriesData.Secret || {
+    id: "secret",
+    color: "#ff0000",
+    link: null,
+    displayName: "Page Secrète",
+    musics: [],
+  };
+  actualCategory = "secret";
+} else {
+  // Normal category
+  info = categoriesData[originalCategory] || {
+    id: "autre",
+    color: "rgb(49, 49, 49)",
+    link: null,
+    displayName: originalCategory,
+    musics: [],
+  };
+}
+---
+
+<Layout title={`Spotif'INT - ${info.displayName}`}>
+  <Header />
+
+  <main>
+    <div class="type_musique" id={info.id}>
+      {
+        info.link ? (
+          <a id="categorie" href={info.link} target="_blank">
+            {info.displayName}
+          </a>
+        ) : (
+          <h1 id="categorie">{info.displayName}</h1>
+        )
+      }
+    </div>
+
+    {
+      originalCategory === "secret" && (
+        <div class="secret-warning">
+          <p>
+            🔒 Cette catégorie est secrète et doit le rester ! <br />
+            Je compte sur toi pour ne pas la divulger
+          </p>
+        </div>
+      )
+    }
+
+    <MusicContainer category={actualCategory} />
+  </main>
+</Layout>
+
+<style define:vars={{ categoryColor: info.color }}>
+  .type_musique {
+    background-color: var(--categoryColor);
+  }
+
+  .secret-warning {
+    background: linear-gradient(
+      135deg,
+      rgba(255, 107, 107, 0.2) 0%,
+      rgba(197, 48, 48, 0.2) 100%
+    );
+    border: 2px solid #ff6b6b;
+    border-radius: 10px;
+    padding: 1.5rem;
+    margin: 2rem auto;
+    max-width: 800px;
+    text-align: center;
+    backdrop-filter: blur(10px);
+  }
+
+  .secret-warning p {
+    color: #ff6b6b;
+    font-weight: 600;
+    font-size: 1.1rem;
+    margin: 0;
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+  }
+
+  @media (max-width: 768px) {
+    .secret-warning {
+      margin: 1.5rem;
+      padding: 1.2rem;
+    }
+
+    .secret-warning p {
+      font-size: 1rem;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .secret-warning {
+      margin: 1rem;
+      padding: 1rem;
+      border-radius: 8px;
+    }
+
+    .secret-warning p {
+      font-size: 0.9rem;
+    }
+  }
+</style>
