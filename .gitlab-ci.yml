@@ -1,0 +1,13 @@
+stages:
+  - deploy
+
+deploy:
+  stage: deploy
+  script:
+    - rm -rf /var/www/spotifint/
+    - mkdir -p /var/www/spotifint/
+    - cp -r * /var/www/spotifint/
+  only:
+    - master
+  tags:
+    - webminet
