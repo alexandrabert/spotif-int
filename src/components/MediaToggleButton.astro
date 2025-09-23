@@ -19,9 +19,7 @@ function getButtonText(mediaInfo: MediaInfo, isVisible: boolean): string {
     case "youtube":
       return "▶ Afficher la vidéo";
     case "soundcloud":
-      return "🎵 Afficher l'audio";
-    case "local":
-      return "📱 Afficher le média";
+      return "▶ Afficher l'audio";
     default:
       return "▶ Afficher le média";
   }
@@ -38,17 +36,7 @@ const buttonText = getButtonText(mediaInfo, isVisible);
   type="button"
 >
   <span class="button-icon">
-    {
-      isVisible
-        ? "✖"
-        : mediaInfo?.type === "youtube"
-          ? "▶"
-          : mediaInfo?.type === "soundcloud"
-            ? "🎵"
-            : mediaInfo?.type === "local"
-              ? "📱"
-              : "▶"
-    }
+    {isVisible ? "✖" : "▶"}
   </span>
   <span class="button-text">
     {
@@ -71,7 +59,7 @@ const buttonText = getButtonText(mediaInfo, isVisible);
     align-items: center;
     gap: 0.5rem;
     padding: 10px 16px;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: var(--ASSOCIATION_COLOR);
     color: white;
     border: none;
     border-radius: 6px;
@@ -86,7 +74,7 @@ const buttonText = getButtonText(mediaInfo, isVisible);
   }
 
   .toggle-media-button:hover {
-    background: linear-gradient(135deg, #5a67d8 0%, #6b46c1 100%);
+    background: var(--ASSOCIATION_COLOR_HOVER);
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
   }

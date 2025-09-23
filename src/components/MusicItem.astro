@@ -39,17 +39,25 @@ const containerId = `media-container-${category}-${index}`;
 ---
 
 <div class="music-item" data-category={category} data-index={index}>
-  <div class="music-header">
-    <div class="author-section">
+  <div
+    class="music-table clickable-area"
+    data-button-id={buttonId}
+    data-container-id={containerId}
+  >
+    <div class="icon-column">
       <AuthorImage auteur={auteur} category={category} />
     </div>
 
-    <div class="info-section">
-      <h3 class="music-title">{titre}</h3>
-      <p class="music-author">{auteur}</p>
+    <div class="content-column">
+      <div class="title-row">
+        <h3 class="music-title">{titre}</h3>
+      </div>
+      <div class="artist-row">
+        <p class="music-author">{auteur}</p>
+      </div>
     </div>
 
-    <div class="controls-section">
+    <div class="button-column">
       <MediaToggleButton mediaInfo={mediaInfo} buttonId={buttonId} />
     </div>
   </div>
@@ -70,6 +78,7 @@ const containerId = `media-container-${category}-${index}`;
     border: 1px solid rgba(255, 255, 255, 0.1);
     transition: all 0.3s ease;
     backdrop-filter: blur(10px);
+    box-sizing: border-box;
   }
 
   .music-item:hover {
@@ -79,24 +88,59 @@ const containerId = `media-container-${category}-${index}`;
     box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
   }
 
-  .music-header {
-    display: flex;
-    align-items: center;
+  .music-table {
+    display: grid;
+    grid-template-columns: 60px 1fr auto;
     gap: 1rem;
-    margin-bottom: 0.5rem;
+    align-items: center;
   }
 
-  .author-section {
+  .clickable-area {
+    cursor: pointer;
+    transition: opacity 0.2s ease;
+  }
+
+  .clickable-area:hover {
+    opacity: 0.8;
+  }
+
+  .clickable-area.media-open {
+    cursor: default;
+  }
+
+  .clickable-area.media-open:hover {
+    opacity: 1;
+  }
+
+  .icon-column {
+    width: 60px;
     flex-shrink: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
   }
 
-  .info-section {
+  .content-column {
     flex-grow: 1;
     min-width: 0; /* Pour permettre l'ellipsis */
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
   }
 
-  .controls-section {
+  .title-row {
+    width: 100%;
+  }
+
+  .artist-row {
+    width: 100%;
+  }
+
+  .button-column {
     flex-shrink: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
   }
 
   .music-title {
@@ -128,7 +172,7 @@ const containerId = `media-container-${category}-${index}`;
       border-radius: 10px;
     }
 
-    .music-header {
+    .music-table {
       gap: 0.8rem;
     }
 
@@ -142,27 +186,17 @@ const containerId = `media-container-${category}-${index}`;
   }
 
   @media (max-width: 650px) {
-    .music-header {
-      flex-direction: column;
-      align-items: flex-start;
+    .music-table {
+      grid-template-columns: 50px 1fr;
       gap: 1rem;
     }
 
-    .author-section,
-    .info-section,
-    .controls-section {
-      width: 100%;
+    .button-column {
+      display: none; /* Hide button on smaller screens */
     }
 
-    .info-section {
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-    }
-
-    .controls-section {
-      display: flex;
-      justify-content: center;
+    .icon-column {
+      width: 50px;
     }
   }
 
@@ -173,8 +207,13 @@ const containerId = `media-container-${category}-${index}`;
       border-radius: 8px;
     }
 
-    .music-header {
+    .music-table {
       gap: 0.8rem;
+      grid-template-columns: 40px 1fr;
+    }
+
+    .icon-column {
+      width: 40px;
     }
 
     .music-title {
@@ -184,11 +223,76 @@ const containerId = `media-container-${category}-${index}`;
     .music-author {
       font-size: 0.85rem;
     }
-
-    .info-section {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 0.3rem;
-    }
   }
 </style>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    // Add click handlers to all clickable areas
+    const clickableAreas = document.querySelectorAll(".clickable-area");
+
+    clickableAreas.forEach((area) => {
+      area.addEventListener("click", function (this: HTMLElement, e: Event) {
+        // Don't trigger if clicking on the button itself
+        const target = e.target as Element;
+        if (target && target.closest(".button-column")) {
+          return;
+        }
+
+        const buttonId = this.dataset.buttonId;
+        const containerId = this.dataset.containerId;
+
+        if (containerId) {
+          const container = document.getElementById(containerId) as HTMLElement;
+
+          // Only trigger if media is not currently open
+          if (
+            container &&
+            (container.style.display === "none" || !container.style.display)
+          ) {
+            if (buttonId) {
+              const button = document.getElementById(buttonId) as HTMLElement;
+              if (button) {
+                button.click();
+              }
+            }
+          }
+        }
+      });
+    });
+
+    // Monitor media container visibility to update clickable state
+    const observer = new MutationObserver(function (mutations) {
+      mutations.forEach(function (mutation) {
+        if (
+          mutation.type === "attributes" &&
+          mutation.attributeName === "style"
+        ) {
+          const container = mutation.target as HTMLElement;
+          const clickableArea = document.querySelector(
+            `[data-container-id="${container.id}"]`
+          ) as HTMLElement;
+
+          if (clickableArea) {
+            if (container.style.display === "block") {
+              clickableArea.classList.add("media-open");
+            } else {
+              clickableArea.classList.remove("media-open");
+            }
+          }
+        }
+      });
+    });
+
+    // Observe all media containers
+    const mediaContainers = document.querySelectorAll(
+      '[id^="media-container-"]'
+    );
+    mediaContainers.forEach((container) => {
+      observer.observe(container, {
+        attributes: true,
+        attributeFilter: ["style"],
+      });
+    });
+  });
+</script>

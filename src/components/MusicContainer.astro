@@ -14,7 +14,7 @@ const categoryInfo = categoriesData[category];
 const musics: MusicItem[] = categoryInfo?.musics || [];
 ---
 
-<div id="musique-container" class="music-container">
+<div class="music-container">
   {
     musics.length === 0 ? (
       <div class="no-content-message">
@@ -41,14 +41,20 @@ const musics: MusicItem[] = categoryInfo?.musics || [];
 
 <style>
   .music-container {
-    max-width: 1200px;
+    width: 100%;
     margin: 0 auto;
-    padding: 0 1rem;
+    margin-top: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-around;
+    gap: 10%;
   }
 
   .music-list {
     display: flex;
     flex-direction: column;
+    width: 90%;
     gap: 0;
   }
 
@@ -112,8 +118,11 @@ const musics: MusicItem[] = categoryInfo?.musics || [];
 
   /* Mobile responsiveness */
   @media (max-width: 768px) {
+    .music-list {
+      width: 95%;
+    }
     .music-container {
-      padding: 0 0.5rem;
+      padding: 0 0rem;
     }
 
     .no-content-message {
@@ -137,7 +146,7 @@ const musics: MusicItem[] = categoryInfo?.musics || [];
 
   @media (max-width: 480px) {
     .music-container {
-      padding: 0 0.25rem;
+      padding: 0 0;
     }
 
     .no-content-message {

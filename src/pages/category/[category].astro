@@ -62,7 +62,7 @@ if (originalCategory === "secret") {
   <Header />
 
   <main>
-    <div class="type_musique" id={info.id}>
+    <div class="type-musique" id={info.id}>
       {
         info.link ? (
           <a id="categorie" href={info.link} target="_blank">
@@ -90,10 +90,18 @@ if (originalCategory === "secret") {
 </Layout>
 
 <style define:vars={{ categoryColor: info.color }}>
-  .type_musique {
+  .type-musique {
     background-color: var(--categoryColor);
   }
 
+  main {
+    --ASSOCIATION_COLOR: var(--categoryColor);
+    --ASSOCIATION_COLOR_HOVER: color-mix(
+      in srgb,
+      var(--categoryColor) 70%,
+      black 30%
+    );
+  }
   .secret-warning {
     background: linear-gradient(
       135deg,
