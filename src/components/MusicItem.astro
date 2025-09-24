@@ -39,12 +39,31 @@ function extractMediaInfo(url: string): MediaInfo {
   return { type: null, url };
 }
 
+// Generate unique ID for direct linking
+function generateMusicId(title: string, author: string): string {
+  const cleanTitle = title
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "-")
+    .replace(/-+/g, "-");
+  const cleanAuthor = author
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "-")
+    .replace(/-+/g, "-");
+  return `music-${cleanAuthor}-${cleanTitle}`;
+}
+
 const mediaInfo = extractMediaInfo(lien);
 const buttonId = `toggle-btn-${category}-${index}`;
 const containerId = `media-container-${category}-${index}`;
+const musicId = generateMusicId(titre, auteur);
 ---
 
-<div class="music-item" data-category={category} data-index={index}>
+<div
+  class="music-item"
+  id={musicId}
+  data-category={category}
+  data-index={index}
+>
   <div
     class="music-table clickable-area"
     data-button-id={buttonId}
@@ -231,6 +250,24 @@ const containerId = `media-container-${category}-${index}`;
       font-size: 0.85rem;
     }
   }
+
+  /* Highlight animation for direct links */
+  @keyframes highlight {
+    0% {
+      background: rgba(34, 203, 238, 0.3);
+      transform: scale(1.02);
+      box-shadow: 0 0 20px rgba(34, 203, 238, 0.4);
+    }
+    50% {
+      background: rgba(34, 203, 238, 0.2);
+      transform: scale(1.01);
+    }
+    100% {
+      background: rgba(255, 255, 255, 0.05);
+      transform: scale(1);
+      box-shadow: none;
+    }
+  }
 </style>
 
 <script>
@@ -301,5 +338,46 @@ const containerId = `media-container-${category}-${index}`;
         attributeFilter: ["style"],
       });
     });
+
+    // Handle URL fragments for direct linking to music items
+    function handleMusicLinking() {
+      const hash = window.location.hash;
+      if (hash && hash.startsWith("#music-")) {
+        const musicElement = document.querySelector(hash) as HTMLElement;
+        if (musicElement) {
+          // Scroll to the music item
+          musicElement.scrollIntoView({
+            behavior: "smooth",
+            block: "center",
+          });
+
+          // Find and click the toggle button to open the player
+          setTimeout(() => {
+            const clickableArea = musicElement.querySelector(
+              ".clickable-area"
+            ) as HTMLElement;
+            if (clickableArea) {
+              // Add highlight effect
+              musicElement.style.animation = "highlight 2s ease-out";
+
+              // Auto-open the player
+              const buttonId = clickableArea.dataset.buttonId;
+              if (buttonId) {
+                const button = document.getElementById(buttonId) as HTMLElement;
+                if (button) {
+                  button.click();
+                }
+              }
+            }
+          }, 500);
+        }
+      }
+    }
+
+    // Handle initial page load
+    handleMusicLinking();
+
+    // Handle hash changes (when navigating with browser back/forward)
+    window.addEventListener("hashchange", handleMusicLinking);
   });
 </script>

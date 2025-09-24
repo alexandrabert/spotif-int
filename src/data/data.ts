@@ -2,6 +2,12 @@ import type { CategoriesData, MusicItem } from "./types";
 
 const SECRET_PASSWORD = "SpotifINT2025!";
 
+// Featured music for home page: reference by category and index
+const featuredMusic = {
+  category: "intv",
+  index: 3,
+};
+
 // Musiques BDE et Listes (beaucoup de contenu, donc séparé)
 const musiquesBDE: MusicItem[] = [
   {
@@ -316,7 +322,7 @@ const categoriesData: CategoriesData = {
       {
         titre: "Drill Gustave",
         auteur: "HYDRA",
-        lien: "/musiques/Drill_Gustave.mp4",
+        lien: "/musiques/c",
       },
     ],
   },
@@ -351,4 +357,4 @@ const musicData = Object.fromEntries(
   ])
 );
 export default categoriesData;
-export { musicData, SECRET_PASSWORD };
+export { musicData, SECRET_PASSWORD, featuredMusic };

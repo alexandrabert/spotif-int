@@ -1,6 +1,8 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import Header from "../components/Header.astro";
+import FeaturedMusic from "../components/FeaturedMusic.astro";
+import { featuredMusic } from "../data/data";
 ---
 
 <Layout title="Spotif'INT">
@@ -20,6 +22,12 @@ import Header from "../components/Header.astro";
       </div>
     </div>
   </main>
+
+  <!-- Featured Music Section -->
+  <FeaturedMusic
+    category={featuredMusic.category}
+    index={featuredMusic.index}
+  />
 
   <!-- Sous boutons BDE -->
   <section id="categoryBDE" class="sub-container hidden">

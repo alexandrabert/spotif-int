@@ -1,0 +1,114 @@
+---
+import categoriesData from "../data/data";
+import MusicItemComponent from "./MusicItem.astro";
+
+export interface Props {
+  category: string;
+  index: number;
+}
+
+const { category, index } = Astro.props;
+if (!category || typeof index !== "number") {
+  // Hide section if featuredMusic is null or invalid
+  return null;
+}
+const musicItem = categoriesData[category]?.musics[index];
+function generateMusicId(title: string, author: string): string {
+  const cleanTitle = title
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "-")
+    .replace(/-+/g, "-");
+  const cleanAuthor = author
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "-")
+    .replace(/-+/g, "-");
+  return `music-${cleanAuthor}-${cleanTitle}`;
+}
+const musicId = musicItem
+  ? generateMusicId(musicItem.titre, musicItem.auteur)
+  : "";
+const link = `/category/${category}#${musicId}`;
+---
+
+<section class="featured-music-section">
+  <div class="featured-header">
+    <h2 class="featured-title">🎵 Musique en vedette</h2>
+    <p class="featured-subtitle">Découvrez le hit du moment</p>
+  </div>
+  {
+    musicItem && (
+      <a href={link} class="featured-music-link">
+        <MusicItemComponent
+          titre={musicItem.titre}
+          auteur={musicItem.auteur}
+          lien={musicItem.lien}
+          category={category}
+          index={index}
+        />
+      </a>
+    )
+  }
+</section>
+
+<style>
+  .featured-music-section {
+    background: linear-gradient(
+      135deg,
+      rgba(34, 203, 238, 0.1) 0%,
+      rgba(34, 203, 238, 0.05) 100%
+    );
+    border-radius: 16px;
+    padding: 2rem;
+    margin: 2rem 0;
+    border: 1px solid rgba(34, 203, 238, 0.2);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .featured-music-section::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--BLEUFONCE), var(--BLEUCLAIR));
+  }
+
+  .featured-header {
+    text-align: center;
+    margin-bottom: 1.5rem;
+  }
+
+  .featured-title {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--BLEUCLAIR);
+    margin: 0 0 0.5rem 0;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+  }
+
+  .featured-subtitle {
+    font-size: 1rem;
+    color: #cccccc;
+    margin: 0;
+    opacity: 0.9;
+  }
+
+  .featured-music-link {
+    display: block;
+    text-decoration: none;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    transition: all 0.3s ease;
+    backdrop-filter: blur(10px);
+    padding: 0;
+  }
+  .featured-music-link:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(34, 203, 238, 0.3);
+    transform: translateY(-2px);
+    box-shadow: 0 12px 30px rgba(34, 203, 238, 0.15);
+  }
+</style>
