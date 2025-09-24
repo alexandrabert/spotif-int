@@ -17,7 +17,13 @@ function extractMediaInfo(url: string): MediaInfo {
     /(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/(?:[^\/\n\s]+\/\S+\/|(?:v|e(?:mbed)?)\/|\S*?[?&]v=)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
   const youtubeMatch = url.match(youtubeRegex);
   if (youtubeMatch) {
-    return { type: "youtube", url, videoId: youtubeMatch[1] };
+    // Check for ?t= or &t= in the URL
+    const timeMatch = url.match(/[?&]t=(\d+)/);
+    let videoId = youtubeMatch[1];
+    if (timeMatch) {
+      videoId += `?start=${timeMatch[1]}`;
+    }
+    return { type: "youtube", url, videoId };
   }
 
   // SoundCloud
@@ -66,6 +72,7 @@ const containerId = `media-container-${category}-${index}`;
     mediaInfo={mediaInfo}
     title={`${titre} - ${auteur}`}
     containerId={containerId}
+    lazyLoad={true}
   />
 </div>
 

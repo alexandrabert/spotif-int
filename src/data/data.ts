@@ -316,7 +316,7 @@ const categoriesData: CategoriesData = {
       {
         titre: "Drill Gustave",
         auteur: "HYDRA",
-        lien: "/musiques/Drill_Gustave.mov",
+        lien: "/musiques/Drill_Gustave.mp4",
       },
     ],
   },
