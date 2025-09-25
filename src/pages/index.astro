@@ -3,6 +3,10 @@ import Layout from "../layouts/Layout.astro";
 import Header from "../components/Header.astro";
 import FeaturedMusic from "../components/FeaturedMusic.astro";
 import { featuredMusic } from "../data/data";
+
+import SpotifINTlogoText from "../assets/SpotifINTlogoText.png";
+import { Picture } from "astro:assets";
+import { Image } from "astro:assets";
 ---
 
 <Layout title="Spotif'INT">
@@ -12,7 +16,7 @@ import { featuredMusic } from "../data/data";
     <!-- Contenu principal aligné -->
     <div class="main-container">
       <div class="logo-image mobile-order-1">
-        <img src="/images/SpotifINTlogoText.png" alt="LogoTexte" />
+        <Image src={SpotifINTlogoText} alt="Logo SpotifINT" loading="eager" />
       </div>
       <div class="text-content mobile-order-2">
         <h1 class="sub-title">

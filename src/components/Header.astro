@@ -1,4 +1,9 @@
 ---
+import SearchBar from "./SearchBar.astro";
+
+import SpotifINTlogo from "../assets/SpotifINTlogo.png";
+import { Image } from "astro:assets";
+
 export interface Props {
   showBackButton?: boolean;
 }
@@ -11,23 +16,17 @@ const { showBackButton = true } = Astro.props;
     {
       showBackButton && (
         <a class="backbutton" href="/">
-          ←
+          {"⮜"}
         </a>
       )
     }
-    {!showBackButton && <a class="backbutton" href="/" />}
+    {!showBackButton && <div class="backbutton" />}
     <a class="logo" href="/">
-      <img src="/images/SpotifINTlogo.png" alt="SpotifINTLogo" />
+      <Image src={SpotifINTlogo} alt="SpotifINT Logo" />
       <span>Spotif'<span class="blue">INT</span></span>
     </a>
 
-    <nav>
-      <a href="/category/bde">Listes BDE</a>
-      <p>|</p>
-      <a href="/category/asint">Listes ASINT</a>
-      <p>|</p>
-      <a href="/category/intv">INTv</a>
-    </nav>
+    <SearchBar />
   </div>
 </header>
 

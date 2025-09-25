@@ -1,0 +1,479 @@
+---
+import categoriesData from "../data/data";
+
+// Get all non-secret songs for search
+const searchableMusic = Object.entries(categoriesData)
+  .filter(([category]) => category !== "secret")
+  .flatMap(([category, data]) =>
+    data.musics.map((music, index) => ({
+      ...music,
+      category,
+      index,
+      categoryName: data.displayName,
+    }))
+  );
+---
+
+<div class="search-container">
+  <input
+    type="text"
+    id="search-input"
+    placeholder="Rechercher par titre ou artiste..."
+    class="search-input"
+  />
+  <div id="search-results" class="search-results hidden"></div>
+</div>
+
+<style>
+  .search-container {
+    position: relative;
+    flex-grow: 1;
+    max-width: 400px;
+    margin: 0 1rem;
+  }
+
+  .search-input {
+    width: 100%;
+    padding: 0.5rem 1rem;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 20px;
+    background: rgb(37, 37, 37);
+    color: white;
+    font-size: 0.9rem;
+    outline: none;
+    transition: all 0.3s ease;
+  }
+
+  .search-input::placeholder {
+    color: rgba(255, 255, 255, 0.6);
+  }
+
+  .search-input:focus {
+    border-color: var(--BLEUCLAIR);
+    background: rgb(70, 70, 70);
+    box-shadow: 0 0 0 2px rgba(34, 203, 238, 1);
+  }
+
+  .search-results {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: rgba(30, 30, 30, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 8px;
+    max-height: 300px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    z-index: 1001;
+    backdrop-filter: blur(10px);
+    margin-top: 0.25rem;
+  }
+
+  .search-results.hidden {
+    display: none;
+  }
+
+  .search-result-item {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-decoration: none;
+    color: white;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    outline: none;
+  }
+
+  .search-result-item:hover,
+  .search-result-item:focus,
+  .search-result-item.highlighted {
+    background: rgba(34, 203, 238, 0.2);
+    transform: translateX(2px);
+  }
+
+  .search-result-item:last-child {
+    border-bottom: none;
+  }
+
+  .search-result-image {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    flex-shrink: 0;
+    transition: border-color 0.2s ease;
+  }
+
+  .search-result-item:hover .search-result-image,
+  .search-result-item:focus .search-result-image,
+  .search-result-item.highlighted .search-result-image {
+    border-color: var(--BLEUCLAIR);
+  }
+
+  .search-result-content {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .search-result-title {
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+    color: white;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .search-result-meta {
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.7);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .search-result-category {
+    color: var(--BLEUCLAIR);
+    font-weight: 500;
+  }
+
+  .no-results {
+    padding: 1rem;
+    text-align: center;
+    color: rgba(255, 255, 255, 0.6);
+    font-style: italic;
+  }
+
+  /* Mobile responsiveness */
+  @media (max-width: 768px) {
+    .search-container {
+      max-width: 250px;
+      margin: 0 0.5rem;
+      transition: all 0.3s ease;
+    }
+
+    .search-container.mobile-active {
+      position: fixed;
+      top: 20px;
+      left: 1rem;
+      right: 2.75rem;
+      max-width: none;
+      margin: 0;
+      z-index: 1100;
+    }
+
+    .search-input {
+      font-size: 1rem;
+      padding: 0.4rem 0.8rem;
+    }
+
+    .search-container.mobile-active .search-input {
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .search-results {
+      max-height: 250px;
+      left: -0.5rem;
+      right: -0.5rem;
+      width: calc(100vw - 2rem);
+      max-width: none;
+    }
+
+    .search-container.mobile-active .search-results {
+      left: 0;
+      right: 0;
+      width: 100%;
+      max-height: calc(100vh - 120px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    }
+
+    .search-result-item {
+      padding: 0.6rem 0.8rem;
+      gap: 0.5rem;
+    }
+
+    .search-result-image {
+      width: 35px;
+      height: 35px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .search-container {
+      max-width: 200px;
+    }
+
+    .search-container.mobile-active {
+      left: 0.5rem;
+      right: 2.5rem;
+    }
+
+    .search-input {
+      font-size: 1rem;
+    }
+
+    .search-results {
+      left: -0.5rem;
+      right: -0.5rem;
+      width: calc(100vw - 1rem);
+      max-width: none;
+    }
+
+    .search-container.mobile-active .search-results {
+      left: 0;
+      right: 0;
+      width: 100%;
+    }
+  }
+</style>
+
+<script define:vars={{ searchableMusic }}>
+  document.addEventListener("DOMContentLoaded", function () {
+    const searchInput = document.getElementById("search-input");
+    const searchResults = document.getElementById("search-results");
+    const searchContainer = searchInput.closest(".search-container");
+    let currentHighlightIndex = -1;
+
+    // Mobile active state management
+    function isMobile() {
+      return window.innerWidth <= 768;
+    }
+
+    function setMobileActive(active) {
+      if (isMobile()) {
+        if (active) {
+          searchContainer.classList.add("mobile-active");
+        } else {
+          searchContainer.classList.remove("mobile-active");
+        }
+      }
+    }
+
+    // Function to get the correct image for a music item (same as AuthorImage.astro)
+    function getImageSrc(category, auteur) {
+      if (category === "intv") {
+        return "/images/logoINTv.png";
+      }
+      return `/images/logo${encodeURIComponent(auteur)}.png`;
+    }
+
+    // Generate music ID for linking
+    function generateMusicId(title, author) {
+      const cleanTitle = title
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, "-")
+        .replace(/-+/g, "-");
+      const cleanAuthor = author
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, "-")
+        .replace(/-+/g, "-");
+      return `music-${cleanAuthor}-${cleanTitle}`;
+    }
+
+    // Normalize text for searching (remove accents, lowercase)
+    function normalizeText(text) {
+      return text
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9\s]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    // Search function
+    function search(query) {
+      if (!query || query.length < 2) {
+        searchResults.classList.add("hidden");
+        return;
+      }
+
+      const normalizedQuery = normalizeText(query);
+      const queryWords = normalizedQuery
+        .split(" ")
+        .filter((word) => word.length > 0);
+
+      const results = searchableMusic
+        .filter((music) => {
+          const normalizedTitle = normalizeText(music.titre);
+          const normalizedAuthor = normalizeText(music.auteur);
+          const combinedText = `${normalizedTitle} ${normalizedAuthor}`;
+
+          // Check if all query words are found in title or author
+          return queryWords.every((word) => combinedText.includes(word));
+        })
+        .slice(0, 8); // Limit to 8 results
+
+      displayResults(results);
+    }
+
+    // Display search results
+    function displayResults(results) {
+      if (results.length === 0) {
+        searchResults.innerHTML =
+          '<div style="padding: 1rem; text-align: center; color: rgba(255, 255, 255, 0.6); font-style: italic;">Aucun résultat trouvé</div>';
+      } else {
+        // Check if mobile
+        const isMobile = window.innerWidth <= 768;
+        const padding = isMobile ? "0.6rem 0.8rem" : "0.75rem 1rem";
+        const gap = isMobile ? "0.5rem" : "0.75rem";
+        const imageSize = isMobile ? "35px" : "40px";
+
+        searchResults.innerHTML = results
+          .map((music, index) => {
+            const musicId = generateMusicId(music.titre, music.auteur);
+            const link = `/category/${music.category}#${musicId}`;
+            const imageUrl = getImageSrc(music.category, music.auteur);
+
+            return `
+            <a href="${link}" class="search-result-item" data-index="${index}" tabindex="-1"
+               style="padding: ${padding}; border-bottom: 1px solid rgba(255, 255, 255, 0.1); cursor: pointer; transition: all 0.2s ease; text-decoration: none; color: white; display: flex; align-items: center; gap: ${gap}; outline: none;"
+               onmouseover="this.style.background='rgba(34, 203, 238, 0.2)'; this.style.transform='translateX(2px)'; this.querySelector('.search-result-image').style.borderColor='rgb(34, 203, 238)';"
+               onmouseout="if (!this.classList.contains('keyboard-highlighted')) { this.style.background=''; this.style.transform=''; this.querySelector('.search-result-image').style.borderColor='rgba(255, 255, 255, 0.2)'; }">
+              <img src="${imageUrl}" alt="${music.auteur}" class="search-result-image" 
+                   style="width: ${imageSize}; height: ${imageSize}; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255, 255, 255, 0.2); flex-shrink: 0; transition: border-color 0.2s ease;"
+                   onerror="this.src='/images/logo_inconnu.svg'" loading="lazy">
+              <div style="flex: 1; min-width: 0;">
+                <div style="font-weight: 600; margin-bottom: 0.25rem; color: white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${music.titre}</div>
+                <div style="font-size: 0.8rem; color: rgba(255, 255, 255, 0.7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                  ${music.auteur} • <span style="color: rgb(34, 203, 238); font-weight: 500;">${music.categoryName}</span>
+                </div>
+              </div>
+            </a>
+          `;
+          })
+          .join("");
+      }
+
+      searchResults.classList.remove("hidden");
+      // Reset highlight index
+      currentHighlightIndex = -1;
+      // Activate mobile mode when showing results
+      setMobileActive(true);
+    }
+
+    // Highlight management
+    function updateHighlight() {
+      const items = searchResults.querySelectorAll(".search-result-item");
+      items.forEach((item, index) => {
+        const image = item.querySelector(".search-result-image");
+        if (index === currentHighlightIndex) {
+          item.classList.add("keyboard-highlighted");
+          item.style.background = "rgba(34, 203, 238, 0.2)";
+          item.style.transform = "translateX(2px)";
+          if (image) image.style.borderColor = "rgb(34, 203, 238)";
+          item.scrollIntoView({ block: "nearest" });
+        } else {
+          item.classList.remove("keyboard-highlighted");
+          item.style.background = "";
+          item.style.transform = "";
+          if (image) image.style.borderColor = "rgba(255, 255, 255, 0.2)";
+        }
+      });
+    }
+
+    function navigateResults(direction) {
+      const items = searchResults.querySelectorAll(".search-result-item");
+      const noResults = searchResults.querySelector(".no-results");
+
+      if (noResults || items.length === 0) return;
+
+      if (direction === "down") {
+        currentHighlightIndex =
+          currentHighlightIndex < items.length - 1
+            ? currentHighlightIndex + 1
+            : 0;
+      } else if (direction === "up") {
+        currentHighlightIndex =
+          currentHighlightIndex > 0
+            ? currentHighlightIndex - 1
+            : items.length - 1;
+      }
+
+      updateHighlight();
+    }
+
+    // Event listeners
+    searchInput.addEventListener("input", function (e) {
+      currentHighlightIndex = -1; // Reset highlight when typing
+      search(e.target.value);
+    });
+
+    searchInput.addEventListener("focus", function (e) {
+      setMobileActive(true);
+      if (e.target.value.length >= 2) {
+        currentHighlightIndex = -1;
+        search(e.target.value);
+      }
+    });
+
+    searchInput.addEventListener("blur", function (e) {
+      // Delay hiding to allow for result clicks
+      setTimeout(() => {
+        if (!searchContainer.contains(document.activeElement)) {
+          setMobileActive(false);
+        }
+      }, 150);
+    });
+
+    // Hide results when clicking outside
+    document.addEventListener("click", function (e) {
+      if (!e.target.closest(".search-container")) {
+        searchResults.classList.add("hidden");
+        currentHighlightIndex = -1;
+        setMobileActive(false);
+      }
+    });
+
+    // Handle keyboard navigation
+    searchInput.addEventListener("keydown", function (e) {
+      const items = searchResults.querySelectorAll(".search-result-item");
+
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        if (!searchResults.classList.contains("hidden")) {
+          navigateResults("down");
+        }
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        if (!searchResults.classList.contains("hidden")) {
+          navigateResults("up");
+        }
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        if (currentHighlightIndex >= 0 && items[currentHighlightIndex]) {
+          items[currentHighlightIndex].click();
+        }
+      } else if (e.key === "Escape") {
+        searchResults.classList.add("hidden");
+        searchInput.blur();
+        currentHighlightIndex = -1;
+        setMobileActive(false);
+      }
+    });
+
+    // Handle mouse hover to sync with keyboard navigation
+    searchResults.addEventListener("mouseover", function (e) {
+      const item = e.target.closest(".search-result-item");
+      if (item && !item.classList.contains("no-results")) {
+        const items = Array.from(
+          searchResults.querySelectorAll(".search-result-item")
+        );
+        currentHighlightIndex = items.indexOf(item);
+        updateHighlight();
+      }
+    });
+
+    // Handle window resize to manage mobile active state
+    window.addEventListener("resize", function () {
+      if (!isMobile()) {
+        searchContainer.classList.remove("mobile-active");
+      }
+    });
+  });
+</script>

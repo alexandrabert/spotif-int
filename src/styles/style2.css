@@ -573,12 +573,21 @@ footer{
 
 /* Les sons */
 
-.backbutton {
+a.backbutton {
   color: white;
   text-decoration: none;
   margin: 5px;
+  width: 32px;
+  height: 32px;
   transition: transform 0.3s ease;
   transform-origin: center center;
+}
+
+div.backbutton {
+  margin: 5px;
+  width: 32px;
+  height: 32px;
+
 }
 
 .backbutton:hover {

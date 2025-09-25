@@ -240,7 +240,7 @@ function getLocalFileType(url: string): "video" | "audio" {
       } else if (mediaInfo?.type === "local") {
         const fileType = mediaInfo.url.endsWith(".mp3") ? "audio" : "video";
         content = `
-          <div class="local-media-player" style="width: 100%; background: rgba(51, 51, 51, 0.2); border-radius: 8px; padding: 1rem;">
+          <div class="local-media-player" style="width: 100%; background: rgba(51, 51, 51, 0.2); border-radius: 8px;">
             <${fileType} controls style="width: 100%; border-radius: 8px;">
               <source src="${mediaInfo.url}" type="${fileType}/${mediaInfo.url.split(".").pop()}">
               Votre navigateur ne supporte pas cet élément ${fileType}.

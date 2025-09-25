@@ -161,7 +161,7 @@ const musiquesINTv: MusicItem[] = [
     lien: "https://youtu.be/wCDZSVwy7oQ",
   },
   {
-    titre: "Défaite (Hydra)",
+    titre: "La défaite (Hydra)",
     auteur: "Piña Crewlada",
     lien: "https://youtu.be/QzzNgiAfxDQ",
   },
