@@ -58,6 +58,14 @@ const link = `/category/${category}#${musicId}`;
     border: 1px solid var(--BLEUCLAIR);
     position: relative;
     overflow: hidden;
+    box-sizing: border-box;
+  }
+
+  @media (max-width: 768px) {
+    .featured-music-section {
+      padding: 0.25rem;
+      margin: 1rem 0;
+    }
   }
 
   .featured-header {
