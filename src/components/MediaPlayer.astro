@@ -78,22 +78,9 @@ function getLocalFileType(url: string): "video" | "audio" {
 <style>
   .media-player-container {
     width: 100%;
-    background: rgba(0, 0, 0, 0.1);
     border-radius: 8px;
     margin-top: 1rem;
     box-sizing: border-box;
-  }
-
-  .media-player-container[data-media-type="youtube"] {
-    background: rgb(255, 0, 0, 0.4);
-  }
-
-  .media-player-container[data-media-type="soundcloud"] {
-    background: rgb(255, 102, 0, 0.4);
-  }
-
-  .media-player-container[data-media-type="local"] {
-    background: rgb(51, 51, 51, 0.4);
   }
 
   .unsupported-media {
