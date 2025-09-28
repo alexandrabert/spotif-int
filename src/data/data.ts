@@ -161,11 +161,6 @@ const musiquesINTv: MusicItem[] = [
     lien: "https://youtu.be/wCDZSVwy7oQ",
   },
   {
-    titre: "La défaite (Hydra)",
-    auteur: "Piña Crewlada",
-    lien: "https://youtu.be/QzzNgiAfxDQ",
-  },
-  {
     titre: "Agent Noir pt.2 - Glacial",
     auteur: "Piña Crewlada",
     lien: "https://youtu.be/vNAXvUkWWK8",
