@@ -24,7 +24,7 @@ const embedUrl = `https://www.youtube.com/embed/${videoId}`;
     position: relative;
     width: 100%;
     height: 0;
-    padding-bottom: 56.25%; /* Ratio 16:9 */
+    padding-bottom: 56.25%; /* 16:9 aspect ratio (9/16 * 100%) */
     background: #000;
     border-radius: 8px;
     overflow: hidden;
@@ -42,6 +42,29 @@ const embedUrl = `https://www.youtube.com/embed/${videoId}`;
   }
 
   /* Responsive design */
+  /* Large screens - ensure proper maximum width and centering */
+  @media (min-width: 1200px) {
+    .youtube-player {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+  }
+
+  @media (min-width: 1600px) {
+    .youtube-player {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+  }
+
+  /* Ultra-wide screens - prevent player from becoming too large */
+  @media (min-width: 2000px) {
+    .youtube-player {
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+  }
+
   @media (max-width: 768px) {
     .youtube-player {
       border-radius: 6px;
