@@ -25,71 +25,70 @@ import { Image } from "astro:assets";
         <a class="add-btn mobile-order-3" href="/formulaire">Ajouter un son</a>
       </div>
     </div>
+    <!-- Featured Music Section -->
+    <FeaturedMusic
+      category={featuredMusic.category}
+      index={featuredMusic.index}
+    />
+
+    <!-- Sous boutons BDE -->
+    <section id="categoryBDE" class="sub-container hidden">
+      <a class="sub-btn" href="/category/bde">
+        <img src="/images/logoBDE.png" alt="BDE" />
+        <p>Mandat et Listes</p>
+      </a>
+
+      <a class="sub-btn" href="/category/intv">
+        <img src="/images/logoINTv.png" alt="INTv" />
+        <p>INTv</p>
+      </a>
+
+      <a class="sub-btn" href="/category/bpm">
+        <img src="/images/logoBPM.png" alt="BPM" />
+        <p>BPM</p>
+      </a>
+
+      <a class="sub-btn" href="/category/absinthe">
+        <img src="/images/logoAbsINThe.png" alt="AbsINThe" />
+        <p>AbsINThe</p>
+      </a>
+
+      <a class="sub-btn" href="/category/autre_bde">
+        <img src="/images/logoAutre.png" alt="Autre" />
+        <p>Autre</p>
+      </a>
+    </section>
+
+    <!-- Catégories principales-->
+    <section class="category-container">
+      <a class="main-btn" id="scroll-btn" data-target="categoryBDE">
+        <img src="/images/logoBDE.png" alt="BDE" />
+        <p>BDE et Listes</p>
+      </a>
+
+      <a class="main-btn" href="/category/asint">
+        <img src="/images/logoASINT.png" alt="ASINT" />
+        <p>ASINT</p>
+      </a>
+
+      <a class="main-btn" href="/category/bda">
+        <img src="/images/logoBDA.png" alt="BDA" />
+        <p>BDA</p>
+      </a>
+
+      <a class="main-btn" href="/category/minet">
+        <img src="/images/logoMiNET_noir.png" alt="MiNET" />
+        <p>MiNET</p>
+      </a>
+
+      <a class="main-btn" href="/category/autre_assos">
+        <img src="/images/logoAutre.png" alt="Autre" />
+        <p>Autre</p>
+      </a>
+
+      <a class="secret" href="/category/secret">secret</a>
+    </section>
   </main>
-
-  <!-- Featured Music Section -->
-  <FeaturedMusic
-    category={featuredMusic.category}
-    index={featuredMusic.index}
-  />
-
-  <!-- Sous boutons BDE -->
-  <section id="categoryBDE" class="sub-container hidden">
-    <a class="sub-btn" href="/category/bde">
-      <img src="/images/logoBDE.png" alt="BDE" />
-      <p>Mandat et Listes</p>
-    </a>
-
-    <a class="sub-btn" href="/category/intv">
-      <img src="/images/logoINTv.png" alt="INTv" />
-      <p>INTv</p>
-    </a>
-
-    <a class="sub-btn" href="/category/bpm">
-      <img src="/images/logoBPM.png" alt="BPM" />
-      <p>BPM</p>
-    </a>
-
-    <a class="sub-btn" href="/category/absinthe">
-      <img src="/images/logoAbsINThe.png" alt="AbsINThe" />
-      <p>AbsINThe</p>
-    </a>
-
-    <a class="sub-btn" href="/category/autre_bde">
-      <img src="/images/logoAutre.png" alt="Autre" />
-      <p>Autre</p>
-    </a>
-  </section>
-
-  <!-- Catégories principales-->
-  <section class="category-container">
-    <a class="main-btn" id="scroll-btn" data-target="categoryBDE">
-      <img src="/images/logoBDE.png" alt="BDE" />
-      <p>BDE et Listes</p>
-    </a>
-
-    <a class="main-btn" href="/category/asint">
-      <img src="/images/logoASINT.png" alt="ASINT" />
-      <p>ASINT</p>
-    </a>
-
-    <a class="main-btn" href="/category/bda">
-      <img src="/images/logoBDA.png" alt="BDA" />
-      <p>BDA</p>
-    </a>
-
-    <a class="main-btn" href="/category/minet">
-      <img src="/images/logoMiNET_noir.png" alt="MiNET" />
-      <p>MiNET</p>
-    </a>
-
-    <a class="main-btn" href="/category/autre_assos">
-      <img src="/images/logoAutre.png" alt="Autre" />
-      <p>Autre</p>
-    </a>
-
-    <a class="secret" href="/category/secret">secret</a>
-  </section>
 </Layout>
 
 <script>

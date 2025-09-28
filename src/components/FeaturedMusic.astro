@@ -51,27 +51,13 @@ const link = `/category/${category}#${musicId}`;
 
 <style>
   .featured-music-section {
-    background: linear-gradient(
-      135deg,
-      rgba(34, 203, 238, 0.1) 0%,
-      rgba(34, 203, 238, 0.05) 100%
-    );
     border-radius: 16px;
+    width: 100%;
     padding: 2rem;
     margin: 2rem 0;
-    border: 1px solid rgba(34, 203, 238, 0.2);
+    border: 1px solid var(--BLEUCLAIR);
     position: relative;
     overflow: hidden;
-  }
-
-  .featured-music-section::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 4px;
-    background: linear-gradient(90deg, var(--BLEUFONCE), var(--BLEUCLAIR));
   }
 
   .featured-header {
@@ -92,22 +78,5 @@ const link = `/category/${category}#${musicId}`;
     color: #cccccc;
     margin: 0;
     opacity: 0.9;
-  }
-
-  .featured-music-link {
-    display: block;
-    text-decoration: none;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    transition: all 0.3s ease;
-    backdrop-filter: blur(10px);
-    padding: 0;
-  }
-  .featured-music-link:hover {
-    background: rgba(255, 255, 255, 0.12);
-    border-color: rgba(34, 203, 238, 0.3);
-    transform: translateY(-2px);
-    box-shadow: 0 12px 30px rgba(34, 203, 238, 0.15);
   }
 </style>
