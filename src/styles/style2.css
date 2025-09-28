@@ -49,11 +49,9 @@
   background-color: var(--COLORSECRET);
 }
 
-
-
-
-
-
+* {
+  box-sizing: border-box;
+}
 
 
 /* Importer une police locale */

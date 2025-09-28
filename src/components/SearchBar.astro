@@ -15,12 +15,46 @@ const searchableMusic = Object.entries(categoriesData)
 ---
 
 <div class="search-container">
+  <button id="search-icon-btn" class="search-icon-btn" aria-label="Rechercher">
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <circle cx="11" cy="11" r="8"></circle>
+      <path d="m21 21-4.35-4.35"></path>
+    </svg>
+  </button>
   <input
     type="text"
     id="search-input"
     placeholder="Rechercher par titre ou artiste..."
     class="search-input"
   />
+  <button
+    id="search-close-btn"
+    class="search-close-btn hidden"
+    aria-label="Fermer la recherche"
+  >
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <line x1="18" y1="6" x2="6" y2="18"></line>
+      <line x1="6" y1="6" x2="18" y2="18"></line>
+    </svg>
+  </button>
   <div id="search-results" class="search-results hidden"></div>
 </div>
 
@@ -30,6 +64,27 @@ const searchableMusic = Object.entries(categoriesData)
     flex-grow: 1;
     max-width: 400px;
     margin: 0 1rem;
+    display: flex;
+    align-items: center;
+  }
+
+  .search-icon-btn,
+  .search-close-btn {
+    background: none;
+    border: none;
+    color: rgba(255, 255, 255, 0.7);
+    cursor: pointer;
+    padding: 0.5rem;
+    border-radius: 50%;
+    display: none;
+    transition: all 0.3s ease;
+    flex-shrink: 0;
+  }
+
+  .search-icon-btn:hover,
+  .search-close-btn:hover {
+    color: var(--BLEUCLAIR);
+    background: rgba(255, 255, 255, 0.1);
   }
 
   .search-input {
@@ -70,7 +125,8 @@ const searchableMusic = Object.entries(categoriesData)
     margin-top: 0.25rem;
   }
 
-  .search-results.hidden {
+  .search-results.hidden,
+  .hidden {
     display: none;
   }
 
@@ -151,29 +207,78 @@ const searchableMusic = Object.entries(categoriesData)
   /* Mobile responsiveness */
   @media (max-width: 768px) {
     .search-container {
-      max-width: 250px;
+      max-width: auto;
       margin: 0 0.5rem;
+      transition: all 0.3s ease;
+      justify-content: flex-end;
+    }
+
+    /* Show search icon by default on mobile */
+    .search-icon-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Hide search input by default on mobile */
+    .search-input {
+      width: 0;
+      opacity: 0;
+      padding: 0;
+      border: none;
+      margin: 0;
+      pointer-events: none;
       transition: all 0.3s ease;
     }
 
+    /* Hide close button by default */
+    .search-close-btn {
+      width: 0;
+      opacity: 0;
+      padding: 0;
+      pointer-events: none;
+      transition: all 0.3s ease;
+    }
+
+    /* When mobile-active, expand the search */
     .search-container.mobile-active {
       position: fixed;
       top: 20px;
       left: 1rem;
-      right: 2.75rem;
+      right: 1rem;
       max-width: none;
       margin: 0;
       z-index: 1100;
+      background: rgba(30, 30, 30, 0.95);
+      backdrop-filter: blur(10px);
+      border-radius: 12px;
+      padding: 0.5rem;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
     }
 
-    .search-input {
-      font-size: 1rem;
-      padding: 0.4rem 0.8rem;
+    .search-container.mobile-active .search-icon-btn {
+      display: none;
     }
 
     .search-container.mobile-active .search-input {
+      width: 100%;
+      opacity: 1;
+      padding: 0.4rem 0.8rem;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      pointer-events: auto;
+      font-size: 1rem;
       border-radius: 12px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+      margin-right: 0.5rem;
+    }
+
+    .search-container.mobile-active .search-close-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: auto;
+      opacity: 1;
+      padding: 0.5rem;
+      pointer-events: auto;
     }
 
     .search-results {
@@ -190,6 +295,7 @@ const searchableMusic = Object.entries(categoriesData)
       width: 100%;
       max-height: calc(100vh - 120px);
       box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+      margin-top: 0.5rem;
     }
 
     .search-result-item {
@@ -204,17 +310,9 @@ const searchableMusic = Object.entries(categoriesData)
   }
 
   @media (max-width: 480px) {
-    .search-container {
-      max-width: 200px;
-    }
-
     .search-container.mobile-active {
       left: 0.5rem;
-      right: 2.5rem;
-    }
-
-    .search-input {
-      font-size: 1rem;
+      right: 0.5rem;
     }
 
     .search-results {
@@ -237,6 +335,8 @@ const searchableMusic = Object.entries(categoriesData)
     const searchInput = document.getElementById("search-input");
     const searchResults = document.getElementById("search-results");
     const searchContainer = searchInput.closest(".search-container");
+    const searchIconBtn = document.getElementById("search-icon-btn");
+    const searchCloseBtn = document.getElementById("search-close-btn");
     let currentHighlightIndex = -1;
 
     // Mobile active state management
@@ -248,11 +348,36 @@ const searchableMusic = Object.entries(categoriesData)
       if (isMobile()) {
         if (active) {
           searchContainer.classList.add("mobile-active");
+          // Focus the input when expanding on mobile
+          setTimeout(() => {
+            searchInput.focus();
+          }, 100);
         } else {
           searchContainer.classList.remove("mobile-active");
+          searchResults.classList.add("hidden");
+          searchInput.value = "";
+          currentHighlightIndex = -1;
         }
       }
     }
+
+    // Handle search icon click (mobile)
+    searchIconBtn.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (isMobile()) {
+        setMobileActive(true);
+      }
+    });
+
+    // Handle close button click (mobile)
+    searchCloseBtn.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (isMobile()) {
+        setMobileActive(false);
+      }
+    });
 
     // Function to get the correct image for a music item (same as AuthorImage.astro)
     function getImageSrc(category, auteur) {
@@ -405,10 +530,19 @@ const searchableMusic = Object.entries(categoriesData)
     });
 
     searchInput.addEventListener("focus", function (e) {
-      setMobileActive(true);
-      if (e.target.value.length >= 2) {
-        currentHighlightIndex = -1;
-        search(e.target.value);
+      if (!isMobile()) {
+        // On desktop, show search as normal
+        if (e.target.value.length >= 2) {
+          currentHighlightIndex = -1;
+          search(e.target.value);
+        }
+      } else {
+        // On mobile, make sure we're in active state
+        setMobileActive(true);
+        if (e.target.value.length >= 2) {
+          currentHighlightIndex = -1;
+          search(e.target.value);
+        }
       }
     });
 
@@ -416,7 +550,10 @@ const searchableMusic = Object.entries(categoriesData)
       // Delay hiding to allow for result clicks
       setTimeout(() => {
         if (!searchContainer.contains(document.activeElement)) {
-          setMobileActive(false);
+          if (!isMobile()) {
+            searchResults.classList.add("hidden");
+          }
+          // On mobile, don't auto-close - user needs to click close button
         }
       }, 150);
     });
@@ -426,7 +563,9 @@ const searchableMusic = Object.entries(categoriesData)
       if (!e.target.closest(".search-container")) {
         searchResults.classList.add("hidden");
         currentHighlightIndex = -1;
-        setMobileActive(false);
+        if (isMobile()) {
+          setMobileActive(false);
+        }
       }
     });
 
@@ -453,7 +592,9 @@ const searchableMusic = Object.entries(categoriesData)
         searchResults.classList.add("hidden");
         searchInput.blur();
         currentHighlightIndex = -1;
-        setMobileActive(false);
+        if (isMobile()) {
+          setMobileActive(false);
+        }
       }
     });
 
@@ -473,6 +614,14 @@ const searchableMusic = Object.entries(categoriesData)
     window.addEventListener("resize", function () {
       if (!isMobile()) {
         searchContainer.classList.remove("mobile-active");
+      } else {
+        // If switching to mobile and search has content, keep it active
+        if (
+          searchInput.value.length > 0 &&
+          !searchContainer.classList.contains("mobile-active")
+        ) {
+          // Don't auto-activate on resize, let user click icon
+        }
       }
     });
   });
