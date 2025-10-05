@@ -59,13 +59,12 @@ const link = `/category/${category}#${musicId}`;
     position: relative;
     overflow: hidden;
     box-sizing: border-box;
-    text-decoration: none;
   }
 
   @media (max-width: 768px) {
     .featured-music-section {
       padding: 0.25rem;
-      margin: 1rem 1rem;
+      margin: 1rem 0.25rem;
       width: unset;
     }
   }
@@ -88,5 +87,10 @@ const link = `/category/${category}#${musicId}`;
     color: #cccccc;
     margin: 0;
     opacity: 0.9;
+  }
+  .featured-music-link {
+    text-decoration: none;
+    color: inherit;
+    display: block;
   }
 </style>
