@@ -293,7 +293,7 @@ main {
 .add-btn {
     background-color: white;
     color: var(--FONDPRINCIPAL);
-    font-size: 0.7em;
+    font-size: 0.8em;
     padding: 8px 10px 8px 10px;
     width: 90%;
     max-width: 410px;
@@ -310,7 +310,7 @@ main {
 }
 @media (min-width: 400px) {
   .add-btn {
-    font-size: 1em;
+    font-size: 1.1em;
   }
 }
 
