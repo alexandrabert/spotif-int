@@ -47,6 +47,11 @@ const musiquesBDE: MusicItem[] = [
     lien: "https://youtu.be/mWHlm_jx06c",
   },
   {
+    titre: "Il est où ce WEI ?",
+    auteur: "Aquila",
+    lien: "https://youtu.be/__jAxH68fsU?list=RD__jAxH68fsU",
+  },
+  {
     titre: "Jusqu'au dernier",
     auteur: "Aquila",
     lien: "https://youtu.be/dWEDdHaoFWI",
@@ -150,6 +155,22 @@ const musiquesBDE: MusicItem[] = [
 
 // Musiques INTv (beaucoup de contenu, donc séparé)
 const musiquesINTv: MusicItem[] = [
+  
+  {
+    titre: "Art",
+    auteur: "Piña Crewlada",
+    lien: "https://youtu.be/7v4TEmImHjk",
+  },
+  {
+    titre: "Dernier refrain",
+    auteur: "Piña Crewlada",
+    lien: "https://youtu.be/zBOmN52SQjY",
+  },
+  {
+    titre: "GR clip",
+    auteur: "Piña Crewlada",
+    lien: "https://youtu.be/86RAIpz7YJE",
+  },
   {
     titre: "Double V",
     auteur: "Piña Crewlada",
