@@ -326,15 +326,22 @@ main {
   border-radius: 20px;
   max-width:640px;
   width: 100%;
-  min-height:480px
+  min-height:680px
 }
 
 @media (min-width: 1773px) {
   .formulaire {
     width:940px;
-    height:880px
+    height:980px
   }
 }
+@media (min-width: 1773px) {
+  .formulaire {
+    width:940px;
+    height:880px
+  }
+  
+
 /* Image à droite */
 .logo-image {
     width: 48%;
