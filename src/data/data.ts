@@ -52,6 +52,11 @@ const musiquesBDE: MusicItem[] = [
     lien: "https://youtu.be/__jAxH68fsU?list=RD__jAxH68fsU",
   },
   {
+    titre: "Dictature",
+    auteur: "Aquila",
+    lien: "https://youtu.be/nlHCbTsL4Eg",
+  },
+  {
     titre: "Jusqu'au dernier",
     auteur: "Aquila",
     lien: "https://youtu.be/dWEDdHaoFWI",
