@@ -10,10 +10,6 @@ export interface Props extends MusicItemProps {
 
 const { titre, auteur, lien, category, index } = Astro.props;
 
-if (category==="INTv") {
-  console.log("intv");
-  const auteur="intv";
-}
 
 // Function to extract media info from URL
 function extractMediaInfo(url: string): MediaInfo {
