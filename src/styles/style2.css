@@ -376,6 +376,16 @@ main {
   }
 }
 
+#categoryBDE {
+  scroll-margin-top: 150px;
+}
+
+@media (max-width: 600px) {
+  #categoryBDE {
+    scroll-margin-top: 100px;
+  }
+}
+
 .secret {
   position: absolute;
   left: 5px;
