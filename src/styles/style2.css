@@ -346,9 +346,8 @@ main {
     align-items: center;
     justify-content: center;
     margin: 2px;
-
-    
 }
+
 .logo-image img {
   width: 95%;
   max-width: 200px;
