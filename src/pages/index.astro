@@ -8,7 +8,7 @@ import SpotifINTlogoText from "../assets/SpotifINTlogoText.png";
 import { Picture } from "astro:assets";
 import { Image } from "astro:assets";
 ---
-Piña Crewlada
+
 <Layout title="Spotif'INT">
   <Header showBackButton={false} />
 
@@ -18,6 +18,7 @@ Piña Crewlada
       <div class="logo-image mobile-order-1">
         <Image src={SpotifINTlogoText} alt="Logo SpotifINT" loading="eager" />
       </div>
+
       <div class="text-content mobile-order-2">
         <h1 class="sub-title">
           Tous les <span class="blue">sons</span><br /> de l'INT
@@ -25,13 +26,12 @@ Piña Crewlada
         <a class="add-btn mobile-order-3" href="/formulaire">Ajouter un son</a>
       </div>
     </div>
+
     <!-- Featured Music Section -->
     <FeaturedMusic
       category={featuredMusic.category}
       index={featuredMusic.index}
     />
-
-    
 
     <!-- Catégories principales-->
     <section class="category-container">
@@ -40,53 +40,45 @@ Piña Crewlada
         <p>BDE et Listes</p>
       </a>
       <!-- Sous boutons BDE -->
-    <section id="categoryBDE" class="sub-container hidden">
-      <a class="sub-btn" href="/category/bde">
-        <img src="/images/logoBDE.png" alt="BDE" />
-        <p>Mandat et Listes</p>
-      </a>
-
-      <a class="sub-btn" href="/category/intv">
-        <img src="/images/logoINTv.png" alt="INTv" />
-        <p>INTv</p>
-      </a>
-
-      <a class="sub-btn" href="/category/bpm">
-        <img src="/images/logoBPM.png" alt="BPM" />
-        <p>BPM</p>
-      </a>
-
-      <a class="sub-btn" href="/category/absinthe">
-        <img src="/images/logoAbsINThe.png" alt="AbsINThe" />
-        <p>AbsINThe</p>
-      </a>
-
-      <a class="sub-btn" href="/category/autre_bde">
-        <img src="/images/logoAutre.png" alt="Autre" />
-        <p>Autre</p>
-      </a>
-    </section>
+      <section id="categoryBDE" class="sub-container hidden">
+        <a class="sub-btn" href="/category/bde">
+          <img src="/images/logoBDE.png" alt="BDE" />
+          <p>Mandat et Listes</p>
+        </a>
+        <a class="sub-btn" href="/category/intv">
+          <img src="/images/logoINTv.png" alt="INTv" />
+          <p>INTv</p>
+        </a>
+        <a class="sub-btn" href="/category/bpm">
+          <img src="/images/logoBPM.png" alt="BPM" />
+          <p>BPM</p>
+        </a>
+        <a class="sub-btn" href="/category/absinthe">
+          <img src="/images/logoAbsINThe.png" alt="AbsINThe" />
+          <p>AbsINThe</p>
+        </a>
+        <a class="sub-btn" href="/category/autre_bde">
+          <img src="/images/logoAutre.png" alt="Autre" />
+          <p>Autre</p>
+        </a>
+      </section>
 
       <a class="main-btn" href="/category/asint">
         <img src="/images/logoASINT.png" alt="ASINT" />
         <p>ASINT</p>
       </a>
-
       <a class="main-btn" href="/category/bda">
         <img src="/images/logoBDA.png" alt="BDA" />
         <p>BDA</p>
       </a>
-
       <a class="main-btn" href="/category/minet">
         <img src="/images/logoMiNET_noir.png" alt="MiNET" />
         <p>MiNET</p>
       </a>
-
       <a class="main-btn" href="/category/autre_assos">
         <img src="/images/logoAutre.png" alt="Autre" />
         <p>Autre</p>
       </a>
-
       <a class="secret" href="/category/secret">secret</a>
     </section>
   </main>
@@ -112,6 +104,31 @@ Piña Crewlada
 </script>
 
 <style>
+  /* --- NOUVELLE RÈGLE --- */
+  /* Ajoute une marge au-dessus de la section pour le défilement */
+  #categoryBDE {
+    scroll-margin-top: 100px; /* Ajustez cette valeur comme vous le souhaitez */
+  }
+  @media (max-width: 480px) {
+    .mobile-order-1 {
+      margin-bottom: 1rem;
+    }
+
+    /* Cette règle cache la div contenant l'image */
+    .logo-image {
+      display: none;
+    }
+
+    .sub-title {
+      font-size: 1.8rem;
+      line-height: 1.2;
+    }
+
+    .add-btn {
+      padding: 0.8rem 1.5rem;
+      font-size: 1.2rem;
+    }
+  }
   /* Styles pour l'ordre mobile responsive */
   @media (max-width: 768px) {
     .main-container {
@@ -120,33 +137,27 @@ Piña Crewlada
       align-items: center;
       text-align: center;
     }
-
     .mobile-order-1 {
       order: 1;
       margin-bottom: 1.5rem;
     }
-
     .mobile-order-2 {
       order: 2;
       display: flex;
       flex-direction: column;
       align-items: center;
     }
-
     .mobile-order-3 {
       order: 3;
       margin-top: 1rem;
     }
-
     .logo-image {
       max-width: 280px;
       margin: 0;
     }
-
     .text-content {
       width: 100%;
     }
-
     .sub-title {
       margin-bottom: 0.5rem;
       text-align: center;
@@ -154,19 +165,20 @@ Piña Crewlada
   }
 
   @media (max-width: 480px) {
+    /* --- MODIFICATION ICI --- */
+    /* Cache le logo sur les petits écrans */
+    .logo-image {
+      display: none;
+    }
+
     .mobile-order-1 {
       margin-bottom: 1rem;
     }
-
-    .logo-image {
-      max-width: 240px;
-    }
-
+    /* J'ai supprimé la règle .logo-image { max-width: 240px; } car elle est maintenant inutile */
     .sub-title {
       font-size: 1.8rem;
       line-height: 1.2;
     }
-
     .add-btn {
       padding: 0.8rem 1.5rem;
       font-size: 1.2rem;

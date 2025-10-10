@@ -87,11 +87,12 @@ header {
 }
 
 .header {
-    width: 80%;
+    width: 90%;
     display: flex;
     justify-content: space-between;
     align-items: center;
 }
+
 @media (min-width: 1873px) {
   .header {
     width: 70%;
