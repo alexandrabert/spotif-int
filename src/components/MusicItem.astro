@@ -10,6 +10,11 @@ export interface Props extends MusicItemProps {
 
 const { titre, auteur, lien, category, index } = Astro.props;
 
+if (category==="INTv") {
+  console.log("intv");
+  const auteur="intv";
+}
+
 // Function to extract media info from URL
 function extractMediaInfo(url: string): MediaInfo {
   // YouTube
@@ -70,6 +75,7 @@ const musicId = generateMusicId(titre, auteur);
     data-container-id={containerId}
   >
     <div class="icon-column">
+
       <AuthorImage auteur={auteur} category={category} />
     </div>
 

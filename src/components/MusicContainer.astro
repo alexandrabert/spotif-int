@@ -8,10 +8,46 @@ export interface Props {
 }
 
 const { category } = Astro.props;
+let musics: [MusicItem, string][] = [];
+
+if (category === "aleatoire") {
+  let allMusics: [MusicItem, string][] = [];
+  for (const categoryName in categoriesData) {
+    if (categoryName.toLowerCase() !== 'secret') {
+      const categoryData = categoriesData[categoryName];
+      if (categoryData && categoryData.musics) {
+        // --- C'EST ICI QUE LA MAGIE OPÈRE ---
+        // On transforme chaque musique de la catégorie en un tuple [musique, nomDeLaCatégorie]
+        const musicsWithCategory = categoryData.musics.map(music => 
+          [music, categoryName] as [MusicItem, string]
+        );
+        // On ajoute ces nouveaux tuples à notre liste globale
+        allMusics.push(...musicsWithCategory);
+      }
+    }
+  }
+
+  // Mélange de la liste de tuples
+  for (let i = allMusics.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [allMusics[i], allMusics[j]] = [allMusics[j], allMusics[i]];
+  }
+  
+  musics = allMusics;
+
+} else {
+  // Comportement normal : on doit aussi transformer la liste en tuples
+  // pour que le type soit cohérent.
+  const categoryInfo = categoriesData[category];
+  if (categoryInfo && categoryInfo.musics) {
+    musics = categoryInfo.musics.map(music => 
+      [music, category] as [MusicItem, string]
+    );
+  }
+}
 
 // Get the music data for this category
 const categoryInfo = categoriesData[category];
-const musics: MusicItem[] = categoryInfo?.musics || [];
 ---
 
 <div class="music-container">
@@ -27,10 +63,10 @@ const musics: MusicItem[] = categoryInfo?.musics || [];
       <div class="music-list">
         {musics.map((musique, index) => (
           <MusicItemComponent
-            titre={musique.titre}
-            auteur={musique.auteur}
-            lien={musique.lien}
-            category={category}
+            titre={musique[0].titre}
+            auteur={musique[0].auteur}
+            lien={musique[0].lien}
+            category={musique[1]}
             index={index}
           />
         ))}

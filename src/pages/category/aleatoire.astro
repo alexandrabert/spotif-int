@@ -1,0 +1,56 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import Header from "../../components/Header.astro";
+import MusicContainer from "../../components/MusicContainer.astro";
+
+// On définit les informations spécifiques à cette page
+// pour garder un style cohérent avec les autres.
+const pageInfo = {
+  id: "aleatoire",
+  // Prenons une couleur verte type Spotify, ou celle que vous préférez
+  color: "rgb(29, 185, 84)", 
+  displayName: "Lecture Aléatoire",
+};
+---
+
+<Layout title={`Spotif'INT - ${pageInfo.displayName}`}>
+  <Header />
+
+  <main>
+    {/* On réutilise la même structure de titre que sur les pages de catégorie */}
+    <div class="type-musique" id={pageInfo.id}>
+      <h1 id="categorie">{pageInfo.displayName}</h1>
+    </div>
+
+    {/* 
+      L'appel magique ! 
+      On passe "aleatoire" comme catégorie. Notre MusicContainer 
+      modifié va maintenant savoir quoi faire.
+    */}
+    <MusicContainer category="aleatoire" />
+  </main>
+</Layout>
+
+{/* 
+  On réutilise le même CSS que [category].astro pour le titre
+  pour avoir une apparence cohérente.
+*/}
+<style define:vars={{ categoryColor: "white" }}>
+  .type-musique {
+    background-color: var(--categoryColor);
+  }
+
+  main {
+    --ASSOCIATION_COLOR: var(--categoryColor);
+    --ASSOCIATION_COLOR_HOVER: color-mix(
+      in srgb,
+      var(--categoryColor) 70%,
+      black 30%
+    );
+  #categorie {
+    color: black;
+  }
+  .toggle-media-button {
+    color: black
+  }
+</style>
