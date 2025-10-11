@@ -15,6 +15,21 @@ const { title, description = "Tous les sons de l'INT" } = Astro.props;
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="icon" type="image/png" href="/images/SpotifINTlogo.png" />
+
+    <!-- Web App Manifest -->
+    <link rel="manifest" href="/manifest.json" />
+
+    <!-- iOS Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <meta name="apple-mobile-web-app-title" content="SpotifINT" />
+    <link rel="apple-touch-icon" href="/images/SpotifINTlogo.png" />
+
+    <!-- Theme Color -->
+    <meta name="theme-color" content="#22cbee" />
   </head>
   <body>
     <slot />

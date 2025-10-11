@@ -44,7 +44,7 @@ if (category === "aleatoire") {
   category === "aleatoire" && (
     <div id="shuffle-loading-overlay" class="loading-overlay">
       <div class="loading-content">
-        <div class="shuffle-icon">🔀</div>
+        <div class="shuffle-icon" />
         <h2>Mélange en cours...</h2>
         <div class="loading-spinner" />
       </div>
@@ -167,12 +167,6 @@ if (category === "aleatoire") {
   .loading-content {
     text-align: center;
     padding: 2rem;
-  }
-
-  .shuffle-icon {
-    font-size: 5rem;
-    margin-bottom: 1.5rem;
-    animation: shuffle-rotate 1.5s ease-in-out infinite;
   }
 
   .loading-content h2 {
