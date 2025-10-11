@@ -165,7 +165,6 @@ const musiquesBDE: MusicItem[] = [
 
 // Musiques INTv (beaucoup de contenu, donc séparé)
 const musiquesINTv: MusicItem[] = [
-  
   {
     titre: "Art",
     auteur: "Piña Crewlada",
@@ -195,6 +194,11 @@ const musiquesINTv: MusicItem[] = [
     titre: "Agent Noir pt.2 - Glacial",
     auteur: "Piña Crewlada",
     lien: "https://youtu.be/vNAXvUkWWK8",
+  },
+  {
+    titre: "DiscoZiak",
+    auteur: "Tabascrew",
+    lien: "https://youtu.be/dgb-bBgjSKU",
   },
   {
     titre: "Youyou",
