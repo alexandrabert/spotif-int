@@ -13,13 +13,12 @@ let musics: [MusicItem, string][] = [];
 if (category === "aleatoire") {
   let allMusics: [MusicItem, string][] = [];
   for (const categoryName in categoriesData) {
-    if (categoryName.toLowerCase() !== 'secret') {
+    if (categoryName.toLowerCase() !== "secret") {
       const categoryData = categoriesData[categoryName];
       if (categoryData && categoryData.musics) {
-        // --- C'EST ICI QUE LA MAGIE OPÈRE ---
         // On transforme chaque musique de la catégorie en un tuple [musique, nomDeLaCatégorie]
-        const musicsWithCategory = categoryData.musics.map(music => 
-          [music, categoryName] as [MusicItem, string]
+        const musicsWithCategory = categoryData.musics.map(
+          (music) => [music, categoryName] as [MusicItem, string]
         );
         // On ajoute ces nouveaux tuples à notre liste globale
         allMusics.push(...musicsWithCategory);
@@ -27,30 +26,33 @@ if (category === "aleatoire") {
     }
   }
 
-  // Mélange de la liste de tuples
-  for (let i = allMusics.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [allMusics[i], allMusics[j]] = [allMusics[j], allMusics[i]];
-  }
-  
+  // Plus de mélange côté serveur - ce sera fait côté client
   musics = allMusics;
-
 } else {
   // Comportement normal : on doit aussi transformer la liste en tuples
   // pour que le type soit cohérent.
   const categoryInfo = categoriesData[category];
   if (categoryInfo && categoryInfo.musics) {
-    musics = categoryInfo.musics.map(music => 
-      [music, category] as [MusicItem, string]
+    musics = categoryInfo.musics.map(
+      (music) => [music, category] as [MusicItem, string]
     );
   }
 }
-
-// Get the music data for this category
-const categoryInfo = categoriesData[category];
 ---
 
-<div class="music-container">
+<!-- Loading overlay for aleatoire category -->{
+  category === "aleatoire" && (
+    <div id="shuffle-loading-overlay" class="loading-overlay">
+      <div class="loading-content">
+        <div class="shuffle-icon">🔀</div>
+        <h2>Mélange en cours...</h2>
+        <div class="loading-spinner" />
+      </div>
+    </div>
+  )
+}
+
+<div class="music-container" data-category={category}>
   {
     musics.length === 0 ? (
       <div class="no-content-message">
@@ -140,6 +142,78 @@ const categoryInfo = categoriesData[category];
     animation: pulse 2s infinite;
   }
 
+  /* Loading overlay styles */
+  .loading-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.95);
+    backdrop-filter: blur(10px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    opacity: 1;
+    transition: opacity 0.5s ease;
+  }
+
+  .loading-overlay.fade-out {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .loading-content {
+    text-align: center;
+    padding: 2rem;
+  }
+
+  .shuffle-icon {
+    font-size: 5rem;
+    margin-bottom: 1.5rem;
+    animation: shuffle-rotate 1.5s ease-in-out infinite;
+  }
+
+  .loading-content h2 {
+    color: #22cbee;
+    font-size: 2rem;
+    margin-bottom: 2rem;
+    font-weight: 600;
+  }
+
+  .loading-spinner {
+    width: 60px;
+    height: 60px;
+    margin: 0 auto;
+    border: 4px solid rgba(34, 203, 238, 0.2);
+    border-top: 4px solid #22cbee;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+
+  @keyframes shuffle-rotate {
+    0%,
+    100% {
+      transform: rotate(0deg) scale(1);
+    }
+    25% {
+      transform: rotate(-10deg) scale(1.1);
+    }
+    75% {
+      transform: rotate(10deg) scale(1.1);
+    }
+  }
+
+  @keyframes spin {
+    0% {
+      transform: rotate(0deg);
+    }
+    100% {
+      transform: rotate(360deg);
+    }
+  }
+
   @keyframes pulse {
     0%,
     100% {
@@ -208,12 +282,65 @@ const categoryInfo = categoriesData[category];
       font-size: 0.85rem;
       padding: 0.4rem 0.8rem;
     }
+
+    .loading-content h2 {
+      font-size: 1.5rem;
+    }
+
+    .shuffle-icon {
+      font-size: 3.5rem;
+    }
+
+    .loading-spinner {
+      width: 50px;
+      height: 50px;
+    }
   }
 </style>
 
 <script>
-  // Enhanced client-side JavaScript for media toggle functionality
+  // Client-side shuffle for "aleatoire" category
   document.addEventListener("DOMContentLoaded", () => {
+    const musicContainer = document.querySelector(".music-container");
+    const category = musicContainer?.getAttribute("data-category");
+
+    // If category is "aleatoire", shuffle the music items
+    if (category === "aleatoire") {
+      const loadingOverlay = document.getElementById("shuffle-loading-overlay");
+      const musicList = musicContainer?.querySelector(".music-list");
+
+      if (musicList) {
+        const items = Array.from(musicList.children);
+
+        // Add a small delay to show the loading animation
+        setTimeout(() => {
+          // Fisher-Yates shuffle algorithm
+          for (let i = items.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            musicList.appendChild(items[j]);
+          }
+
+          // Hide the loading overlay with fade out animation
+          if (loadingOverlay) {
+            loadingOverlay.classList.add("fade-out");
+            // Remove from DOM after animation completes
+            setTimeout(() => {
+              loadingOverlay.remove();
+            }, 500);
+          }
+        }, 800); // Show loading for 800ms
+      } else if (loadingOverlay) {
+        // If no music list (empty state), still hide the overlay
+        setTimeout(() => {
+          loadingOverlay.classList.add("fade-out");
+          setTimeout(() => {
+            loadingOverlay.remove();
+          }, 500);
+        }, 800);
+      }
+    }
+
+    // Enhanced client-side JavaScript for media toggle functionality
     const toggleButtons = document.querySelectorAll("[id^='toggle-btn-']");
 
     toggleButtons.forEach((btn) => {
