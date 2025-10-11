@@ -196,11 +196,6 @@ const musiquesINTv: MusicItem[] = [
     lien: "https://youtu.be/vNAXvUkWWK8",
   },
   {
-    titre: "DiscoZiak",
-    auteur: "Tabascrew",
-    lien: "https://youtu.be/dgb-bBgjSKU",
-  },
-  {
     titre: "Youyou",
     auteur: "Tabascrew",
     lien: "https://youtu.be/O1HUrOx_rMM",
@@ -216,7 +211,7 @@ const musiquesINTv: MusicItem[] = [
     lien: "https://youtu.be/GQsxa8brZyQ",
   },
   {
-    titre: "DOSE",
+    titre: "DOSE (DiscoZiak)",
     auteur: "Tabascrew",
     lien: "https://youtu.be/dgb-bBgjSKU",
   },
