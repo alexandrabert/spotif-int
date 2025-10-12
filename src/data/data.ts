@@ -10,6 +10,12 @@ const featuredMusic = {
 
 // Musiques BDE et Listes (beaucoup de contenu, donc séparé)
 const musiquesBDE: MusicItem[] = [
+  
+  {
+    titre: "Alerte à l'INT",
+    auteur: "Lycan",
+    lien: "https://www.youtube.com/watch?v=MYqZ9LwJu7g"
+  },
   {
     titre: "Once in a Blue Moon",
     auteur: "Lycan",
@@ -40,6 +46,11 @@ const musiquesBDE: MusicItem[] = [
       "J'aime les vieux (Clip des vieux) - REMIX j'aime les moches, Max Doublil",
     auteur: "HYDRA",
     lien: "https://youtu.be/T_G_XxM-DE4",
+  },
+  {
+    titre: "Souvenirs pour la vie (Rap d'offrande) - REMIX Motel de Ash",
+    auteur: "HYDRA",
+    lien: "https://youtu.be/L1f1CiV61vM",
   },
   {
     titre: "J'étais BDE - Rap de fin de mandat",
@@ -269,7 +280,17 @@ const musiquesASINT: MusicItem[] = [
     auteur: "Azteque",
     lien: "https://youtu.be/Zu6fNWbgmu0",
   },
-];
+  {
+    titre: "J'suis un moby",
+    auteur: "Mobydick",
+    lien: "https://www.youtube.com/watch?v=2LqzNoOh1f8&list=RD2LqzNoOh1f8&start_radio=1"
+},
+{
+    titre: "Tié un moby",
+    auteur: "Mobydick",
+    lien: "https://www.youtube.com/watch?v=SInYhCZwA5Y"
+}
+]
 
 // Données des catégories avec toutes les informations
 const categoriesData: CategoriesData = {
