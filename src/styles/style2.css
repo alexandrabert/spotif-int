@@ -201,6 +201,34 @@ nav a:hover {
 
 
 
+.bandeau-defilant {
+  margin-top: 82px;
+  width: 100%;
+  overflow: hidden; /* Cache le texte qui dépasse */
+  background-color: #22cbee; /* Couleur de fond du bandeau */
+  color: black; /* Couleur du texte */
+  padding: 5px 0;
+  white-space: nowrap; /* Empêche le texte de passer à la ligne */
+}
+
+.bandeau-defilant span {
+  display: inline-block;
+  padding-left: 100%;
+  align-items: center;
+  animation: defilement 12s linear infinite; /* Applique l'animation */
+}
+
+/* Animation de défilement */
+@keyframes defilement {
+  0% {
+    transform: translate(0, 0);
+  }
+  100% {
+    transform: translate(-100%, 0);
+  }
+}
+
+
 
 /* Partie main */
 main {
@@ -212,7 +240,7 @@ main {
 }
 @media (max-width: 650px) {
   main {
-    width: 100%;
+    width: 90%;
   }
 }
 
@@ -262,13 +290,13 @@ main {
 }
 /* Sous-titre */
 .sub-title {
-    font-size: 1.8em;
+    font-size: 3em;
     margin: 15px 0px;
     text-align: center;
 }
 @media (min-width: 400px) {
     .sub-title {
-        font-size: 2em;
+        font-size: 3em;
         text-align: left;
     }
 }
@@ -298,7 +326,7 @@ main {
     padding: 8px 10px 8px 10px;
     width: 90%;
     max-width: 410px;
-    height: 60px;
+    height: 50px;
     border: none;
     border-radius: 15px;
     cursor: pointer;
@@ -312,6 +340,7 @@ main {
 @media (min-width: 400px) {
   .add-btn {
     font-size: 1.1em;
+    height: 60px;
   }
 }
 
@@ -327,13 +356,13 @@ main {
   border-radius: 20px;
   max-width:640px;
   width: 100%;
-  min-height:600px
+  min-height:700px
 }
 
 @media (min-width: 1773px) {
   .formulaire {
     width:940px;
-    height:980px
+    height:750px  
   }
 }
 
