@@ -40,7 +40,7 @@ if (originalCategory === "secret") {
   // This is the secret category accessed via hash
   info = categoriesData.Secret || {
     id: "secret",
-    color: "#ff0000",
+    color: "black",
     link: null,
     displayName: "Page Secrète",
     musics: [],
@@ -79,13 +79,15 @@ if (originalCategory === "secret") {
         <div class="secret-warning">
           <p>
             🔒 Cette catégorie est secrète et doit le rester ! <br />
-            Je compte sur toi pour ne pas la divulger
+            Je compte sur toi pour ne pas la divulger <br/>
+            Pour ajouter un son, contact <a target="_blank" class = "contact" href="https://www.instagram.com/ubuntoutou_minet?utm_source=ig_web_button_share_sheet&igsh=ZDNlZDc0MzIxNw=="> @ubuntoutou_minet</a> 
           </p>
         </div>
       )
     }
 
     <MusicContainer category={actualCategory} />
+    <a class="add-btn mobile-order-3" href="/formulaire">Ajouter un son</a>
   </main>
 </Layout>
 
@@ -146,5 +148,8 @@ if (originalCategory === "secret") {
     .secret-warning p {
       font-size: 0.9rem;
     }
+  }
+  .secret-warning a {
+    color: white;
   }
 </style>
