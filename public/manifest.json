@@ -9,13 +9,31 @@
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/images/SpotifINTlogo.png",
-      "sizes": "512x512",
+      "src": "/icones/IconeSpotifint72.png",
+      "sizes": "72x72",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "/images/SpotifINTlogoText.png",
+      "src": "/icones/IconeSpotifint128.png",
+      "sizes": "128x128",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icones/IconeSpotifint144.png",
+      "sizes": "144x144",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icones/IconeSpotifint192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icones/IconeSpotifint512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
