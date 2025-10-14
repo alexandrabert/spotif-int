@@ -48,7 +48,7 @@
   "categories": ["music", "entertainment"],
   "screenshots": [
     {
-      "src": "/images/SpotifINTlogoText.png",
+      "src": "/icones/IconeSpotifint512.png",
       "sizes": "512x512",
       "type": "image/png"
     }
