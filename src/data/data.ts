@@ -315,8 +315,13 @@ const categoriesData: CategoriesData = {
     displayName: "BPM",
     musics: [
       {
+        titre: "26BPM",
+        auteur: "26 BPM",
+        lien: "https://soundcloud.com/glarev/bpm?utm_source=clipboard&utm_medium=text&utm_campaign=social_sharing",
+      },
+      {
         titre: "25BPMTRC",
-        auteur: "BPM",
+        auteur: "25 BPM",
         lien: "https://soundcloud.com/glarev/bpm?utm_source=clipboard&utm_medium=text&utm_campaign=social_sharing",
       },
     ],
