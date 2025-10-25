@@ -271,6 +271,11 @@ const musiquesASINT: MusicItem[] = [
     lien: "https://youtu.be/iOrXN0eCpLc",
   },
   {
+    titre: "RS 2",
+    auteur: "Kenobi",
+    lien: "/musiques/RS2.mp3",
+  },
+  {
     titre: "Kenobi recherché (TRAILER WES)",
     auteur: "Kenobi",
     lien: "https://youtu.be/c-bHsibrfiI",
@@ -317,7 +322,7 @@ const categoriesData: CategoriesData = {
       {
         titre: "26BPM",
         auteur: "26 BPM",
-        lien: "https://soundcloud.com/glarev/bpm?utm_source=clipboard&utm_medium=text&utm_campaign=social_sharing",
+        lien: "/musiques/26BPM.mp3",
       },
       {
         titre: "25BPMTRC",

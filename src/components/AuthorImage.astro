@@ -10,6 +10,9 @@ function getImageSrc(category: string, auteur: string): string {
   if (category === "intv") {
     return "/images/logoINTv.png";
   }
+  if (category === "bpm") {
+    return "/images/logoBPM.png";
+  }
   return `/images/logo${encodeURIComponent(auteur)}.png`;
 }
 
