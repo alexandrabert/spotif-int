@@ -5,7 +5,7 @@ const SECRET_PASSWORD = "SpotifINT2025!";
 // Featured music for home page: reference by category and index
 const featuredMusic = {
   category: "asint",
-  index: 5,
+  index: 0,
 };
 
 // Musiques BDE et Listes (beaucoup de contenu, donc séparé)
@@ -240,6 +240,11 @@ const musiquesINTv: MusicItem[] = [
 
 // Musiques ASINT (assez de contenu, donc séparé)
 const musiquesASINT: MusicItem[] = [
+  {
+    titre: "Je suis ASINT - Cantun, Zaza",
+    auteur: "Jackass",
+    lien: "https://youtu.be/aKFIRhEiNns?list=RDaKFIRhEiNns",
+  },
   {
     titre: "FIAK x Angèle",
     auteur: "Jackass",
