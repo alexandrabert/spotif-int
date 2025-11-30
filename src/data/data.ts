@@ -4,7 +4,7 @@ const SECRET_PASSWORD = "SpotifINT2025!";
 
 // Featured music for home page: reference by category and index
 const featuredMusic = {
-  category: "asint",
+  category: "intv",
   index: 0,
 };
 
@@ -176,6 +176,11 @@ const musiquesBDE: MusicItem[] = [
 
 // Musiques INTv (beaucoup de contenu, donc séparé)
 const musiquesINTv: MusicItem[] = [
+  {
+    titre: "Rapportage confidentiel",
+    auteur: "Crewba Libre",
+    lien: "https://youtu.be/7jT-Qx0_3AM",
+  },
   {
     titre: "Art",
     auteur: "Piña Crewlada",
