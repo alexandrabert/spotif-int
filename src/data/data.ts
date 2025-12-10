@@ -12,6 +12,11 @@ const featuredMusic = {
 const musiquesBDE: MusicItem[] = [
   
   {
+    titre: "Le prémix d'Anastasia",
+    auteur: "Hypnøs",
+    lien: "https://www.youtube.com/watch?v=51wZZw84jcg"
+  },
+  {
     titre: "Alerte à l'INT",
     auteur: "Lycan",
     lien: "https://www.youtube.com/watch?v=MYqZ9LwJu7g"
