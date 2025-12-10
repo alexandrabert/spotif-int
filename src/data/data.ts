@@ -4,7 +4,7 @@ const SECRET_PASSWORD = "SpotifINT2025!";
 
 // Featured music for home page: reference by category and index
 const featuredMusic = {
-  category: "intv",
+  category: "bde",
   index: 0,
 };
 
