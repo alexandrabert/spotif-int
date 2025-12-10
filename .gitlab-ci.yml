@@ -22,12 +22,12 @@ build:
 deploy:
   stage: deploy
   script:
-    - rm -rf /var/www/spotifint/
-    - mkdir -p /var/www/spotifint/
-    - cp -r dist/* /var/www/spotifint/
+    - rm -rf /var/www/spotifint.minet.net/
+    - mkdir -p /var/www/spotifint.minet.net/
+    - cp -r dist/* /var/www/spotifint.minet.net/
   dependencies:
     - build
   only:
     - master
   tags:
-    - webminet
+    - static.minet.lan
