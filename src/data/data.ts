@@ -11,6 +11,11 @@ const featuredMusic = {
 // Musiques BDE et Listes (beaucoup de contenu, donc séparé)
 const musiquesBDE: MusicItem[] = [
   
+   {
+    titre: "Nos Vieux Préférés",
+    auteur: "Irkall",
+    lien: "https://www.youtube.com/watch?v=7xyzfWX4Ibs"
+  },
   {
     titre: "Le prémix d'Anastasia",
     auteur: "Hypnøs",
