@@ -421,7 +421,13 @@ const categoriesData: CategoriesData = {
     color: "green",
     link: null,
     displayName: "AbsINThe",
-    musics: [],
+    musics: [
+      {
+        titre: "Intronise",
+        auteur: "Les Artistes",
+        lien: "/musiques/Intronise.mp4",
+      }
+    ],
   },
   autre_bde: {
     id: "autre_bde",
