@@ -8,23 +8,27 @@ const featuredMusic = {
   index: 0,
 };
 
+const featuredMusic2 = {
+  category: "intv",
+  index: 2,
+};
+
 // Musiques BDE et Listes (beaucoup de contenu, donc séparé)
 const musiquesBDE: MusicItem[] = [
-  
-   {
+  {
     titre: "Nos Vieux Préférés",
     auteur: "Irkall",
-    lien: "https://www.youtube.com/watch?v=7xyzfWX4Ibs"
+    lien: "https://www.youtube.com/watch?v=7xyzfWX4Ibs",
   },
   {
     titre: "Le prémix d'Anastasia",
     auteur: "Hypnøs",
-    lien: "https://www.youtube.com/watch?v=51wZZw84jcg"
+    lien: "https://www.youtube.com/watch?v=51wZZw84jcg",
   },
   {
     titre: "Alerte à l'INT",
     auteur: "Lycan",
-    lien: "https://www.youtube.com/watch?v=MYqZ9LwJu7g"
+    lien: "https://www.youtube.com/watch?v=MYqZ9LwJu7g",
   },
   {
     titre: "Once in a Blue Moon",
@@ -308,14 +312,14 @@ const musiquesASINT: MusicItem[] = [
   {
     titre: "J'suis un moby",
     auteur: "Mobydick",
-    lien: "https://www.youtube.com/watch?v=2LqzNoOh1f8&list=RD2LqzNoOh1f8&start_radio=1"
-},
-{
+    lien: "https://www.youtube.com/watch?v=2LqzNoOh1f8&list=RD2LqzNoOh1f8&start_radio=1",
+  },
+  {
     titre: "Tié un moby",
     auteur: "Mobydick",
-    lien: "https://www.youtube.com/watch?v=SInYhCZwA5Y"
-}
-]
+    lien: "https://www.youtube.com/watch?v=SInYhCZwA5Y",
+  },
+];
 
 // Données des catégories avec toutes les informations
 const categoriesData: CategoriesData = {
@@ -430,7 +434,7 @@ const musicData = Object.fromEntries(
   Object.entries(categoriesData).map(([key, category]) => [
     key,
     category.musics,
-  ])
+  ]),
 );
 export default categoriesData;
-export { musicData, SECRET_PASSWORD, featuredMusic };
+export { musicData, SECRET_PASSWORD, featuredMusic, featuredMusic2 };

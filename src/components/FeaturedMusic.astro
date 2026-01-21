@@ -5,14 +5,20 @@ import MusicItemComponent from "./MusicItem.astro";
 export interface Props {
   category: string;
   index: number;
+  category2?: string;
+  index2?: number;
 }
 
-const { category, index } = Astro.props;
+const { category, index, category2, index2 } = Astro.props;
 if (!category || typeof index !== "number") {
   // Hide section if featuredMusic is null or invalid
   return null;
 }
 const musicItem = categoriesData[category]?.musics[index];
+
+let musicItem2 = null;
+let link2 = "";
+
 function generateMusicId(title: string, author: string): string {
   const cleanTitle = title
     .toLowerCase()
@@ -28,25 +34,48 @@ const musicId = musicItem
   ? generateMusicId(musicItem.titre, musicItem.auteur)
   : "";
 const link = `/category/${category}#${musicId}`;
+
+if (category2 && typeof index2 === "number") {
+  musicItem2 = categoriesData[category2]?.musics[index2];
+  if (musicItem2) {
+    const musicId2 = generateMusicId(musicItem2.titre, musicItem2.auteur);
+    link2 = `/category/${category2}#${musicId2}`;
+  }
+}
 ---
 
 <section class="featured-music-section">
   <div class="featured-header">
     <h2 class="featured-title">On the top</h2>
   </div>
-  {
-    musicItem && (
-      <a href={link} class="featured-music-link">
-        <MusicItemComponent
-          titre={musicItem.titre}
-          auteur={musicItem.auteur}
-          lien={musicItem.lien}
-          category={category}
-          index={index}
-        />
-      </a>
-    )
-  }
+  <div class={`featured-container ${musicItem2 ? "two-items" : ""}`}>
+    {
+      musicItem && (
+        <a href={link} class="featured-music-link">
+          <MusicItemComponent
+            titre={musicItem.titre}
+            auteur={musicItem.auteur}
+            lien={musicItem.lien}
+            category={category}
+            index={index}
+          />
+        </a>
+      )
+    }
+    {
+      musicItem2 && (
+        <a href={link2} class="featured-music-link">
+          <MusicItemComponent
+            titre={musicItem2.titre}
+            auteur={musicItem2.auteur}
+            lien={musicItem2.lien}
+            category={category2}
+            index={index2}
+          />
+        </a>
+      )
+    }
+  </div>
 </section>
 
 <style>
@@ -61,11 +90,33 @@ const link = `/category/${category}#${musicId}`;
     box-sizing: border-box;
   }
 
+  .featured-container {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .featured-container.two-items {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .two-items .featured-music-link {
+    flex: 1;
+    min-width: 300px;
+    margin: 0;
+  }
+
   @media (max-width: 768px) {
     .featured-music-section {
       padding: 0.25rem;
       margin: 1rem 0.25rem;
       width: 95%;
+    }
+
+    .featured-container.two-items {
+      flex-direction: column;
     }
   }
 
@@ -92,6 +143,6 @@ const link = `/category/${category}#${musicId}`;
     text-decoration: none;
     color: inherit;
     display: block;
-    margin: 0px 10px 
+    margin: 0px 10px;
   }
 </style>
