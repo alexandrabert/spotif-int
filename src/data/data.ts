@@ -4,13 +4,13 @@ const SECRET_PASSWORD = "SpotifINT2025!";
 
 // Featured music for home page: reference by category and index
 const featuredMusic = {
-  category: "intv",
+  category: "bda",
   index: 0,
 };
 
 const featuredMusic2 = {
-  category: "intv",
-  index: 2,
+  category: "bda",
+  index: 1,
 };
 
 // Musiques BDE et Listes (beaucoup de contenu, donc séparé)
@@ -368,6 +368,16 @@ const categoriesData: CategoriesData = {
     link: null,
     displayName: "BDA",
     musics: [
+      {
+        titre: "Apéro",
+        auteur: "Hypnøs",
+        lien: "https://youtu.be/pCYUGATITmM",
+      },
+      {
+        titre: "Son billevesé",
+        auteur: "Irkall",
+        lien: "https://youtu.be/FT49SdVhYko?list=RDFT49SdVhYko",
+      },
       {
         titre: "J'aime la bite",
         auteur: "Horus",
