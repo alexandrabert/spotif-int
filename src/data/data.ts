@@ -16,6 +16,16 @@ const featuredMusic2 = {
 // Musiques BDE et Listes (beaucoup de contenu, donc séparé)
 const musiquesBDE: MusicItem[] = [
   {
+    titre: "Hypnøs State of Mind",
+    auteur: "Hypnøs",
+    lien: "https://m.youtube.com/watch?v=12-CVsWCsgA",
+  },
+  {
+    titre: "Dans ma liste ",
+    auteur: "Irkall",
+    lien: "https://youtu.be/uMCHsw94eOU?si=ty7oI8y7rREKgs9R",
+  },
+  {
     titre: "Nos Vieux Préférés",
     auteur: "Irkall",
     lien: "https://www.youtube.com/watch?v=7xyzfWX4Ibs",
