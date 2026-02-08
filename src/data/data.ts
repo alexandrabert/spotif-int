@@ -5,12 +5,12 @@ const SECRET_PASSWORD = "SpotifINT2025!";
 // Featured music for home page: reference by category and index
 const featuredMusic = {
   category: "bde",
-  index: 1,
+  index: 0,
 };
 
 const featuredMusic2 = {
   category: "bde",
-  index: 2,
+  index: null,
 };
 
 // Musiques BDE et Listes (beaucoup de contenu, donc séparé)
