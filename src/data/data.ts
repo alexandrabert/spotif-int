@@ -16,7 +16,7 @@ const featuredMusic2 = {
 // Musiques BDE et Listes (beaucoup de contenu, donc séparé)
 const musiquesBDE: MusicItem[] = [
   {
-    titre: "Rock de campagne Hypnøs",
+    titre: "Assos",
     auteur: "Hypnøs",
     lien: "https://youtu.be/YTWFJTVTqio?list=RDYTWFJTVTqio",
   },
