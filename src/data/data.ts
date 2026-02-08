@@ -5,16 +5,21 @@ const SECRET_PASSWORD = "SpotifINT2025!";
 // Featured music for home page: reference by category and index
 const featuredMusic = {
   category: "bde",
-  index: 0,
+  index: 1,
 };
 
 const featuredMusic2 = {
   category: "bde",
-  index: 1,
+  index: 2,
 };
 
 // Musiques BDE et Listes (beaucoup de contenu, donc séparé)
 const musiquesBDE: MusicItem[] = [
+  {
+    titre: "Rock de campagne Hypnøs",
+    auteur: "Hypnøs",
+    lien: "https://youtu.be/YTWFJTVTqio?list=RDYTWFJTVTqio",
+  },
   {
     titre: "Hypnøs State of Mind",
     auteur: "Hypnøs",
