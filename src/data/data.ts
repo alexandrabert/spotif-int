@@ -10,11 +10,21 @@ const featuredMusic = {
 
 const featuredMusic2 = {
   category: "bde",
-  index: null,
+  index: 1,
 };
 
 // Musiques BDE et Listes (beaucoup de contenu, donc séparé)
 const musiquesBDE: MusicItem[] = [
+  {
+    titre: "Respo DD",
+    auteur: "Hypnøs",
+    lien: "https://youtu.be/OT4cM-JGJm8",
+  },
+  {
+    titre: "Rap du Pôle Neuilles",
+    auteur: "Irkall",
+    lien: "https://youtu.be/olQwDWfxMO4?si=Acgb4bMF4QduojV_",
+  },
   {
     titre: "Assos",
     auteur: "Hypnøs",
