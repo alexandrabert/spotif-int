@@ -10,11 +10,16 @@ const featuredMusic = {
 
 const featuredMusic2 = {
   category: "bde",
-  index: 1,
+  index: null,
 };
 
 // Musiques BDE et Listes (beaucoup de contenu, donc séparé)
 const musiquesBDE: MusicItem[] = [
+  {
+    titre: "Soirée des votes",
+    auteur: "Lycan",
+    lien: "https://youtu.be/c5A2FW5bZdY",
+  },
   {
     titre: "Respo DD",
     auteur: "Hypnøs",
