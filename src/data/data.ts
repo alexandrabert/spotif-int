@@ -216,10 +216,20 @@ const musiquesBDE: MusicItem[] = [
     auteur: "Blaze",
     lien: "https://youtu.be/7H4mE1GL6Ko",
   },
+  {
+    titre: "Vérité - Rap de campagne",
+    auteur: "Whispers",
+    lien: "https://www.youtube.com/watch?v=AYoq9BuUW7Q",
+  },
 ];
 
 // Musiques INTv (beaucoup de contenu, donc séparé)
 const musiquesINTv: MusicItem[] = [
+  {
+    titre: "Agent noir Pt.3 - One by one",
+    auteur: "Crewba Libre",
+    lien: "https://youtu.be/w-pfFxGdm6w",
+  },
   {
     titre: "Rapportage confidentiel",
     auteur: "Crewba Libre",
