@@ -4,7 +4,7 @@ const SECRET_PASSWORD = "SpotifINT2025!";
 
 // Featured music for home page: reference by category and index
 const featuredMusic = {
-  category: "intv",
+  category: "asint",
   index: 0,
 };
 
@@ -299,6 +299,11 @@ const musiquesINTv: MusicItem[] = [
 
 // Musiques ASINT (assez de contenu, donc séparé)
 const musiquesASINT: MusicItem[] = [
+  {
+    titre: "WES!",
+    auteur: "Vegas",
+    lien: "https://youtu.be/wqO8gsbAqWU?is=950Wl-W0Dy8AgVoG",
+  },
   {
     titre: "Je suis ASINT - Cantun, Zaza",
     auteur: "Jackass",
