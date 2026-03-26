@@ -4,7 +4,7 @@ const SECRET_PASSWORD = "SpotifINT2025!";
 
 // Featured music for home page: reference by category and index
 const featuredMusic = {
-  category: "asint",
+  category: "bda",
   index: 0,
 };
 
@@ -382,6 +382,7 @@ const categoriesData: CategoriesData = {
     displayName: "INTv",
     musics: musiquesINTv,
   },
+
   bpm: {
     id: "bpm",
     color: "black",
@@ -413,6 +414,11 @@ const categoriesData: CategoriesData = {
     link: null,
     displayName: "BDA",
     musics: [
+      {
+        titre: "Rock your Boris",
+        auteur: "BDA",
+        lien: "https://youtu.be/muliNTZdAhI",
+      },
       {
         titre: "Apéro",
         auteur: "Hypnøs",
