@@ -1,0 +1,10 @@
+# Python
+__pycache__/
+venv/
+*.py[cod]
+
+# Database
+backend/data/*.db
+
+# OS
+.DS_Store
