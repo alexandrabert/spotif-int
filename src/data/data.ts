@@ -4,13 +4,13 @@ const SECRET_PASSWORD = "SpotifINT2025!";
 
 // Featured music for home page: reference by category and index
 const featuredMusic = {
-  category: "bda",
+  category: "absinthe",
   index: 0,
 };
 
 const featuredMusic2 = {
-  category: "bde",
-  index: null,
+  category: "asint",
+  index: 0,
 };
 
 // Musiques BDE et Listes (beaucoup de contenu, donc séparé)
@@ -300,14 +300,34 @@ const musiquesINTv: MusicItem[] = [
 // Musiques ASINT (assez de contenu, donc séparé)
 const musiquesASINT: MusicItem[] = [
   {
+    titre: "ASSOLYMPIADES",
+    auteur: "Kentucky",
+    lien: "https://youtu.be/GYsS66ci40I?is=isLDYIsM0q3S1CFr",
+  },
+  {
+    titre: "Wesh c’est le WES",
+    auteur: "Kentucky",
+    lien: "https://youtu.be/fKj7onFRybQ?is=7_umgM2WT7tqRgp7",
+  },
+  {
     titre: "WES!",
     auteur: "Vegas",
     lien: "https://youtu.be/wqO8gsbAqWU?is=950Wl-W0Dy8AgVoG",
   },
   {
+    titre: "Chope on Ice",
+    auteur: "Kentucky",
+    lien: "https://youtu.be/JX8SEArb298?is=nRhw0l7L2RkvXwqM",
+  },
+  {
     titre: "Je suis ASINT - Cantun, Zaza",
     auteur: "Jackass",
     lien: "https://youtu.be/aKFIRhEiNns?list=RDaKFIRhEiNns",
+  },
+  {
+    titre: "Ça vient d'où",
+    auteur: "Kenobi",
+    lien: "/musiques/RapCartel2025.mp3",
   },
   {
     titre: "FIAK x Angèle",
@@ -473,6 +493,11 @@ const categoriesData: CategoriesData = {
     link: null,
     displayName: "AbsINThe",
     musics: [
+      {
+        titre: "VVP like U",
+        auteur: "Artisans",
+        lien: "https://youtu.be/Bu-LDwFjdy8?is=Os3E3DJ9BY152Qwz",
+      },
       {
         titre: "Intronise",
         auteur: "Les Artistes",
