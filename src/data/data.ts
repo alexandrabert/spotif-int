@@ -4,7 +4,7 @@ const SECRET_PASSWORD = "SpotifINT2025!";
 
 // Featured music for home page: reference by category and index
 const featuredMusic = {
-  category: "absinthe",
+  category: "bde",
   index: 0,
 };
 
@@ -15,6 +15,11 @@ const featuredMusic2 = {
 
 // Musiques BDE et Listes (beaucoup de contenu, donc séparé)
 const musiquesBDE: MusicItem[] = [
+  {
+    titre: "The Last Odyssey",
+    auteur: "Irkall",
+    lien: "https://youtu.be/dhcB05tHums?si=lvZihmwOvEzq8r3O&t=32",
+  },
   {
     titre: "Soirée des votes",
     auteur: "Lycan",
@@ -299,6 +304,11 @@ const musiquesINTv: MusicItem[] = [
 
 // Musiques ASINT (assez de contenu, donc séparé)
 const musiquesASINT: MusicItem[] = [
+  {
+    titre: "Couleur lilas",
+    auteur: "Vegas",
+    lien: "https://m.youtube.com/watch?v=GsTuLWvXFyA",
+  },
   {
     titre: "ASSOLYMPIADES",
     auteur: "Kentucky",
