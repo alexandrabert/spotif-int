@@ -1,0 +1,18 @@
+@import "tailwindcss";
+
+/* Police Quadrillion */
+@font-face {
+  font-family: 'Quadrillion';
+  /* Le chemin commence par / (qui représente le dossier public) */
+  src: url('/fonts/quadrillion.otf') format('opentype');
+  font-weight: normal;
+  font-style: normal;
+}
+
+/* Police REZ (Fais attention à l'espace dans le nom du fichier) */
+@font-face {
+  font-family: 'Rez';
+  src: url('/fonts/rez.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}

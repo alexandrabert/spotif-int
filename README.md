@@ -1,2 +1,2 @@
-    source venv/bin/activate
+    source spotifint-env/bin/activate
     
