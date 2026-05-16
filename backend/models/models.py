@@ -2,7 +2,8 @@ from sqlmodel import SQLModel, Field, Relationship, create_engine
 from datetime import datetime
 from typing import Optional, List
 from enum import Enum
- 
+
+
 # --- ENUMS --- #
 class TypeOrganisation(str, Enum):
     association = "association"
@@ -10,25 +11,35 @@ class TypeOrganisation(str, Enum):
     mandat = "mandat"
     liste = "liste"
 
+
 class StatutMusique(str, Enum):
     EN_ATTENTE = "en_attente"
     VALIDEE = "validee"
     REFUSEE = "refusee"
     MASQUEE = "masquee"
 
+class StatutOrganisation(str, Enum):
+    PUBLIC = "public"
+    PRIVE = "masquée"
+
 # --- MODELES DE DONNEES --- #
+
 
 class Organisation(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     nom: str = Field(index=True, unique=True)
     type: TypeOrganisation = Field(default=TypeOrganisation.association)
-    
+    lien: Optional[str] = Field(default=None)
+
     logo: Optional[str] = Field(default=None)
-    status: str = Field(default="public")
+    status: StatutOrganisation = Field(default=StatutOrganisation.PUBLIC)
 
     # Relations Hiérarchiques
     parent_id: Optional[int] = Field(default=None, foreign_key="organisation.id")
-    parent: Optional["Organisation"] = Relationship(back_populates="enfants", sa_relationship_kwargs=dict(remote_side="Organisation.id"))
+    parent: Optional["Organisation"] = Relationship(
+        back_populates="enfants",
+        sa_relationship_kwargs=dict(remote_side="Organisation.id"),
+    )
     enfants: List["Organisation"] = Relationship(back_populates="parent")
 
     # Relation avec Musique
@@ -37,12 +48,14 @@ class Organisation(SQLModel, table=True):
     date_creation: datetime = Field(default_factory=datetime.utcnow)
     date_suppression: Optional[datetime] = None
 
+    color: Optional[str] = None  
+
 
 class User(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     username_minet: str = Field(index=True, unique=True)
     admin: bool = Field(default=False)
-    
+
     # Relations
     musiques_proposees: List["Musique"] = Relationship(back_populates="uploadeur")
     playlists: List["Playlist"] = Relationship(back_populates="user")
@@ -53,19 +66,19 @@ class User(SQLModel, table=True):
 class Musique(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     titre: str
-    
+
     organisation_id: int = Field(foreign_key="organisation.id")
     organisation: Optional[Organisation] = Relationship(back_populates="musiques")
-    
+
     audio_url: str
     lien_ext: Optional[str] = None
     cover: Optional[str] = None
-    
+
     statut: StatutMusique = Field(default=StatutMusique.EN_ATTENTE)
-    
+
     uploader_id: int = Field(foreign_key="user.id")
     uploadeur: Optional[User] = Relationship(back_populates="musiques_proposees")
-    
+
     liked: int = Field(default=0)
     vues: int = Field(default=0)
 
@@ -88,6 +101,7 @@ class Vedette(SQLModel, table=True):
 
 # --- TABLES DE LIAISON (Relations Many-to-Many) ---
 
+
 class PlaylistMusique(SQLModel, table=True):
     playlist_id: int = Field(foreign_key="playlist.id", primary_key=True)
     musique_id: int = Field(foreign_key="musique.id", primary_key=True)
@@ -99,11 +113,13 @@ class PlaylistMusique(SQLModel, table=True):
 class Playlist(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     nom: str
-    
+
     user_id: int = Field(foreign_key="user.id")
     user: Optional[User] = Relationship(back_populates="playlists")
-    
-    musique_links: Optional[List[PlaylistMusique]] = Relationship(back_populates="playlist")
+
+    musique_links: Optional[List[PlaylistMusique]] = Relationship(
+        back_populates="playlist"
+    )
 
 
 class LikedMusique(SQLModel, table=True):
@@ -119,13 +135,6 @@ class ListenHistory(SQLModel, table=True):
     user_id: int = Field(foreign_key="user.id")
     musique_id: int = Field(foreign_key="musique.id")
     timestamp: datetime = Field(default_factory=datetime.utcnow)
-    
+
     user: Optional[User] = Relationship(back_populates="listen_history")
     musique: Optional[Musique] = Relationship(back_populates="history_links")
-
-
-DATABASE_URL = "sqlite:///spotifint.db"
-engine = create_engine(DATABASE_URL)
-
-def create_db_and_tables():
-    SQLModel.metadata.create_all(engine)
