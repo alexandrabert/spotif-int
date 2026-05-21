@@ -72,7 +72,7 @@ def migrate_database():
                         organisation_id=org_id,
                         audio_url=musique_data.get("lien") or "",
                         lien_ext=musique_data.get("lien"),
-                        statut=StatutMusique.VALIDEE,
+                        status=StatutMusique.VALIDEE,
                         uploader_id=users_by_name[auteur_name],
                     )
                     session.add(musique)

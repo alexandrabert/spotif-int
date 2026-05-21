@@ -24,7 +24,7 @@ def test_download(url):
     }
 
     try:
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl: # pyright: ignore
             # 1. Téléchargement
             info = ydl.extract_info(url, download=True)
             video_id = info.get("id")

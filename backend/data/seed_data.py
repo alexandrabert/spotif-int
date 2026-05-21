@@ -3,7 +3,6 @@ Script pour importer les données from data.ts dans la base de données SQLite
 """
 
 from sqlmodel import Session, select
-from core.db import init_db, get_session
 from models.models import (
     Organisation,
     User,
@@ -18,42 +17,53 @@ CATEGORIES_DATA = {
     "bde": {
         "displayName": "BDE et Listes",
         "color": "navy",
+        "logo": "/logos/bde.png",
     },
     "intv": {
         "displayName": "INTv",
         "color": "#e70101",
+        "logo": "/logos/intv.png",
     },
     "bpm": {
         "displayName": "BPM",
         "color": "black",
+        "logo": "/logos/bpm.png",
     },
     "asint": {
         "displayName": "ASINT",
         "color": "rgb(255, 14, 115)",
+        "logo": "/logos/asint.svg",
     },
     "bda": {
         "displayName": "BDA",
         "color": "#ff0000",
+        "logo": "/logos/bda.png",
     },
     "minet": {
         "displayName": "MiNET",
         "color": "#22CBEE",
+        "logo": "/logos/minet_noir.png",
     },
     "secret": {
         "displayName": "Secret",
         "color": "rgb(217, 189, 28)",
+        "logo": "/logos/default.png",
+
     },
     "absinthe": {
         "displayName": "AbsINThe",
         "color": "green",
+        "logo": "/logos/absinthe.png",
     },
     "autre_bde": {
         "displayName": "Autre BDE",
         "color": "rgb(49, 49, 49)",
+        "logo": "/logos/autre_bde.png",
     },
     "autre_assos": {
         "displayName": "Autre Associations",
         "color": "rgb(49, 49, 49)",
+        "logo": "/logos/autre.png",
     },
 }
 
@@ -469,11 +479,9 @@ MUSIQUES_PAR_CATEGORIE = {
 }
 
 
-def seed_database():
+def seed_database(engine):
     """Remplit la base de données avec les données de data.ts"""
-    init_db()
-
-    with get_session() as session:
+    with Session(engine) as session:
         # Récupérer ou créer un user admin par défaut
         admin_user = session.exec(
             select(User).where(User.username_minet == "admin")
@@ -492,6 +500,7 @@ def seed_database():
                 nom=org_data["displayName"],
                 type=TypeOrganisation.association,
                 status=StatutOrganisation.PUBLIC,
+                logo=org_data.get("logo", "/logos/default.png"),
                 color=org_data["color"],
             )
             session.add(org)
@@ -522,6 +531,7 @@ def seed_database():
                     users_by_name[auteur_name] = user.id
                 else:
                     user_id = users_by_name[auteur_name]
+                
 
                 # Créer la musique
                 musique = Musique(
@@ -530,8 +540,9 @@ def seed_database():
                     audio_url=musique_data["lien"],  # Lien YouTube ou local
                     lien_ext=musique_data["lien"],  # Lien externe
                     cover=None,  # À remplir avec les couvertures téléchargées
-                    statut=StatutMusique.VALIDEE,  # Validée par défaut
+                    status=StatutMusique.VALIDEE,  # Validée par défaut
                     uploader_id=users_by_name[auteur_name],
+                    
                 )
                 session.add(musique)
 
@@ -540,4 +551,5 @@ def seed_database():
 
 
 if __name__ == "__main__":
-    seed_database()
+    from core.db import engine
+    seed_database(engine)

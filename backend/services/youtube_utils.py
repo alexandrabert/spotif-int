@@ -33,7 +33,7 @@ def download_youtube_audio(url: str) -> dict:
         "no_warnings": False,
     }
 
-    with YoutubeDL(ydl_opts) as ydl:
+    with YoutubeDL(ydl_opts) as ydl: # pyright: ignore
         info = ydl.extract_info(url, download=True)
 
         return {

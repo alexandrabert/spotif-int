@@ -194,9 +194,6 @@ const handleCoverFile = (e: Event) => {
 }
 
 // --- ORGANISATIONS DYNAMIQUES ---
-const associations = computed(() => 
-  store.organisations.filter(org => org.type === 'association')
-)
 const clubs = computed(() => {
   if (!selectedAssociation.value) return []
   return store.organisations.filter(org => 
@@ -209,6 +206,27 @@ const handleSubmit = () => {
   
   alert("Transmission en cours vers les serveurs Spotif'INT...")
   // Ici appel API futur
+}
+
+async function getAssociations() {
+    const response = await fetch('http://localhost:8000/organisations/parents');
+    const associations = await response.json();
+    
+    const selectParent = document.getElementById('select-parent');
+    associations.forEach(p => {
+        selectParent.innerHTML += `<option value="${p.id}">${p.nom}</option>`;
+    });
+}
+
+async function onParentChange(parentId : number) {
+    // 1. Charger les clubs
+    const respClubs = await fetch(`http://localhost:8000/organisations/${parentId}/enfants?type_filtre=club`);
+    const clubs = await respClubs.json();
+    
+    // 2. Charger les mandats/listes
+    const respAutres = await fetch(`http://localhost:8000/organisations/${parentId}/enfants`);
+    const autres = await respAutres.json();
+    
 }
 </script>
 

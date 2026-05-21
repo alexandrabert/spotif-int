@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from api import (  # noqa: E402
     # admin,
     sons,
-    # auth,
+    organisations as org
 )
 from core.db import init_db  # noqa: E402
 from core.logger import setup_logging  # noqa: E402
@@ -32,10 +32,12 @@ app = FastAPI(lifespan=lifespan, logger=logger)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    #allow_origins=["*"],
+    allow_origins=["http://localhost:5173"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 app.include_router(sons.router)
+app.include_router(org.router)

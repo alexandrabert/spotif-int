@@ -1,15 +1,21 @@
+    
+    
     source spotifint-env/bin/activate
     
-    Frontend : npm run dev
+# Frontend :
+    npm run dev
 
-    Backend : uvicorn main:app --reload
-# 1. Formater le code (aligne proprement tout ton texte)
-uv run ruff format .
+# Backend : 
+    uvicorn main:app --reload
 
-# 2. Vérifier les erreurs de syntaxe (variables non utilisées, imports manquants...)
-uv run ruff check . --fix
+## Formater le code (aligne proprement tout ton texte)
+    uv run ruff format .
 
-# 3. Vérifier les erreurs de types (comme celles de tout à l'heure)
-uv run pyright
+## Vérifier les erreurs de syntaxe (variables non utilisées, imports manquants...)
+    uv run ruff check . --fix
 
-    Requirements : pip install -r requirements.txt
+## Vérifier les erreurs de types (comme celles de tout à l'heure)
+    uv run pyright
+
+# Requirements : 
+    pip install -r requirements.txt

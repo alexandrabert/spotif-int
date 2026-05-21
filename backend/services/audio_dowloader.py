@@ -51,7 +51,7 @@ def download_audio_with_custom_name(url: str, display_name: str):
         "noplaylist": True,
     }
 
-    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+    with yt_dlp.YoutubeDL(ydl_opts) as ydl: # pyright: ignore
         ydl.download([url])
 
     return f"{file_slug}.mp3"

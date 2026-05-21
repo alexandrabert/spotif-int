@@ -1,83 +1,81 @@
 <template>
   <div class="p-8 md:p-12 pb-32 md:pb-12">
-    
-    <!-- Header Mobile uniquement -->
     <HomeHeader class="md:hidden" />
 
-    <!-- GRILLE PRINCIPALE -->
     <div class="flex flex-col lg:grid lg:grid-cols-[2fr_1fr] gap-10 lg:gap-16">
       
       <!-- COLONNE GAUCHE (Derniers ajouts) -->
       <div class="order-2 lg:order-1">
-        <!-- Recherche visible uniquement sur Desktop -->
-        <!--<SearchBar placeholder="Chercher un titre" class="hidden lg:block mb-12" />-->
-
         <div class="flex items-center gap-3 mb-6">
           <PlayIcon class="w-7 h-7 stroke-[url(#spotifint-gradient)]" />
           <h2 class="text-2xl font-bold">Dernier ajout :</h2>
         </div>
 
+        <!-- On utilise 'recentTracks' au lieu de 'store.mockTracks' -->
         <div class="flex flex-col gap-4">
           <Musique 
-            v-for="track in store.mockTracks" 
+            v-for="track in recentTracks" 
             :key="track.id" 
             :track="track" 
           />
+          <!-- Petit message si rien n'est chargé -->
+          <p v-if="recentTracks.length === 0" class="text-gray-500">Chargement des titres...</p>
         </div>
       </div>
 
       <!-- COLONNE DROITE (En Vedette) -->
-      <div class="order-1 lg:order-2 flex flex-col items-center lg:items-start">
-        
-        <div class="flex items-center gap-3 mb-6 w-full lg:justify-start justify-left">
-          <StarIcon class="w-7 h-7 stroke-[url(#spotifint-gradient)]" />
-          <h2 class="text-2xl font-bold">En vedette :</h2>
-        </div>
-
-        <!-- CONTENEUR VEDETTES 
-             Mobile : Côte à côte (flex-row)
-             Desktop : L'un sous l'autre (lg:flex-col)
-        -->
-        <div class="flex flex-row lg:flex-col gap-3 lg:gap-6 w-full justify-center lg:justify-start">
-          
-          <div 
-            v-for="v in store.allVedettes" 
-            :key="v.id"
-            @click="store.openAndPlayTrack(v)"
-            class="relative w-full max-w-[100px] max-w-[290px] lg:max-w-[290px] aspect-square rounded-[1.5rem] lg:rounded-[2rem] overflow-hidden bg-[#1a1a1a] border border-gray-800 cursor-pointer group shadow-2xl transition-transform active:scale-100"
-          >
-            <!-- Image (Cover ou Logo) -->
-            <img 
-              :src="v.cover || store.getLogoById(v.auteur)" 
-              class="w-full h-full transition-transform duration-700 group-hover:scale-100"
-              :class="!v.cover ? 'p-8 lg:p-10 object-contain opacity-30' : 'object-cover opacity-60'"
-            />
-            
-            <!-- Overlay Gradient -->
-            <div class="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent"></div>
-
-            <!-- Texte (Adapté à la taille réduite) -->
-            <div class="absolute bottom-0 left-0 w-full p-4 lg:p-8 text-center lg:text-left">
-              <p class="text-sm lg:text-2xl font-black text-white truncate drop-shadow-md">{{ v.titre }}</p>
-              <p class="text-[#22CBEE] font-bold text-[10px] lg:text-base uppercase tracking-widest mt-0.5">
-                {{ store.getNomByOrgId(v.auteur) }}
-              </p>
-            </div>
-          </div>
-
-        </div>
-      </div>
-
+      <!-- ... (garder ton code existant pour les vedettes) ... -->
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { ref, onMounted } from 'vue'
 import { useMusicStore } from '../stores/musicStore'
 import { Star as StarIcon, Play as PlayIcon } from 'lucide-vue-next'
 import HomeHeader from '../components/HomeHeader.vue'
-import SearchBar from '../components/SearchBar.vue'
 import Musique from '../components/Musique.vue'
 
 const store = useMusicStore()
+
+// 1. On crée une variable réactive pour stocker les titres de l'API
+const recentTracks = ref([])
+
+// 2. Fonction pour appeler ton API
+async function fetchRecentTracks() {
+  try {
+    // Note : On utilise l'URL de ton API (ajuste le port si besoin)
+    // On ajoute ?limit=7 si tu en veux précisément 7
+    const response = await fetch('http://localhost:8000/sons/recent?limit=7')
+    if (!response.ok) throw new Error('Erreur réseau')
+    
+    const data = await response.json()
+    recentTracks.value = data // On remplit notre variable
+    console.log("Titres récents chargés :", recentTracks.value)
+  } catch (error) {
+    console.error("Impossible de charger les musiques :", error)
+  }
+}
+
+const vedettes = ref([])
+async function fetchVedettes() {
+  try {
+    const response = await fetch('http://localhost:8000/sons/vedettes')
+    console.log("Statut réponse :", response.status);
+    if (!response.ok) throw new Error('Erreur réseau')
+    
+    const data = await response.json()
+    console.log("Données reçues :", data);
+    vedettes.value = data
+
+    console.log("Titres en vedette chargés :", vedettes.value)
+  } catch (error) {
+    console.error("Impossible de charger les vedettes :", error)
+  }
+}
+
+onMounted(async () => {
+  await fetchRecentTracks()
+  await fetchVedettes()
+})
 </script>

@@ -74,7 +74,7 @@ class Musique(SQLModel, table=True):
     lien_ext: Optional[str] = None
     cover: Optional[str] = None
 
-    statut: StatutMusique = Field(default=StatutMusique.EN_ATTENTE)
+    status: StatutMusique = Field(default=StatutMusique.EN_ATTENTE)
 
     uploader_id: int = Field(foreign_key="user.id")
     uploadeur: Optional[User] = Relationship(back_populates="musiques_proposees")

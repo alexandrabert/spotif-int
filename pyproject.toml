@@ -9,9 +9,11 @@ dependencies = [
     "dotenv>=0.9.9",
     "fastapi>=0.136.1",
     "pillow>=12.2.0",
+    "pyright>=1.1.409",
     "python-multipart>=0.0.28",
     "requests>=2.34.2",
     "sqlmodel>=0.0.38",
+    "typescript>=0.0.12",
     "uvicorn>=0.47.0",
     "yt-dlp>=2026.3.17",
 ]

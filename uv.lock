@@ -490,9 +490,11 @@ dependencies = [
     { name = "dotenv" },
     { name = "fastapi" },
     { name = "pillow" },
+    { name = "pyright" },
     { name = "python-multipart" },
     { name = "requests" },
     { name = "sqlmodel" },
+    { name = "typescript" },
     { name = "uvicorn" },
     { name = "yt-dlp" },
 ]
@@ -509,9 +511,11 @@ requires-dist = [
     { name = "dotenv", specifier = ">=0.9.9" },
     { name = "fastapi", specifier = ">=0.136.1" },
     { name = "pillow", specifier = ">=12.2.0" },
+    { name = "pyright", specifier = ">=1.1.409" },
     { name = "python-multipart", specifier = ">=0.0.28" },
     { name = "requests", specifier = ">=2.34.2" },
     { name = "sqlmodel", specifier = ">=0.0.38" },
+    { name = "typescript", specifier = ">=0.0.12" },
     { name = "uvicorn", specifier = ">=0.47.0" },
     { name = "yt-dlp", specifier = ">=2026.3.17" },
 ]
@@ -594,6 +598,12 @@ sdist = { url = "https://files.pythonhosted.org/packages/81/69/17425771797c36cde
 wheels = [
     { url = "https://files.pythonhosted.org/packages/0b/c9/584bc9651441b4ba60cc4d557d8a547b5aff901af35bda3a4ee30c819b82/starlette-1.0.0-py3-none-any.whl", hash = "sha256:d3ec55e0bb321692d275455ddfd3df75fff145d009685eb40dc91fc66b03d38b", size = 72651, upload-time = "2026-03-22T18:29:45.111Z" },
 ]
+
+[[package]]
+name = "typescript"
+version = "0.0.12"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/2f/d9/2918a9a72378efe0322cf751359a28f603b07e230bec0436e19ea95e8404/typescript-0.0.12.tar.gz", hash = "sha256:4f077b58d0a69ddd45f8f32caaf9d5d1e018630ffe1d33b095a0398f5cd51d9b", size = 1745, upload-time = "2020-08-14T14:18:38.341Z" }
 
 [[package]]
 name = "typing-extensions"

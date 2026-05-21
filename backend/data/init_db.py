@@ -1,18 +1,8 @@
 from sqlmodel import SQLModel, Session, create_engine
-from models.models import (
-    Organisation,
-    Musique,
-    User,
-    Vedette,
-    TypeOrganisation,
-    StatutMusique,
-    LikedMusique,
-    Playlist,
-    PlaylistMusique,
-)
+from models.models import *
 
 # Configuration SQLite
-sqlite_file_name = "spotifint.db"
+sqlite_file_name = "database.db"
 sqlite_url = f"sqlite:///{sqlite_file_name}"
 engine = create_engine(sqlite_url, echo=True)
 
@@ -26,7 +16,7 @@ def reset_db():
 
 def seed_data():
     with Session(engine) as session:
-        print("🌱 Injection des données de test...")
+        print(" Injection des données de test...")
 
         # --- 1. UTILISATEURS ---
         alexandra = User(id=1, username_minet="bert_a", admin=True)
@@ -38,35 +28,35 @@ def seed_data():
             nom="BDE",
             type=TypeOrganisation.association,
             logo="/logos/bde.png",
-            status="public",
+            status=StatutOrganisation.PUBLIC,
         )
         intv = Organisation(
             id=2,
             nom="INTv",
             type=TypeOrganisation.association,
             logo="/logos/intv.png",
-            status="public",
+            status=StatutOrganisation.PUBLIC,
         )
         asint = Organisation(
             id=3,
             nom="ASINT",
             type=TypeOrganisation.association,
             logo="/logos/asint.svg",
-            status="public",
+            status=StatutOrganisation.PUBLIC,
         )
         bda = Organisation(
             id=4,
             nom="BDA",
             type=TypeOrganisation.association,
             logo="/logos/bda.png",
-            status="public",
+            status=StatutOrganisation.PUBLIC,
         )
         minet = Organisation(
             id=5,
             nom="MiNET",
             type=TypeOrganisation.association,
             logo="/logos/minet_noir.png",
-            status="public",
+            status=StatutOrganisation.PUBLIC,
         )
 
         # Clubs et Listes (liés au BDE ou INTv)
@@ -76,7 +66,7 @@ def seed_data():
             type=TypeOrganisation.liste,
             parent=bde,
             logo="/logos/lycan.png",
-            status="public",
+            status=StatutOrganisation.PUBLIC,
         )
         bpm = Organisation(
             id=7,
@@ -84,7 +74,7 @@ def seed_data():
             type=TypeOrganisation.club,
             parent=intv,
             logo="/logos/bpm.png",
-            status="public",
+            status=StatutOrganisation.PUBLIC,
         )
 
         # --- 3. MUSIQUES ---
@@ -95,7 +85,7 @@ def seed_data():
             uploader_id=1,
             audio_url="/mock/audio1.mp3",
             cover="",
-            statut=StatutMusique.VALIDEE,
+            status=StatutMusique.VALIDEE,
             liked=20,
             vues=1200,
         )
@@ -107,7 +97,7 @@ def seed_data():
             uploader_id=2,
             audio_url="/mock/audio2.mp3",
             cover="",
-            statut=StatutMusique.EN_ATTENTE,
+            status=StatutMusique.EN_ATTENTE,
             liked=5,
             vues=450,
         )

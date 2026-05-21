@@ -51,7 +51,7 @@
         <div class="flex flex-col gap-1">
           <label class="text-[10px] font-bold uppercase tracking-tighter text-gray-500 mb-1">Organisation</label>
           <select v-model="editData.auteur" class="w-full bg-black/40 border border-gray-700 rounded-lg p-3 text-sm text-white">
-            <option v-for="org in store.organisations" :key="org.id" :value="String(org.id)">{{ org.name }}</option>
+            <option v-for="org in store.organisations" :key="org.id" :value="String(org.id)">{{ org.nom }}</option>
           </select>
         </div>
       </section>
@@ -180,9 +180,26 @@ const newCoverFile = ref<File | null>(null)
 
 const isVedette = computed(() => track.value ? store.vedettes.includes(track.value.id) : false)
 
+const allTracks = ref([])
+
+// 2. Fonction pour appeler ton API
+async function fetchAllTracks() {
+  try {
+    // Note : On utilise l'URL de ton API (ajuste le port si besoin)
+    const response = await fetch('http://localhost:8000/sons/all')
+    if (!response.ok) throw new Error('Erreur réseau')
+    
+    const data = await response.json()
+    allTracks.value = data // On remplit notre variable
+    console.log("Toutes les musiques chargées :", allTracks.value)
+  } catch (error) {
+    console.error("Impossible de charger les musiques :", error)
+  }
+}
+
 onMounted(() => {
   const trackId = Number(route.params.id)
-  const foundTrack = store.mockTracks.find(t => t.id === trackId)
+  const foundTrack = allTracks.value.find(t => t.id === trackId)
   if (foundTrack) {
     track.value = foundTrack
     editData.value = { ...foundTrack }
