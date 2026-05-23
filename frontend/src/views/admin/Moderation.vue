@@ -61,7 +61,7 @@
           </div>
           <!-- Bouton Masquer/Afficher -->
           <button 
-            @click="store.toggleOrganisationVisibility(org.id)"
+            @click="toggleOrganisationVisibility(org.id)"
             class="text-xs font-bold px-3 py-1.5 rounded"
             :class="org.status === 'cachée' ? 'bg-red-500/10 text-red-500' : 'bg-green-500/10 text-green-500'">
             {{ org.status === 'cachée' ? 'Masquée' : 'Affichée' }}
@@ -77,7 +77,6 @@
 import { ref, onMounted } from 'vue'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { useMusicStore } from '../../stores/musicStore'
 import { ShieldCheck as ShieldCheckIcon, Edit as EditIcon } from 'lucide-vue-next'
 
 enum MusiqueStatus {
@@ -87,7 +86,6 @@ enum MusiqueStatus {
   MASQUEE = "masquee"
 }
 
-const store = useMusicStore()
 const router = useRouter()
 
 const allTracks = ref([])
@@ -127,7 +125,6 @@ onMounted(async () => {
   await fetchAllTracks()
   await fetchAllOrg()
 })
-//const tracksEnAttente = computed(() => store.mockTracks.filter(t => t.statut === 'en_attente').length)
 const tracksEnAttente = computed(() => 
   allTracks.value.filter(t => t.status === MusiqueStatus.EN_ATTENTE).length
 )
@@ -135,8 +132,19 @@ const tracksCachee = computed(() =>
   allTracks.value.filter(t => t.status === MusiqueStatus.MASQUEE).length
 )
 
-function getNomByOrgId(id: number) {
-  const org = allOrg.value.find((o: any) => o.id === id)
+function getNomByOrgId(orgId: number) {
+  const org = allOrg.value.find((o: any) => o.id === orgId)
   return org ? org.nom : "Inconnu"
+}
+
+function toggleOrganisationVisibility(orgId: number) {
+  const org = allOrg.value.find((o: any) => o.id === orgId)
+  if (!org) return
+
+  // Toggle status
+  org.status = org.status === 'cachée' ? 'affichée' : 'cachée'
+
+  // Optionnel : Appeler une API pour sauvegarder ce changement dans la DB
+  // fetch(`http://localhost:8000/organisations/${orgId}/toggle-visibility`, { method: 'POST' })
 }
 </script>

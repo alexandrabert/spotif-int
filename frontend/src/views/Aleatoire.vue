@@ -25,7 +25,7 @@
 import { useMusicStore } from '../stores/musicStore'
 import SearchBar from '../components/SearchBar.vue'
 import { Play as PlayIcon, Heart as HeartIcon } from 'lucide-vue-next'
-import MusiqueLecteur from '../components/Musique.vue'
+import MusiqueLecteur from '../components/MusiqueBar.vue'
 
 const store = useMusicStore()
 

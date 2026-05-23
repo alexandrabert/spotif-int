@@ -63,7 +63,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useMusicStore } from '../stores/musicStore'
 import { ArrowLeft as ArrowLeftIcon, Music as MusicIcon } from 'lucide-vue-next'
 import SearchBar from '../components/SearchBar.vue'
-import Musique from '../components/Musique.vue'
+import Musique from '../components/MusiqueBar.vue'
 
 const store = useMusicStore()
 const router = useRouter()

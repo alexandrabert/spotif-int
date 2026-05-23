@@ -70,7 +70,7 @@ class Musique(SQLModel, table=True):
     organisation_id: int = Field(foreign_key="organisation.id")
     organisation: Optional[Organisation] = Relationship(back_populates="musiques")
 
-    audio_url: str
+    audio_url: Optional[str] = None
     lien_ext: Optional[str] = None
     cover: Optional[str] = None
 

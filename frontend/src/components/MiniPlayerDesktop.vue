@@ -16,15 +16,15 @@
     <!-- Pochette -->
     <div class="relative w-full aspect-square rounded-2xl overflow-hidden bg-[#242424] shadow-l border border-white/5">
       <img 
-        :src="store.currentTrack.cover || store.getLogoById(store.currentTrack.auteur)" 
+        :src="track.cover || track.organisation?.logo || '/logos/default.png'" 
         class="w-full h-full object-cover transition-transform duration-250 hover:scale-115" 
-        :class="!store.currentTrack.cover ? 'p-5 object-contain opacity-50' : ''"
+        :class="!track.cover ? 'p-5 object-contain opacity-50' : ''"
       />
       <!-- Overlay Textuel Bas -->
       <div class="absolute bottom-0 w-full bg-gradient-to-t from-black/90 via-black/40 to-transparent p-4">
-        <p class="font-bold text-sm text-white truncate">{{ store.currentTrack.titre }}</p>
+        <p class="font-bold text-sm text-white truncate">{{ track.titre }}</p>
         <p class="text-[12px] text-gray-400 font-bold tracking-widest truncate">
-          {{ store.getNomByOrgId(store.currentTrack.auteur) }}
+          {{ orgName }}
         </p>
       </div>
     </div>
@@ -32,12 +32,12 @@
     <!-- Stats et Interactions -->
     <div class="flex items-center justify-between text-gray-400 px-1">
       <div class="flex items-center gap-1.5 text-xs font-bold">
-        <span class="text-gray-300">{{ store.currentTrack.vues }}</span>
+        <span class="text-gray-300">{{ track.vues }}</span>
         <EyeIcon class="w-4 h-4" />
       </div>
       <div class="flex items-center gap-4">
-        <button @click="store.toggleLike(store.currentTrack.id)" class="active:scale-115 transition-transform hover:stroke-white">
-          <HeartIcon class="w-5 h-5" :class="store.isLiked(store.currentTrack.id) ? 'fill-white stroke-white' : 'stroke-gray-500'" />
+        <button @click="store.toggleLike(track.id)" class="active:scale-115 transition-transform hover:stroke-white">
+          <HeartIcon class="w-5 h-5" :class="store.isLiked(track.id) ? 'fill-white stroke-white' : 'stroke-gray-500'" />
         </button>
         <button class="hover:text-white"><MoreVerticalIcon class="w-5 h-5" /></button>
       </div>
@@ -79,6 +79,29 @@ import {
   SkipForward as SkipForwardIcon, Eye as EyeIcon, Heart as HeartIcon, 
   MoreVertical as MoreVerticalIcon 
 } from 'lucide-vue-next'
+import { ref, onMounted } from 'vue'
+import type { Musique } from '@/types'
+
+const props = defineProps<{
+  track: Musique
+}>()
+
+const orgName = ref('Inconnu') // Valeur par défaut au cas où l'API échoue
+
+async function getOrganisationName() {
+  try {
+    const response = await fetch(`http://localhost:8000/organisations/${props.track.organisation_id}`)
+    if (!response.ok) throw new Error('Erreur réseau')
+    const data = await response.json()
+    orgName.value = data.nom // On met à jour la variable réactive
+  } catch (error) {
+    orgName.value = 'Inconnu'
+  }
+}
+
+onMounted(() => {
+  getOrganisationName()
+})
 
 const store = useMusicStore()
 </script>

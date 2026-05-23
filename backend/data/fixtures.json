@@ -1,0 +1,254 @@
+{
+  "users": [
+    {
+      "id": 1,
+      "username_minet": "admin",
+      "admin": true
+    },
+    {
+      "id": 2,
+      "username_minet": "alex",
+      "admin": false
+    }
+  ],
+  "organisations": [
+    {
+      "id": 1,
+      "nom": "BDE et Listes",
+      "type": "association",
+      "lien": null,
+      "logo": "/logos/bde.png",
+      "status": "public",
+      "parent_id": null,
+      "date_creation": "2023-10-26T10:00:00Z",
+      "date_suppression": null,
+      "color": "navy"
+    },
+    {
+      "id": 2,
+      "nom": "INTv",
+      "type": "club",
+      "lien": null,
+      "logo": "/logos/intv.png",
+      "status": "public",
+      "parent_id": 1,
+      "date_creation": "2023-10-26T10:00:00Z",
+      "date_suppression": null,
+      "color": "#e70101"
+    },
+    {
+      "id": 3,
+      "nom": "BPM",
+      "type": "club",
+      "lien": null,
+      "logo": "/logos/bpm.png",
+      "status": "public",
+      "parent_id": null,
+      "date_creation": "2023-10-26T10:00:00Z",
+      "date_suppression": null,
+      "color": "black"
+    },
+    {
+      "id": 4,
+      "nom": "ASINT",
+      "type": "association",
+      "lien": null,
+      "logo": "/logos/asint.svg",
+      "status": "public",
+      "parent_id": null,
+      "date_creation": "2023-10-26T10:00:00Z",
+      "date_suppression": null,
+      "color": "rgb(255, 14, 115)"
+    },
+    {
+      "id": 5,
+      "nom": "BDA",
+      "type": "association",
+      "lien": null,
+      "logo": "/logos/bda.png",
+      "status": "public",
+      "parent_id": null,
+      "date_creation": "2023-10-26T10:00:00Z",
+      "date_suppression": null,
+      "color": "#ff0000"
+    }
+    ,
+    {
+      "id": 6,
+      "nom": "Lycan",
+      "type": "liste",
+      "lien": null,
+      "logo": "/logos/lycan.png",
+      "status": "public",
+      "parent_id": 1,
+      "date_creation": "2025-10-26T10:00:00Z",
+      "date_suppression": null,
+      "color": "#0000A3"
+    },
+    {
+      "id": 7,
+      "nom": "Hypnøs",
+      "type": "liste",
+      "lien": null,
+      "logo": "/logos/hypnos.png",
+      "status": "public",
+      "parent_id": 1,
+      "date_creation": "2026-10-26T10:00:00Z",
+      "date_suppression": null,
+      "color": "#FFE357"
+    }
+  ],
+  "musiques": [
+    {
+      "id": 1,
+      "titre": "Soirée des votes",
+      "organisation_id": 6,
+      "audio_url": "",
+      "lien_ext": "https://youtu.be/c5A2FW5bZdY",
+      "cover": null,
+      "status": "validee",
+      "uploader_id": 2,
+      "liked": 12,
+      "vues": 340,
+      "date_creation": "2025-10-26T10:05:00Z",
+      "date_suppression": null
+    },
+    {
+      "id": 2,
+      "titre": "Respo DD",
+      "organisation_id": 7,
+      "audio_url": "",
+      "lien_ext": "https://youtu.be/OT4cM-JGJm8",
+      "cover": null,
+      "status": "validee",
+      "uploader_id": 2,
+      "liked": 5,
+      "vues": 120,
+      "date_creation": "2026-10-26T10:06:00Z",
+      "date_suppression": null
+    },
+    {
+      "id": 3,
+      "titre": "Hypnøs State of Mind",
+      "organisation_id": 7,
+      "audio_url": "",
+      "lien_ext": "https://m.youtube.com/watch?v=12-CVsWCsgA",
+      "cover": null,
+      "status": "validee",
+      "uploader_id": 2,
+      "liked": 24,
+      "vues": 500,
+      "date_creation": "2026-10-26T10:07:00Z",
+      "date_suppression": null
+    },
+    {
+      "id": 4,
+      "titre": "Agent noir Pt.3 - One by one",
+      "organisation_id": 2,
+      "audio_url": "",
+      "lien_ext": "https://youtu.be/w-pfFxGdm6w",
+      "cover": null,
+      "status": "validee",
+      "uploader_id": 1,
+      "liked": 8,
+      "vues": 89,
+      "date_creation": "2026-10-26T10:08:00Z",
+      "date_suppression": null
+    },
+    {
+      "id": 5,
+      "titre": "Rapportage confidentiel",
+      "organisation_id": 2,
+      "audio_url": "",
+      "lien_ext": "https://youtu.be/7jT-Qx0_3AM",
+      "cover": null,
+      "status": "validee",
+      "uploader_id": 1,
+      "liked": 2,
+      "vues": 45,
+      "date_creation": "2025-10-26T10:09:00Z",
+      "date_suppression": null
+    },
+    {
+      "id": 6,
+      "titre": "26BPM",
+      "organisation_id": 3,
+      "audio_url": "",
+      "lien_ext": "/musiques/26BPM.mp3",
+      "cover": null,
+      "status": "validee",
+      "uploader_id": 1,
+      "liked": 18,
+      "vues": 230,
+      "date_creation": "2023-10-26T10:10:00Z",
+      "date_suppression": null
+    },
+    {
+      "id": 7,
+      "titre": "ASSOLYMPIADES",
+      "organisation_id": 4,
+      "audio_url": "",
+      "lien_ext": "https://youtu.be/GYsS66ci40I?is=isLDYIsM0q3S1CFr",
+      "cover": null,
+      "status": "validee",
+      "uploader_id": 1,
+      "liked": 33,
+      "vues": 410,
+      "date_creation": "2026-10-26T10:11:00Z",
+      "date_suppression": null
+    },
+    {
+      "id": 8,
+      "titre": "Wesh c'est le WES",
+      "organisation_id": 4,
+      "audio_url": "",
+      "lien_ext": "https://youtu.be/fKj7onFRybQ?is=7_umgM2WT7tqRgp7",
+      "cover": null,
+      "status": "validee",
+      "uploader_id": 1,
+      "liked": 40,
+      "vues": 600,
+      "date_creation": "2026-10-26T10:12:00Z",
+      "date_suppression": null
+    },
+    {
+      "id": 9,
+      "titre": "Rock your Boris",
+      "organisation_id": 5,
+      "audio_url": "",
+      "lien_ext": "https://youtu.be/muliNTZdAhI",
+      "cover": null,
+      "status": "validee",
+      "uploader_id": 1,
+      "liked": 14,
+      "vues": 180,
+      "date_creation": "2026-10-26T10:13:00Z",
+      "date_suppression": null
+    },
+    {
+      "id": 10,
+      "titre": "Apéro",
+      "organisation_id": 7,
+      "audio_url": "",
+      "lien_ext": "https://youtu.be/pCYUGATITmM",
+      "cover": null,
+      "status": "validee",
+      "uploader_id": 2,
+      "liked": 22,
+      "vues": 290,
+      "date_creation": "2026-10-26T10:14:00Z",
+      "date_suppression": null
+    }
+  ],
+  "vedettes": [
+    {
+      "id": 1,
+      "musique_id": 1
+    },
+    {
+      "id": 2,
+      "musique_id": 5
+    }
+
+  ]
+}

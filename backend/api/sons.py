@@ -135,7 +135,7 @@ async def get_par_playlist(playlist_id: int, session: Session = Depends(get_sess
 @router.get("/vedettes", response_model=List[Musique])
 async def get_vedettes(session: Session = Depends(get_session)):
     """Récupère les musiques marquées 'en vedette'"""
-    # On rejoint la table Musique avec la table Vedette
+    # On rejoint la table Musique avec la table Vedette Pour récupérer musique_id de Vedette
     statement = (
         select(Musique)
         .join(Vedette)
@@ -143,6 +143,8 @@ async def get_vedettes(session: Session = Depends(get_session)):
             joinedload(cast(Any, Musique.organisation))
             .joinedload(cast(Any, Organisation.parent))
         )
-    )
+        .where(Musique.date_suppression == None, Musique.status == StatutMusique.VALIDEE)
+    )   
+    
     result = session.exec(statement).all()
     return _apply_fallback_covers(list(result))

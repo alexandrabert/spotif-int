@@ -1,9 +1,10 @@
 import logging
 from typing import List, Optional, Any, cast
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, HTTPException
 from sqlmodel import Session, select, col
 from core.db import get_session
 from sqlalchemy.orm import joinedload
+
 
 # Import de tes modèles
 from models.models import Musique, Organisation, TypeOrganisation, StatutOrganisation
@@ -53,6 +54,18 @@ def _fetch_organisations_avec_musique(session: Session) -> List[Organisation]:
     return list(session.exec(statement).all())
 
 # --- ROUTES ---
+@router.get("/{org_id}", response_model=Organisation) 
+async def getOrganisationById(org_id: int, session: Session = Depends(get_session) # <--- LA CORRECTION EST ICI
+):
+    """
+    Récupère une organisation par son ID.
+    """
+    organisation = session.get(Organisation, org_id)
+    
+    if not organisation:
+        raise HTTPException(status_code=404, detail="Organisation introuvable")
+        
+    return organisation
 
 @router.get("/categories", response_model=List[Organisation])
 async def lister_categories(session: Session = Depends(get_session)):
