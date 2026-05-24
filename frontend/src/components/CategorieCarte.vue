@@ -12,12 +12,12 @@
       ]"
     >
       <!-- LOGO / IMAGE -->
-      <div class="flex-1 w-full flex items-center justify-center md:p-10 p-5">
+      <div class="flex-1 w-full flex items-center justify-center md:p-5 p-3">
         <img 
           v-if="imageUrl" 
           :src="imageUrl" 
           :class="[
-            'w-full h-full transition-transform group-hover:scale-120',
+            'w-full h-full transition-transform group-hover:scale-115',
             variant === 'category' ? 'object-contain' : 'object-cover'
           ]"
           @error="handleImageError" 

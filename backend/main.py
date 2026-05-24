@@ -16,7 +16,7 @@ from api import (  # noqa: E402
 from core.db import init_db  # noqa: E402
 from core.logger import setup_logging  # noqa: E402
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger(__name__)    
 
 
 @asynccontextmanager

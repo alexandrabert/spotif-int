@@ -3,7 +3,7 @@ from typing import List, Optional, Any, cast
 from fastapi import APIRouter, Depends, Query, HTTPException
 from sqlmodel import Session, select, col
 from core.db import get_session
-from sqlalchemy.orm import joinedload
+from sqlalchemy.orm import joinedload, selectinload
 
 
 # Import de tes modèles
@@ -33,27 +33,53 @@ def get_org_and_children_ids(session: Session, org_id: int) -> List[int]:
     return ids
 
 # --- LOGIQUE INTERNE ---
-
 def _fetch_organisations_avec_musique(session: Session) -> List[Organisation]:
     """
-    Retourne les Assos/Clubs publics qui ont au moins une musique valide.
+    Retourne les Assos/Clubs racines avec leurs enfants (mandats/listes) 
+    chargés, s'ils ont au moins une musique.
     """
     statement = (
         select(Organisation)
-        .join(Musique) # Jointure automatique via la relation
+        .options(
+            # On charge les enfants (mandats/listes)
+            selectinload(cast(Any, Organisation.enfants)),
+            # Optionnel : on charge aussi les musiques pour vérifier si elles existent
+            selectinload(cast(Any, Organisation.musiques)) 
+        )
         .where(
-            # L'organisation doit être valide
+            # On ne prend que les parents racines (BDE, ASINT, etc.)
             col(Organisation.type).in_([TypeOrganisation.association, TypeOrganisation.club]),
             Organisation.date_suppression == None,
-            Organisation.status == StatutOrganisation.PUBLIC,
-            # ET la musique liée ne doit pas être supprimée
-            Musique.date_suppression == None
+            Organisation.status == StatutOrganisation.PUBLIC
         )
-        .distinct()
     )
-    return list(session.exec(statement).all())
+    
+    parents = session.exec(statement).all()
+    
+    # On filtre pour ne garder que les parents qui ont de la musique 
+    # OU dont au moins un enfant a de la musique
+    result = []
+    for p in parents:
+        has_music = len(p.musiques) > 0
+        has_child_with_music = any(len(enfant.musiques) > 0 for enfant in p.enfants)
+        
+        if has_music or has_child_with_music:
+            result.append(p)
+            
+    return result
+
 
 # --- ROUTES ---
+@router.get("/list", response_model=List[Organisation])
+async def lister_categories(session: Session = Depends(get_session)):
+    """
+    Liste les Assos et Clubs publics ayant au moins un titre.
+    Utilisé pour la navigation par catégories.
+    """
+    return _fetch_organisations_avec_musique(session)
+
+
+
 @router.get("/{org_id}", response_model=Organisation) 
 async def getOrganisationById(org_id: int, session: Session = Depends(get_session) # <--- LA CORRECTION EST ICI
 ):
@@ -66,14 +92,6 @@ async def getOrganisationById(org_id: int, session: Session = Depends(get_sessio
         raise HTTPException(status_code=404, detail="Organisation introuvable")
         
     return organisation
-
-@router.get("/categories", response_model=List[Organisation])
-async def lister_categories(session: Session = Depends(get_session)):
-    """
-    Liste les Assos et Clubs publics ayant au moins un titre.
-    Utilisé pour la navigation par catégories.
-    """
-    return _fetch_organisations_avec_musique(session)
 
 @router.get("/parents", response_model=List[Organisation])
 async def get_organisations_parentes(session: Session = Depends(get_session)):

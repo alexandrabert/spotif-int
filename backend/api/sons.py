@@ -32,20 +32,24 @@ def _apply_fallback_covers(musiques: List[Musique]):
 
 # Fonction utilitaire pour récupérer un ID d'organisation et tous les IDs de ses enfants
 def get_filtered_org_children_ids(session: Session, parent_id: int) -> List[int]:
-    parent = session.get(Organisation, parent_id)
+    # On utilise select pour forcer le chargement des enfants si besoin
+    parent = session.exec(
+        select(Organisation)
+        .options(joinedload(cast(Any, Organisation.enfants)))
+        .where(Organisation.id == parent_id)
+    ).first()
     
-    if not parent or parent.id == None:
+    if not parent or parent.id is None:
         return []
 
     ids: List[int] = [parent.id]
-    
     for enfant in parent.enfants:
-        # On vérifie l'ID de l'enfant et sa catégorie
-        if enfant.id != None and enfant.type in [TypeOrganisation.mandat, TypeOrganisation.liste]:
+        if enfant.id is not None and enfant.type in [TypeOrganisation.mandat, TypeOrganisation.liste]:
             ids.append(enfant.id)
             
     return ids
 
+    
 def _fetch_musiques(
     session: Session,
     org_id: Optional[int] = None,

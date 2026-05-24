@@ -25,7 +25,7 @@ const router = createRouter({
       component: () => import('../views/Categories.vue'),
     },
     {
-      path: '/categorie/:name',
+      path: '/categorie/:id',
       name: 'category-detail',
       component: CategoryDetail
     },
@@ -46,7 +46,7 @@ const router = createRouter({
     },
     {
       path: '/playlist/:name',
-      name: 'category-detail',
+      name: 'playlist-detail',
       component: PlaylistDetail
     },
     {

@@ -16,27 +16,18 @@
             <h2 class="text-2xl font-bold text-white whitespace-nowrap">Les catégories :</h2>
           </div>
 
-          <!-- Barre de recherche (Partie Droite) -->
-          <!-- On lui donne une largeur fixe ou flexible sur PC pour ne pas qu'elle s'étale trop -->
-          <div class="w-full lg:w-[400px]">
-            <SearchBar 
-              placeholder="Chercher une association, un son..."  
-            />
-          </div>
         </div>
         <!-- GRILLE 
              Mobile : 2 colonnes
              Desktop : 4 colonnes
         -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-10">
-          <CarreCarte 
-            v-for="catName in store.categories" 
-            :key="catName"
-            :title="catName"
-            :imageUrl="store.getLogoByName(catName)"
-            variant="category"
-            @mouseenter="activeCategory = catName"
-            @click="router.push(`/categorie/${catName}`)"
+          <CategorieCard 
+            v-for="org in categories" 
+            :key="org.id" 
+            :title="org.nom" 
+            :imageUrl="org.logo || '/logos/default.png'" variant="category" 
+            @click="router.push(`/categorie/${org.id}`)"  
           />
         </div>
       </div>
@@ -48,18 +39,28 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { useMusicStore } from '../stores/musicStore'
-import { Menu as MenuIcon } from 'lucide-vue-next'
+import CategorieCard from '../components/CategorieCarte.vue'
+import type { Organisation } from '@/types'
 import SearchBar from '../components/SearchBar.vue'
-import CarreCarte from '../components/CategorieCarte.vue'
+import { Menu as MenuIcon } from 'lucide-vue-next'
 
-const store = useMusicStore()
 const router = useRouter()
+const categories = ref<Organisation[]>([])
 
-// On initialise avec la première catégorie ou une par défaut
-const activeCategory = ref(store.categories[0] || 'Spotif\'INT')
+async function fetchCategories() {
+  try {
+    const response = await fetch('http://localhost:8000/organisations/list')
+    if (!response.ok) throw new Error('Erreur réseau')
+    categories.value = await response.json()
+    console.log("Catégories chargées :", categories.value)
+  } catch (error) {
+    console.error("Erreur :", error)
+  }
+}
+
+onMounted(fetchCategories)
 </script>
 
 <style scoped>

@@ -1,6 +1,6 @@
 <!-- src/components/SearchBar.vue -->
 <template>
-  <div class="relative">
+  <div class="relative w-full">
     <SearchIcon class="w-5 h-5 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
     <input 
       type="text" 

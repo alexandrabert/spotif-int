@@ -1,54 +1,74 @@
 <template>
-  <div class="p-8 pb-32 lg:pb-12">
+  <div class="p-8 pb-32 lg:pb-12 min-h-screen">
     
-    <!-- GRILLE SPLIT VIEW -->
-    <div class="flex flex-col lg:grid lg:grid-cols-[2fr_1fr] gap-12 lg:gap-20">
+    <!-- ÉTAT DE CHARGEMENT -->
+    <div v-if="loading" class="flex items-center justify-center h-64 text-white/20 animate-pulse">
+      <MusicIcon class="w-12 h-12" />
+    </div>
+
+    <!-- CONTENU PRINCIPAL -->
+    <div v-else class="flex flex-col lg:grid lg:grid-cols-[2fr_1fr] gap-12 lg:gap-20">
       
       <!-- PARTIE GAUCHE : LISTE DES SONS -->
       <div class="flex flex-col">
         
         <!-- Header avec Retour -->
-        <header class="flex items-center justify-between lg:justify-start gap-6 mb-3">
-          <button @click="router.back()" class="p-2 -ml-2 hover:bg-white/5 rounded-full transition-colors">
-            <!-- Icone avec surcharge nomenclature et gradient -->
-            <ArrowLeftIcon class="w-8 h-8  stroke-white" />
+        <header class="flex items-center justify-between lg:justify-start gap-6 mb-8">
+          <button @click="router.back()" class="p-2 -ml-2 hover:bg-white/5 rounded-full transition-colors group">
+            <ArrowLeftIcon class="w-8 h-8 stroke-white group-hover:-translate-x-1 transition-transform" />
           </button>
-          
-          
+          <div class="flex flex-col">
+            <h1 class="text-3xl font-black text-white uppercase tracking-tighter leading-none">
+              {{ organisation?.nom }}
+            </h1>
+            <span class="text-xs font-bold uppercase tracking-widest opacity-40 mt-1">
+              {{ tracks.length }} titres trouvés
+            </span>
+          </div>
         </header>
 
-        <!-- Recherche spécifique -->
-        <div class="w-full lg:w-[400px]">
+        <!-- Barre de recherche locale -->
+        <div class="w-full lg:w-[450px] mb-8">
             <SearchBar 
-              :placeholder="'Chercher dans ' + route.params.name" 
-              class = "mb-6"
+              v-model="searchQuery"
+              :placeholder="'Chercher dans ' + organisation?.nom" 
             />
         </div>
+
         <!-- Liste des Musiques -->
-        <div class="flex flex-col gap-4">
+        <div class="flex flex-col gap-2">
           <Musique 
             v-for="track in filteredTracks" 
             :key="track.id" 
             :track="track" 
           />
 
-          <!-- Message si vide -->
+          <!-- Message si aucun résultat de recherche -->
           <div v-if="filteredTracks.length === 0" class="mt-20 text-center opacity-20">
             <MusicIcon class="w-16 h-16 mx-auto mb-4" />
-            <p class="italic tracking-widest uppercase text-sm font-bold">Aucun titre disponible</p>
+            <p class="italic tracking-widest uppercase text-sm font-bold">
+              {{ searchQuery ? 'Aucun résultat pour cette recherche' : 'Aucun titre disponible' }}
+            </p>
           </div>
         </div>
       </div>
 
-      <!-- PARTIE DROITE : GROS LOGO (Desktop uniquement - Maquette 7) -->
-      <div class="hidden lg:flex flex-col items-center justify-center sticky top-12 h-[calc(100vh-150px)]">
+      <!-- PARTIE DROITE : GROS LOGO STICKY -->
+      <div class="hidden lg:flex flex-col items-center justify-center sticky top-24 h-[calc(100vh-200px)]">
         
-        <div class="relative w-full max-w-[300px] aspect-square flex flex-col items-center justify-center group">
+        <div 
+          class="relative w-full max-w-[320px] aspect-square flex flex-col items-center justify-center group"
+        >
+          <!-- Halo de couleur dynamique derrière le logo -->
+          <div 
+            class="absolute inset-0 rounded-full blur-[100px] opacity-20 transition-all duration-1000 group-hover:opacity-40"
+            :style="{ backgroundColor: organisation?.color || '#23CBEE' }"
+          ></div>
+
           <img 
-            :src="store.getLogoByName(String(route.params.name))" 
-            class="w-full h-full object-contain transition-all duration-1000 ease-in-out group-hover:scale-115 drop-shadow-[0_0_50px_rgba(35,203,238,0.1)]"
+            :src="organisation?.logo || '/logos/default.png'" 
+            class="relative z-10 w-full h-full object-contain transition-all duration-700 ease-out group-hover:scale-110 drop-shadow-2xl"
           />
-          
         </div>
 
       </div>
@@ -58,41 +78,53 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useMusicStore } from '../stores/musicStore'
 import { ArrowLeft as ArrowLeftIcon, Music as MusicIcon } from 'lucide-vue-next'
 import SearchBar from '../components/SearchBar.vue'
-import Musique from '../components/MusiqueBar.vue'
+import Musique from '../components/MusiqueBar.vue' // Utilise ton composant Musique standard
+import type { Musique as MusiqueType, Organisation } from '@/types'
 
-const store = useMusicStore()
 const router = useRouter()
 const route = useRoute()
 
+const organisation = ref<Organisation | null>(null)
+const tracks = ref<MusiqueType[]>([])
+const loading = ref(true)
+const searchQuery = ref("")
+
+// Chargement des données depuis l'API
+async function loadData() {
+  loading.value = true
+  const orgId = route.params.id
+  
+  try {
+    // 1. Récupère les infos de l'organisation (pour le nom, logo, couleur)
+    const orgRes = await fetch(`http://localhost:8000/organisations/${orgId}`)
+    organisation.value = await orgRes.json()
+
+    // 2. Récupère les sons via l'endpoint qui filtre déjà Parent + Mandats/Listes
+    const sonsRes = await fetch(`http://localhost:8000/sons/organisation/${orgId}`)
+    tracks.value = await sonsRes.json()
+    console.log("Sons chargés pour l'organisation :", tracks.value)
+  } catch (error) {
+    console.error("Erreur de chargement CategorieDetail:", error)
+  } finally {
+    loading.value = false
+  }
+}
+
+// Recherche locale parmi les titres chargés
 const filteredTracks = computed(() => {
-  const urlName = String(route.params.name).toLowerCase().trim()
-  
-  // 1. Trouver l'organisation correspondant à l'URL (ex: BDE)
-  const currentOrg = store.organisations.find(o => o.nom.toLowerCase().trim() === urlName)
-  if (!currentOrg) return []
-
-  // 2. Créer le tableau des IDs autorisés pour l'affichage
-  // On commence par ajouter l'organisation elle-même
-  let allowedOrgIds = [currentOrg.id]
-
-  // 3. LOGIQUE SPÉCIALE : 
-  // On cherche les organisations enfants qui sont des 'liste' ou 'mandat'
-  const children = store.organisations.filter(o => 
-    o.parent_id === currentOrg.id && (o.type === 'liste' || o.type === 'mandat')
-  )
-  
-  // On ajoute leurs IDs à notre liste d'IDs autorisés
-  const childrenIds = children.map(c => c.id)
-  allowedOrgIds = [...allowedOrgIds, ...childrenIds]
-
-  // 4. Filtrage final de mockTracks
-  return store.mockTracks.filter(track => 
-    allowedOrgIds.includes(Number(track.auteur))
-  )
+  if (!searchQuery.value) return tracks.value
+  const query = searchQuery.value.toLowerCase().trim()
+  return tracks.value.filter(t => t.titre.toLowerCase().includes(query))
 })
+
+// Recharger si on change d'organisation sans quitter la page
+watch(() => route.params.id, (newId) => {
+  if (newId) loadData()
+})
+
+onMounted(loadData)
 </script>

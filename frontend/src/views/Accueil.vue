@@ -56,7 +56,6 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { useMusicStore } from '../stores/musicStore'
 import { Star as StarIcon, Play as PlayIcon } from 'lucide-vue-next'
 import HomeHeader from '../components/HomeHeader.vue'
 import MusiqueBar from '../components/MusiqueBar.vue'
@@ -64,16 +63,12 @@ import VedetteCard from '../components/VedetteCard.vue'
 import type { Musique, Vedette } from '@/types'
 
 
-const store = useMusicStore()
-
 // 1. On crée une variable réactive pour stocker les titres de l'API
 const recentTracks = ref([])
 
 // 2. Fonction pour appeler ton API
 async function fetchRecentTracks() {
   try {
-    // Note : On utilise l'URL de ton API (ajuste le port si besoin)
-    // On ajoute ?limit=7 si tu en veux précisément 7
     const response = await fetch('http://localhost:8000/sons/recent?limit=7')
     if (!response.ok) throw new Error('Erreur réseau')
     
