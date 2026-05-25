@@ -1,5 +1,6 @@
 from dotenv import load_dotenv
 
+
 load_dotenv()
 import logging  # noqa: E402
 from collections.abc import AsyncGenerator  # noqa: E402
@@ -11,7 +12,9 @@ from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from api import (  # noqa: E402
     # admin,
     sons,
-    organisations as org
+    organisations as org,
+    playlist, 
+    user
 )
 from core.db import init_db  # noqa: E402
 from core.logger import setup_logging  # noqa: E402
@@ -41,3 +44,5 @@ app.add_middleware(
 
 app.include_router(sons.router)
 app.include_router(org.router)
+app.include_router(user.router)
+app.include_router(playlist.router)

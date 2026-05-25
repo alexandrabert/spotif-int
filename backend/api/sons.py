@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlmodel import Session, select, col
 from core.db import init_db, get_session
 from sqlalchemy.orm import joinedload
+import random
 
 
 logger = logging.getLogger(__name__)
@@ -86,7 +87,6 @@ def _fetch_musiques(
 
 
 # --- ROUTES DÉDIÉES AUX PAGES ---
-
 @router.get("/recent", response_model=List[Musique])
 async def get_derniers_titres(session: Session = Depends(get_session)):
     """Utilisé par la Home Page (Top 7)"""
@@ -126,14 +126,34 @@ async def get_sons_par_organisation(org_id: int, session: Session = Depends(get_
     return _apply_fallback_covers(list(result))
 
 @router.get("/all", response_model=List[Musique])
-async def get_all_sons(session: Session = Depends(get_session)):
+async def get_all_sons(session: Session = Depends(get_session)) -> List[Musique]:
     """Récupère tous les sons validés"""
     return _fetch_musiques(session)
 
-@router.get("/playlist/{playlist_id}", response_model=List[Musique])
-async def get_par_playlist(playlist_id: int, session: Session = Depends(get_session)):
-    """Utilisé par la page Playlist"""
-    return _fetch_musiques(session, playlist_id=playlist_id)
+@router.get("/aleatoire", response_model=List[Musique])
+async def get_musiques_aleatoires(tracks: List[Musique] = Depends(get_all_sons)):
+    """Récupère tous les sons validés et les retourne dans un ordre aléatoire"""
+    tracks_list = list(tracks)
+    random.shuffle(tracks_list)
+    return tracks_list # Renvoyer tous les sons triés aléatoirement
+    
+@router.get("/{id}", response_model=List[Musique])
+async def get_musique_par_id(id: int, session: Session = Depends(get_session)):
+    """Récupère une musique par son ID"""
+    statement = (
+        select(Musique)
+        .options(
+            joinedload(cast(Any, Musique.organisation))
+            .joinedload(cast(Any, Organisation.parent))
+        )
+        .where(Musique.id == id, Musique.date_suppression == None)
+    )
+    
+    result = session.exec(statement).first()
+    if not result:
+        raise HTTPException(status_code=404, detail="Musique non trouvée")
+    
+    return _apply_fallback_covers([result])[0]
 
 
 @router.get("/vedettes", response_model=List[Musique])

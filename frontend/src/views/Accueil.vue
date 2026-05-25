@@ -79,6 +79,14 @@ async function fetchRecentTracks() {
     console.error("Impossible de charger les musiques :", error)
   }
 }
+const readTrack = ref<Musique | null>(null)
+function playTrack(track: Musique) {
+  readTrack.value = track
+  console.log("Lecture du titre :", track)
+}
+const props = defineProps<{
+  track: Musique
+}>()
 
 const vedettes = ref([])
 async function fetchVedettes() {

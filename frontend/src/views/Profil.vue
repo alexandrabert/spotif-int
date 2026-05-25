@@ -6,13 +6,13 @@
     <div class="flex-1">
       <div class="text-center mb-10">
         <p class="text-sm text-gray-400">Profil</p>
-        <h1 class="text-3xl font-bold">{{ store.currentUser.prenom }} {{ store.currentUser.nom }}</h1>
-        <p class="mt-1 font-bold" :class="store.currentUser.admin ? 'text-blue-500' : 'text-gray-300'">
-          {{ store.currentUser.admin ? 'Administrateur' : 'Utilisateur.trice' }}
+        <h1 class="text-3xl font-bold">{{ currentUser?.username_minet }}</h1>
+        <p class="mt-1 font-bold" :class="currentUser.admin ? 'text-blue-500' : 'text-gray-300'">
+          {{ currentUser.admin ? 'Administrateur' : 'Utilisateur.trice' }}
         </p>
       </div>
       
-      <div v-if="store.currentUser.admin" class="mb-8 px-4 w-max-[100px] ">
+      <div v-if="currentUser.admin" class="mb-8 px-4 w-max-[100px] ">
         <button 
           @click="router.push('/moderation')"
           class="w-full bg-gradient-to-br from-[#2566EB] to-[#4FA3F3] text-white font-bold py-3 rounded-xl shadow-lg flex items-center justify-center gap-2 transition-transform active:scale-95"
@@ -33,14 +33,14 @@
         <div class="flex gap-6 flex-columns flex-justify-content-space-evenly">
           <!-- On boucle sur les playlists du store -->
           <div 
-            v-for="playlist in store.userPlaylists" 
+            v-for="playlist in playlists" 
             :key="playlist.id"
             class="flex flex-col items-center gap-2 cursor-pointer w-28"
-            @click="router.push(`/playlist/${playlist.name}`)"
+            @click="router.push(`/playlist/${playlist.nom}`)"
           >
             <!-- Cas spécial pour "Titres likés" -->
             <div 
-              v-if="playlist.name === 'Titres likés'"
+              v-if="playlist.nom === 'Titres likés'"
               class="w-full aspect-square rounded-xl bg-gradient-to-br from-[#2566EB] to-[#4FA3F3] flex items-center justify-center"
             >
               <HeartIcon class="w-11 h-11 md:w-14 md:h-14 text-white" />
@@ -49,12 +49,11 @@
             <!-- Cas général pour les autres playlists -->
             <img 
               v-else
-              :src="playlist.cover" 
               class="w-full aspect-square rounded-xl object-cover bg-[#282828]"
             />
             
             <!-- Nom de la playlist -->
-            <span class="font-semibold text-sm">{{ playlist.name }}</span>
+            <span class="font-semibold text-sm">{{ playlist.nom }}</span>
           </div>
         </div>
 
@@ -70,17 +69,44 @@
 </template>
 
 <script setup lang="ts">
-import { useMusicStore } from '../stores/musicStore'
 import { useRouter } from 'vue-router'
 import { PlayCircle as PlayCircleIcon, Heart as HeartIcon, Disc3, ChevronRight, ShieldCheck} from 'lucide-vue-next'
 import FooterInfo from '../components/FooterInfo.vue'
+import { ref, onMounted } from 'vue'
+import type { Playlist, User } from '../types'
 
-const store = useMusicStore()
 const router = useRouter()
 
-function goToPlaylist(playlistId: number) {
-  // Plus tard, on naviguera vers la page de la playlist
-  console.log(`Navigation vers la playlist ID: ${playlistId}`)
-  // router.push(`/playlist/${playlistId}`)
+const playlists = ref<Playlist[]>([])
+const currentUser = ref<User>()
+
+async function fetchPlaylists() {
+  try {
+    const response = await fetch('http://localhost:8000/playlists/list')
+    if (!response.ok) throw new Error('Erreur réseau')
+    
+    const data = await response.json()
+    playlists.value = data
+    console.log("Playlists chargées :", playlists.value)
+  } catch (error) {
+    console.error("Impossible de charger les playlists :", error)
+  }
 }
+
+async function fetchCurrentUser() {
+  try {
+    const response = await fetch('http://localhost:8000/users/current')
+    if (!response.ok) throw new Error('Erreur réseau')
+    
+    const data = await response.json()
+    currentUser.value = data
+    console.log("Utilisateur courant :", currentUser.value)
+  } catch (error) {
+    console.error("Impossible de charger l'utilisateur courant :", error)
+  }
+}
+onMounted(() => {
+  fetchPlaylists()
+  fetchCurrentUser()
+})
 </script>

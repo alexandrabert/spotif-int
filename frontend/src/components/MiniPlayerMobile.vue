@@ -47,5 +47,5 @@
 import { useMusicStore } from '../stores/musicStore'
 import { SkipBack as SkipBackIcon, SkipForward as SkipForwardIcon, Play as PlayIcon, Pause as PauseIcon } from 'lucide-vue-next'
 
-const store = useMusicStore()
+
 </script>
