@@ -74,7 +74,6 @@ async function fetchRecentTracks() {
     
     const data = await response.json()
     recentTracks.value = data // On remplit notre variable
-    console.log("Titres récents chargés :", recentTracks.value)
   } catch (error) {
     console.error("Impossible de charger les musiques :", error)
   }
@@ -95,7 +94,6 @@ async function fetchVedettes() {
     if (!response.ok) throw new Error('Erreur réseau')
     
     const data = await response.json()
-    console.log("Données vedettes reçues :", data);
     vedettes.value = data
 
   } catch (error) {

@@ -101,6 +101,36 @@ async def rechercher_titres(
     """Utilisé par la page Recherche"""
     return _fetch_musiques(session, titre=q)
 
+@router.get("/all", response_model=List[Musique])
+async def get_all_sons(session: Session = Depends(get_session)) -> List[Musique]:
+    """Récupère tous les sons validés"""
+    return _fetch_musiques(session)
+
+@router.get("/aleatoire", response_model=List[Musique])
+async def get_musiques_aleatoires(tracks: List[Musique] = Depends(get_all_sons)):
+    """Récupère tous les sons validés et les retourne dans un ordre aléatoire"""
+    tracks_list = list(tracks)
+    random.shuffle(tracks_list)
+    return tracks_list # Renvoyer tous les sons triés aléatoirement
+
+
+@router.get("/vedettes", response_model=List[Musique])
+async def get_vedettes(session: Session = Depends(get_session)):
+    """Récupère les musiques marquées 'en vedette'"""
+    # On rejoint la table Musique avec la table Vedette Pour récupérer musique_id de Vedette
+    statement = (
+        select(Musique)
+        .join(Vedette)
+        .options(
+            joinedload(cast(Any, Musique.organisation))
+            .joinedload(cast(Any, Organisation.parent))
+        )
+        .where(Musique.date_suppression == None, Musique.status == StatutMusique.VALIDEE)
+    )   
+    
+    result = session.exec(statement).all()
+    return _apply_fallback_covers(list(result))
+
 @router.get("/organisation/{org_id}", response_model=List[Musique])
 async def get_sons_par_organisation(org_id: int, session: Session = Depends(get_session)):
     """
@@ -125,18 +155,6 @@ async def get_sons_par_organisation(org_id: int, session: Session = Depends(get_
     result = session.exec(statement).all()
     return _apply_fallback_covers(list(result))
 
-@router.get("/all", response_model=List[Musique])
-async def get_all_sons(session: Session = Depends(get_session)) -> List[Musique]:
-    """Récupère tous les sons validés"""
-    return _fetch_musiques(session)
-
-@router.get("/aleatoire", response_model=List[Musique])
-async def get_musiques_aleatoires(tracks: List[Musique] = Depends(get_all_sons)):
-    """Récupère tous les sons validés et les retourne dans un ordre aléatoire"""
-    tracks_list = list(tracks)
-    random.shuffle(tracks_list)
-    return tracks_list # Renvoyer tous les sons triés aléatoirement
-    
 @router.get("/{id}", response_model=List[Musique])
 async def get_musique_par_id(id: int, session: Session = Depends(get_session)):
     """Récupère une musique par son ID"""
@@ -155,20 +173,3 @@ async def get_musique_par_id(id: int, session: Session = Depends(get_session)):
     
     return _apply_fallback_covers([result])[0]
 
-
-@router.get("/vedettes", response_model=List[Musique])
-async def get_vedettes(session: Session = Depends(get_session)):
-    """Récupère les musiques marquées 'en vedette'"""
-    # On rejoint la table Musique avec la table Vedette Pour récupérer musique_id de Vedette
-    statement = (
-        select(Musique)
-        .join(Vedette)
-        .options(
-            joinedload(cast(Any, Musique.organisation))
-            .joinedload(cast(Any, Organisation.parent))
-        )
-        .where(Musique.date_suppression == None, Musique.status == StatutMusique.VALIDEE)
-    )   
-    
-    result = session.exec(statement).all()
-    return _apply_fallback_covers(list(result))
