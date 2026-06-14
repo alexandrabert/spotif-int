@@ -61,6 +61,7 @@ import HomeHeader from '../components/HomeHeader.vue'
 import MusiqueBar from '../components/MusiqueBar.vue'
 import VedetteCard from '../components/VedetteCard.vue'
 import type { Musique, Vedette } from '@/types'
+import {apihost} from '@/utils/api'
 
 
 // 1. On crée une variable réactive pour stocker les titres de l'API
@@ -69,7 +70,7 @@ const recentTracks = ref([])
 // 2. Fonction pour appeler ton API
 async function fetchRecentTracks() {
   try {
-    const response = await fetch('http://localhost:8000/sons/recent?limit=7')
+    const response = await fetch(`${apihost}/sons/recent?limit=7`)
     if (!response.ok) throw new Error('Erreur réseau')
     
     const data = await response.json()
@@ -90,7 +91,7 @@ const props = defineProps<{
 const vedettes = ref([])
 async function fetchVedettes() {
   try {
-    const response = await fetch('http://localhost:8000/sons/vedettes')
+    const response = await fetch(`${apihost}/sons/vedettes`)
     if (!response.ok) throw new Error('Erreur réseau')
     
     const data = await response.json()

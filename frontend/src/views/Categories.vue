@@ -45,13 +45,14 @@ import CategorieCard from '../components/CategorieCarte.vue'
 import type { Organisation } from '@/types'
 import SearchBar from '../components/SearchBar.vue'
 import { Menu as MenuIcon } from 'lucide-vue-next'
+import {apihost} from '@/utils/api'
 
 const router = useRouter()
 const categories = ref<Organisation[]>([])
 
 async function fetchCategories() {
   try {
-    const response = await fetch('http://localhost:8000/organisations/list')
+    const response = await fetch(`${apihost}/organisations/list`)
     if (!response.ok) throw new Error('Erreur réseau')
     categories.value = await response.json()
     console.log("Catégories chargées :", categories.value)

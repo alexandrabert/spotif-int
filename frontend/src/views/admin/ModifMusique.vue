@@ -154,6 +154,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useMusicStore, type Musique } from '../../stores/musicStore'
 import { ArrowLeft as ArrowLeftIcon, Star as StarIcon, Save as SaveIcon, Upload as UploadIcon, Image as ImageIcon, CircleCheckBig, CircleDashed, Clock, Ban, Circle, ExternalLink } from 'lucide-vue-next'
+import {apihost} from '@/utils/api'
 
 const route = useRoute()
 const router = useRouter()
@@ -186,7 +187,7 @@ const allTracks = ref([])
 async function fetchAllTracks() {
   try {
     // Note : On utilise l'URL de ton API (ajuste le port si besoin)
-    const response = await fetch('http://localhost:8000/sons/all')
+    const response = await fetch(`${apihost}/sons/all`)
     if (!response.ok) throw new Error('Erreur réseau')
     
     const data = await response.json()

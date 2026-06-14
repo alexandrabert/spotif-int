@@ -44,13 +44,12 @@ import SearchBar from '../components/SearchBar.vue'
 import { Play as PlayIcon, Heart, Shuffle } from 'lucide-vue-next'
 import MusiqueBar from '../components/MusiqueBar.vue'
 import type { Musique } from '../types'
-
-
+import {apihost} from '@/utils/api'
 
 
 // 1. On crée une variable réactive pour stocker les titres de l'API
-const recentTracks = ref([])
-const randomTracks = ref([])
+const recentTracks = ref<Musique>([])
+const randomTracks = ref<Musique>([])
 const loading = ref(true)
 const isShuffling = ref(false)
 
@@ -58,7 +57,7 @@ const isShuffling = ref(false)
 async function fetchRecentTracks() {
   isShuffling.value = true
   try {
-    const response = await fetch('http://localhost:8000/sons/recent?limit=7')
+    const response = await fetch(`${apihost}/sons/recent?limit=7`)
     if (!response.ok) throw new Error('Erreur réseau')
     
     const data = await response.json()
@@ -77,7 +76,7 @@ async function fetchRecentTracks() {
 
 async function fetchRandomTracks() {
   try {
-    const response = await fetch('http://localhost:8000/sons/aleatoire')
+    const response = await fetch(`${apihost}/sons/aleatoire`)
     if (!response.ok) throw new Error('Erreur réseau')
     
     const data = await response.json()

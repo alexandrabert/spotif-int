@@ -81,6 +81,7 @@ import {
 } from 'lucide-vue-next'
 import { ref, onMounted } from 'vue'
 import type { Musique } from '@/types'
+import {apihost} from '@/utils/api'
 
 const props = defineProps<{
   track: Musique
@@ -90,7 +91,7 @@ const orgName = ref('Inconnu') // Valeur par défaut au cas où l'API échoue
 
 async function getOrganisationName() {
   try {
-    const response = await fetch(`http://localhost:8000/organisations/${props.track.organisation_id}`)
+    const response = await fetch(`${apihost}/organisations/${props.track.organisation_id}`)
     if (!response.ok) throw new Error('Erreur réseau')
     const data = await response.json()
     orgName.value = data.nom // On met à jour la variable réactive

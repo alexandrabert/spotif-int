@@ -4,7 +4,7 @@
     
     <!-- En-tête : Flèche bas, Tag vidéo, Menu -->
     <header class="flex items-center justify-between mt-2 mb-4">
-      <button @click="store.toggleFullScreen()" class="p-2 -ml-2">
+      <button @click="toggleFullScreen()" class="p-2 -ml-2">
         <ChevronDown class="w-8 h-8 text-white" />
       </button>
 
@@ -29,8 +29,8 @@
     <!-- Grande Pochette -->
     <div class="w-full aspect-square bg-[#282828] rounded-2xl overflow-hidden shadow-2xl my-4">
       <img 
-        v-if="store.currentTrack" 
-        :src="store.currentTrack?.cover || store.getLogoById(store.currentTrack?.auteur)" 
+        v-if="currentTrack" 
+        :src="currentTrack?.cover || getLogoById(currentTrack?.auteur)" 
         class="w-full h-full object-cover"
       />
     </div>
@@ -38,16 +38,16 @@
     <!-- Informations du titre -->
     <div class="flex items-center justify-between my-4 ">
       <div class="flex flex-col gap-2">
-        <h2 class="text-xl font-bold text-white">{{ store.currentTrack?.titre }}</h2>
-        <p class="text-l text-gray-400">{{ store.getNomByOrgId(store.currentTrack?.auteur) }}</p>
+        <h2 class="text-xl font-bold text-white">{{ currentTrack?.titre }}</h2>
+        <p class="text-l text-gray-400">{{ orgName }}</p>
         <!-- Vues (avec icône oeil) -->
         <div class="flex items-center gap-2 mt-1 text-gray-500">
-          <span class="text-m">{{ store.currentTrack?.vues }}</span>
+          <span class="text-m">{{ currentTrack?.vues }}</span>
           <Eye class="w-4 h-4" />
         </div>
       </div>
-      <button @click="store.toggleLike(store.currentTrack.id)" class="active:scale-115 transition-transform hover:stroke-white">
-        <Heart class="w-6 h-6 text-white" :class="store.isLiked(store.currentTrack?.id) ? 'fill-white stroke-white' : 'stroke-gray-500'"/>
+      <button @click="toggleLike(currentTrack.id)" class="active:scale-115 transition-transform hover:stroke-white">
+        <Heart class="w-6 h-6 text-white" :class="isLiked(currentTrack?.id) ? 'fill-white stroke-white' : 'stroke-gray-500'"/>
       </button>
     </div>
 
@@ -87,7 +87,7 @@
 </template>
 
 <script setup lang="ts">
-import { useMusicStore } from '../stores/musicStore'
+import { computed, onMounted, ref } from 'vue'
 import { 
   ChevronDown, 
   MoreHorizontal, 
@@ -99,6 +99,28 @@ import {
   SkipForward,
   PlayIcon
 } from 'lucide-vue-next'
+import type { Musique } from '@/types'
+import {apihost} from '@/utils/api'
 
-const store = useMusicStore()
+const props = defineProps<{
+  currentTrack: Musique;
+}>();
+const orgName = ref('Inconnu') // Valeur par défaut au cas où l'API échoue
+
+async function getOrganisationName() {
+  try {
+    const response = await fetch(`${apihost}/organisations/${props.currentTrack.organisation_id}`)
+    if (!response.ok) throw new Error('Erreur réseau')
+    const data = await response.json()
+    orgName.value = data.nom // On met à jour la variable réactive
+  } catch (error) {
+    orgName.value = 'Inconnu'
+  }
+}
+
+
+onMounted(() => {
+  getOrganisationName()
+})
+
 </script>

@@ -18,7 +18,7 @@
             <ArrowLeftIcon class="w-8 h-8 stroke-white group-hover:-translate-x-1 transition-transform" />
           </button>
           <div class="flex flex-col">
-            <h1 class="text-3xl font-black text-white uppercase tracking-tighter leading-none">
+            <h1 class="text-3xl font-black text-white tracking-tighter leading-none">
               {{ organisation?.nom }}
             </h1>
             <span class="text-xs font-bold uppercase tracking-widest opacity-40 mt-1">
@@ -84,6 +84,7 @@ import { ArrowLeft as ArrowLeftIcon, Music as MusicIcon } from 'lucide-vue-next'
 import SearchBar from '../components/SearchBar.vue'
 import Musique from '../components/MusiqueBar.vue' // Utilise ton composant Musique standard
 import type { Musique as MusiqueType, Organisation } from '@/types'
+import {apihost} from '@/utils/api'
 
 const router = useRouter()
 const route = useRoute()
@@ -100,11 +101,11 @@ async function loadData() {
   
   try {
     // 1. Récupère les infos de l'organisation (pour le nom, logo, couleur)
-    const orgRes = await fetch(`http://localhost:8000/organisations/${orgId}`)
+    const orgRes = await fetch(`${apihost}/organisations/${orgId}`)
     organisation.value = await orgRes.json()
 
     // 2. Récupère les sons via l'endpoint qui filtre déjà Parent + Mandats/Listes
-    const sonsRes = await fetch(`http://localhost:8000/sons/organisation/${orgId}`)
+    const sonsRes = await fetch(`${apihost}/sons/organisation/${orgId}`)
     tracks.value = await sonsRes.json()
     console.log("Sons chargés pour l'organisation :", tracks.value)
   } catch (error) {

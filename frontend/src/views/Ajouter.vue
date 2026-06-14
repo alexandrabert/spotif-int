@@ -77,7 +77,7 @@
             class="w-full bg-[#242424] border border-gray-700 rounded-xl p-4 text-white focus:ring-2 focus:ring-blue-500 focus:outline-none invalid:text-gray-600"
           >
             <option :value="null" disabled selected>Association parente</option>
-            <option v-for="asso in associations" :key="asso.id" :value="asso.id">
+            <option v-for="asso in association" :key="asso.id" :value="asso.id">
               {{ asso.nom }}
             </option>
           </select>
@@ -143,7 +143,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useMusicStore } from '../stores/musicStore'
 import { 
   PlusCircle, 
@@ -153,6 +153,8 @@ import {
   Check,
   Image 
 } from 'lucide-vue-next'
+import {apihost} from '@/utils/api'
+
 
 const store = useMusicStore()
 
@@ -162,6 +164,7 @@ const trackName = ref('')
 const selectedAssociation = ref<number | null>(null)
 const selectedClub = ref<number | null>(null)
 const mandat = ref('')
+const association = ref()
 const year = ref<number>(new Date().getFullYear())
 
 const audioFile = ref<File | null>(null)
@@ -209,7 +212,7 @@ const handleSubmit = () => {
 }
 
 async function getAssociations() {
-    const response = await fetch('http://localhost:8000/organisations/parents');
+    const response = await fetch(`${apihost}/organisations/parents`);
     const associations = await response.json();
     
     const selectParent = document.getElementById('select-parent');
@@ -220,14 +223,17 @@ async function getAssociations() {
 
 async function onParentChange(parentId : number) {
     // 1. Charger les clubs
-    const respClubs = await fetch(`http://localhost:8000/organisations/${parentId}/enfants?type_filtre=club`);
+    const respClubs = await fetch(`${apihost}/organisations/${parentId}/enfants?type_filtre=club`);
     const clubs = await respClubs.json();
     
     // 2. Charger les mandats/listes
-    const respAutres = await fetch(`http://localhost:8000/organisations/${parentId}/enfants`);
+    const respAutres = await fetch(`${apihost}/organisations/${parentId}/enfants`);
     const autres = await respAutres.json();
     
 }
+onMounted(async () => {
+  await getAssociations();
+})
 </script>
 
 <style scoped>

@@ -74,6 +74,7 @@ import { PlayCircle as PlayCircleIcon, Heart as HeartIcon, Disc3, ChevronRight, 
 import FooterInfo from '../components/FooterInfo.vue'
 import { ref, onMounted } from 'vue'
 import type { Playlist, User } from '../types'
+import {apihost} from '@/utils/api'
 
 const router = useRouter()
 
@@ -82,7 +83,7 @@ const currentUser = ref<User>()
 
 async function fetchPlaylists() {
   try {
-    const response = await fetch('http://localhost:8000/playlists/list')
+    const response = await fetch(`${apihost}/playlists/list`)
     if (!response.ok) throw new Error('Erreur réseau')
     
     const data = await response.json()
@@ -95,7 +96,7 @@ async function fetchPlaylists() {
 
 async function fetchCurrentUser() {
   try {
-    const response = await fetch('http://localhost:8000/users/current')
+    const response = await fetch(`${apihost}/users/current`)
     if (!response.ok) throw new Error('Erreur réseau')
     
     const data = await response.json()

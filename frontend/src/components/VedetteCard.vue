@@ -34,6 +34,7 @@
 import { ref, onMounted } from 'vue'
 import { useMusicStore } from '@/stores/musicStore'
 import type { Musique } from '@/types'
+import {apihost} from '@/utils/api'
 
 const props = defineProps<{
   track: Musique
@@ -43,7 +44,7 @@ const org = ref() // Valeur par défaut au cas où l'API échoue
 
 async function getOrganisation() {
   try {
-    const response = await fetch(`http://localhost:8000/organisations/${props.track.organisation_id}`)
+    const response = await fetch(`${apihost}/organisations/${props.track.organisation_id}`)
     if (!response.ok) throw new Error('Erreur réseau')
     const data = await response.json()
     org.value = data // On met à jour la variable réactive

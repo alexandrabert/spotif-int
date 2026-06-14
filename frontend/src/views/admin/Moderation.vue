@@ -78,6 +78,7 @@ import { ref, onMounted } from 'vue'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { ShieldCheck as ShieldCheckIcon, Edit as EditIcon } from 'lucide-vue-next'
+import {apihost} from '@/utils/api'
 
 enum MusiqueStatus {
   EN_ATTENTE = "en_attente",
@@ -94,7 +95,7 @@ const allTracks = ref([])
 async function fetchAllTracks() {
   try {
     // Note : On utilise l'URL de ton API (ajuste le port si besoin)
-    const response = await fetch('http://localhost:8000/sons/all')
+    const response = await fetch(`${apihost}/sons/all`)
     if (!response.ok) throw new Error('Erreur réseau')
     
     const data = await response.json()
@@ -110,7 +111,7 @@ const allOrg = ref([])
 async function fetchAllOrg() {
   try {
     // Note : On utilise l'URL de ton API (ajuste le port si besoin)
-    const response = await fetch('http://localhost:8000/organisations/all-org')
+    const response = await fetch(`${apihost}/organisations/all-org`)
     if (!response.ok) throw new Error('Erreur réseau')
     
     const data = await response.json()
@@ -145,6 +146,6 @@ function toggleOrganisationVisibility(orgId: number) {
   org.status = org.status === 'cachée' ? 'affichée' : 'cachée'
 
   // Optionnel : Appeler une API pour sauvegarder ce changement dans la DB
-  // fetch(`http://localhost:8000/organisations/${orgId}/toggle-visibility`, { method: 'POST' })
+  // fetch(`${apihost}/organisations/${orgId}/toggle-visibility`, { method: 'POST' })
 }
 </script>
