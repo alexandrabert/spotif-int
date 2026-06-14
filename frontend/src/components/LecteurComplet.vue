@@ -4,14 +4,14 @@
     
     <!-- En-tête : Flèche bas, Tag vidéo, Menu -->
     <header class="flex items-center justify-between mt-2 mb-4">
-      <button @click="toggleFullScreen()" class="p-2 -ml-2">
+      <button @click="musicStore.toggleTrackButton(currentTrack)" class="p-2 -ml-2">
         <ChevronDown class="w-8 h-8 text-white" />
       </button>
 
       <!-- Badge "Regarder la vidéo" (présent sur la maquette 10) -->
       <a 
-        v-if="store.currentTrack.lien_ext"
-        :href="store.currentTrack.lien_ext" 
+        v-if="currentTrack.lien_ext"
+        :href="currentTrack.lien_ext" 
         target="_blank"
         class="flex items-center gap-2 bg-[#2A2A2A] hover:bg-[#333] transition-colors rounded-full px-2 py-1 text-[12px] font-bold w-max mx-auto mb-1"
       >
@@ -30,7 +30,7 @@
     <div class="w-full aspect-square bg-[#282828] rounded-2xl overflow-hidden shadow-2xl my-4">
       <img 
         v-if="currentTrack" 
-        :src="currentTrack?.cover || getLogoById(currentTrack?.auteur)" 
+        :src="currentTrack?.cover || '/logos/inconnu.png'" 
         class="w-full h-full object-cover"
       />
     </div>
@@ -45,10 +45,10 @@
           <span class="text-m">{{ currentTrack?.vues }}</span>
           <Eye class="w-4 h-4" />
         </div>
-      </div>
-      <button @click="toggleLike(currentTrack.id)" class="active:scale-115 transition-transform hover:stroke-white">
-        <Heart class="w-6 h-6 text-white" :class="isLiked(currentTrack?.id) ? 'fill-white stroke-white' : 'stroke-gray-500'"/>
-      </button>
+        </div>
+          <HeartButton
+            :track="currentTrack"
+        />
     </div>
 
     <!-- Barre de progression -->
@@ -71,10 +71,10 @@
 
       <!-- Gros bouton Play/Pause avec le gradient -->
       <button 
-        @click="store.isPlaying = !store.isPlaying"
+        @click="musicStore.isPlaying = !musicStore.isPlaying"
         class="w-16 h-16 rounded-full flex items-center justify-center bg-gradient-to-r from-[#2566EB] to-[#22CBEE] shadow-l shadow-blue-500/20 "
       >
-        <Pause v-if="store.isPlaying" class="w-8 h-8 text-white fill-current" />
+        <Pause v-if="musicStore.isPlaying" class="w-8 h-8 text-white fill-current" />
         <Play v-else class="w-8 h-8 text-white fill-current ml-1" />
       </button>
 
@@ -99,11 +99,14 @@ import {
   SkipForward,
   PlayIcon
 } from 'lucide-vue-next'
+import HeartButton from "@/components/HeartButton.vue"
 import type { Musique } from '@/types'
 import {apihost} from '@/utils/api'
+import { musicState } from '../stores/musics'
+const musicStore = musicState() 
 
 const props = defineProps<{
-  currentTrack: Musique;
+  currentTrack?: Musique;
 }>();
 const orgName = ref('Inconnu') // Valeur par défaut au cas où l'API échoue
 

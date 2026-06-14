@@ -23,33 +23,71 @@
     <BottomNav />
     <!-- 5. MINI LECTEUR (Mobile, s'affiche si une musique est chargée et pas en plein écran) -->
     <transition name="slide-up-mini">
-      <div v-if="musicStore.currentTrack && !musicStore.isFullScreen" class="md:hidden fixed bottom-[70px] left-0 w-full px-3 z-40">
-        <MiniPlayerMobile />
+      <div v-if="musicStore.currentTrack && !musicStore.trackFullPlayerOn" 
+      :track="musicStore.currentTrack"
+        class="md:hidden fixed bottom-[70px] left-0 w-full px-3 z-40 pointer-events-none">
+        <MiniPlayerMobile class="pointer-events-auto"/>
       </div>
     </transition>
 
     <!-- 6. LECTEUR PLEIN ÉCRAN (Mobile) -->
     <transition name="slide-up">
-      <PlayerFull v-if="musicStore.isFullScreen" class="md:hidden" />
+      <LecteurComplet 
+        v-if="musicStore.trackFullPlayerOn && musicStore.currentTrack" 
+        :currentTrack="musicStore.currentTrack"
+        class="md:hidden z-[100]"
+      />
     </transition>
 
   </div>
 </template>
 
 <script setup lang="ts">
-import { useMusicStore } from './stores/musicStore'
+import { musicState } from './stores/musics' 
 import Sidebar from './components/SideBar.vue'
-import BottomNav from './components/BottomBar.vue' // <-- Nouvel import
-import PlayerFull from './components/LecteurComplet.vue'
+import BottomNav from './components/BottomBar.vue'
+import LecteurComplet from './components/LecteurComplet.vue'
 import MiniPlayerMobile from './components/MiniPlayerMobile.vue'
 import { Play as PlayIcon, Pause as PauseIcon, SkipBack, SkipForward } from 'lucide-vue-next'
-const musicStore = useMusicStore()
+const musicStore = musicState()
 </script>
 
 <style>
-/* Les animations de transition restent ici car elles sont globales */
-.slide-up-enter-active, .slide-up-leave-active { transition: transform 0.3s ease-out; }
-.slide-up-enter-from, .slide-up-leave-to { transform: translateY(100%); }
-.slide-up-mini-enter-active, .slide-up-mini-leave-active { transition: all 0.3s ease-out; }
-.slide-up-mini-enter-from, .slide-up-mini-leave-to { transform: translateY(20px); opacity: 0; }
+/* --- TRANSITION LECTEUR PLEIN ÉCRAN --- */
+/* On utilise une courbe cubic-bezier pour un effet "ressort" élégant */
+.slide-up-enter-active, 
+.slide-up-leave-active {
+  transition: transform 0.5s cubic-bezier(0.32, 0.72, 0, 1);
+  will-change: transform; /* Prévient le navigateur pour optimiser les performances */
+}
+
+.slide-up-enter-from, 
+.slide-up-leave-to {
+  transform: translateY(100%);
+}
+
+.slide-up-mini-enter-active, 
+.slide-up-mini-leave-active {
+  transition: transform 0.4s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.3s ease;
+}
+
+/* État de départ : l'objet est poussé vers le bas de 200% de sa propre taille */
+.slide-up-mini-enter-from, 
+.slide-up-mini-leave-to {
+  transform: translateY(200%); 
+  opacity: 0;
+}
+
+/* État final : il reprend sa place (bottom-70px) */
+.slide-up-mini-enter-to, 
+.slide-up-mini-leave-from {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+/* Optionnel : évite les clignotements sur mobile */
+.md\:hidden {
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
 </style>

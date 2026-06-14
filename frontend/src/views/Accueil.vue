@@ -16,7 +16,7 @@
           <MusiqueBar 
             v-for="track in recentTracks" 
             :key="track.id" 
-            :track="track" 
+            :track="track"
           />
           <!-- Petit message si rien n'est chargé -->
           <p v-if="recentTracks.length === 0" class="text-gray-500">Chargement des titres...</p>
@@ -80,10 +80,7 @@ async function fetchRecentTracks() {
   }
 }
 const readTrack = ref<Musique | null>(null)
-function playTrack(track: Musique) {
-  readTrack.value = track
-  console.log("Lecture du titre :", track)
-}
+  
 const props = defineProps<{
   track: Musique
 }>()

@@ -1,3 +1,3 @@
-const apihost = "http://10.42.13.100:8000"
+const apihost = "http://127.0.0.1:8000"
 
 export {apihost}

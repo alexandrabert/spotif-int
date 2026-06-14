@@ -4,10 +4,10 @@
     <!-- Zone de clic principale : Ouvre le lecteur PLEIN ÉCRAN -->
     <div 
       class="flex items-center gap-3 flex-1 cursor-pointer overflow-hidden" 
-      @click="store.openAndPlayTrack(track as any)" 
+      @click="storemusic.toggleTrackButton(track as any)" 
     >
       <img 
-        :src="track.cover || track.organisation?.logo || '/logos/default.png'" 
+        :src="track.cover || '/logos/inconnu.png'" 
         class="w-15 h-15 rounded-xl aspect-square object-cover bg-[#1a1a1a]"
         :class="!track.cover ? 'p-1 object-contain' : 'object-cover'"
         />
@@ -27,24 +27,20 @@
     
     <!-- Zone de droite : Likes et Petit Bouton Play -->
     <div class="flex items-center gap-4 text-gray-400">
-      <!-- Compteur de likes (La BDD utilise "liked" au lieu de "likes") -->
+      <!-- Compteur de likes -->
       <div class="flex items-center gap-1">
-        <span class="text-xs font-medium">{{ track.liked || 0 }}</span>
-        <button @click.stop="store.toggleLike(track.id)">
-            <HeartIcon 
-            class="w-5 h-5 transition-colors" 
-            :class="store.isLiked(track.id) ? 'fill-current' : ''" 
-            />
-        </button>
+        <HeartButton
+          :track="track"
+        />
       </div>
       
       <!-- Petit bouton rond : MINI LECTEUR uniquement (Play/Pause) -->
       <button 
-        @click.stop="store.toggleTrackPlay(track)" 
-        class="bg-[#242424] rounded-full p-3.5 text-white hover:bg-[#333] transition-all active:scale-90"
+        @click.stop="storemusic.togglePlayButton(track as any)" 
+        class="bg-[#242424] rounded-full p-3.5 text-white hover:bg-[#333] transition-all active:scale-95"
       >
          <PauseIcon 
-            v-if="isCurrent && store.isPlaying" 
+            v-if="isCurrent && storemusic.isPlaying" 
             class="w-5 h-5 fill-current" 
          />
          <PlayIcon 
@@ -61,9 +57,14 @@
 import { computed, onMounted, ref } from 'vue'
 import { Play as PlayIcon, Pause as PauseIcon, Heart as HeartIcon } from 'lucide-vue-next'
 // On garde le store uniquement pour les actions de lecture (Play, Pause, Like)
-import { useMusicStore } from '../stores/musicStore' 
-import type { Musique } from '@/types'
+import HeartButton from './HeartButton.vue'
+import { musicState } from '../stores/musics' 
+import { musicLikeStore } from '../stores/likes' 
+import type { Musique, Organisation } from '@/types'
 import {apihost} from '@/utils/api'
+
+const storemusic = musicState()
+const storelike = musicLikeStore()
 
 const props = defineProps<{
   track: Musique // On utilise le modèle de la base de données
@@ -85,8 +86,7 @@ onMounted(() => {
   getOrganisationName()
 })
 
-const store = useMusicStore()
 
 // Est-ce que cette musique est celle chargée dans le lecteur ?
-const isCurrent = computed(() => store.currentTrack?.id === props.track.id)
+const isCurrent = computed(() => storemusic.currentTrack?.id === props.track.id)
 </script>

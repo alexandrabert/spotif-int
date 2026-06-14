@@ -173,3 +173,33 @@ async def get_musique_par_id(id: int, session: Session = Depends(get_session)):
     
     return _apply_fallback_covers([result])[0]
 
+@router.post("/{son_id}/like")
+async def like_son(son_id: int, session: Session = Depends(get_session)):
+    # 1. On cherche le son
+    db_son = session.get(Musique, son_id)
+    if not db_son:
+        raise HTTPException(status_code=404, detail="Son introuvable")
+    
+    # 2. On incrémente le compteur
+    db_son.liked += 1
+    
+    # 3. On sauvegarde en base de données
+    session.add(db_son)
+    session.commit()
+    session.refresh(db_son)
+    
+    return {"status": "success", "new_likes": db_son.liked}
+
+@router.post("/{son_id}/unlike")
+async def unlike_son(son_id: int, session: Session = Depends(get_session)):
+    db_son = session.get(Musique, son_id)
+    if not db_son:
+        raise HTTPException(status_code=404, detail="Son introuvable")
+    
+    if db_son.liked > 0:
+        db_son.liked -= 1
+        
+    session.add(db_son)
+    session.commit()
+    return {"status": "success", "new_likes": db_son.liked}
+
