@@ -67,5 +67,5 @@ watch(() => storemusic.currentTrack, (newTrack) => {
   if (newTrack) {
     fetchOrgName(newTrack.organisation_id)
   }
-}, { immediate: true }) // immediate: True permet de charger l'info si une musique est déjà là au montage
+}, { immediate: true })
 </script>

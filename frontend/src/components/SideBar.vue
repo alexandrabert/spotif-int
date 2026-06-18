@@ -40,13 +40,16 @@
     </nav>
 
     <div class="p-6 pb-8">
-      <MiniPlayerDesktop v-if="store.currentTrack" />
+      <MiniPlayerDesktop v-if="musicStore.currentTrack" 
+        :currentTrack="musicStore.currentTrack"  
+      />
       
       <!-- "Coucou" seulement si pas de musique -->
       <div v-else class="pl-2">
         <p class="text-xs font-bold text-gray-400 mb-1 italic">Coucou</p>
         <h2 class="text-3xl font-bold text-white leading-tight">
-          {{ store.currentUser.prenom }}
+          <!--{{ userStore.currentUser.prenom }}-->
+           
         </h2>
       </div>
     </div>
@@ -55,7 +58,8 @@
 
 <script setup lang="ts">
 import { useRoute } from 'vue-router'
-import { useMusicStore } from '../stores/musicStore'
+import { musicState } from '../stores/musics' 
+const musicStore = musicState()
 import MiniPlayerDesktop from '../components/MiniPlayerDesktop.vue'
 import { 
   Home, LayoutGrid, PlusCircle, 
@@ -64,6 +68,7 @@ import {
   Eye, MoreVertical
 } from 'lucide-vue-next'
 
+
+
 const route = useRoute()
-const store = useMusicStore()
 </script>

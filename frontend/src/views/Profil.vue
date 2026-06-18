@@ -4,15 +4,15 @@
 
     <!-- En-tête du profil -->
     <div class="flex-1">
-      <div class="text-center mb-10">
+      <div class="text-center mb-10" v-if="currentUser">
         <p class="text-sm text-gray-400">Profil</p>
-        <h1 class="text-3xl font-bold">{{ currentUser?.username_minet }}</h1>
+        <h1 class="text-3xl font-bold">{{ currentUser?.user }}</h1>
         <p class="mt-1 font-bold" :class="currentUser.admin ? 'text-blue-500' : 'text-gray-300'">
           {{ currentUser.admin ? 'Administrateur' : 'Utilisateur.trice' }}
         </p>
       </div>
       
-      <div v-if="currentUser.admin" class="mb-8 px-4 w-max-[100px] ">
+      <div v-if="currentUser?.admin" class="mb-8 px-4 w-max-[100px] ">
         <button 
           @click="router.push('/moderation')"
           class="w-full bg-gradient-to-br from-[#2566EB] to-[#4FA3F3] text-white font-bold py-3 rounded-xl shadow-lg flex items-center justify-center gap-2 transition-transform active:scale-95"
@@ -75,6 +75,8 @@ import FooterInfo from '../components/FooterInfo.vue'
 import { ref, onMounted } from 'vue'
 import type { Playlist, User } from '../types'
 import {apihost} from '@/utils/api'
+import { useAuthStore } from '@/stores/user'
+const userStore = useAuthStore()
 
 const router = useRouter()
 

@@ -48,7 +48,7 @@
         </div>
           <HeartButton
             :track="currentTrack"
-        />
+          />
     </div>
 
     <!-- Barre de progression -->

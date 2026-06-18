@@ -1,9 +1,9 @@
 <template>
-  <div v-if="store.currentTrack" class="flex flex-col gap-2">
+  <div v-if="currentTrack" class="flex flex-col gap-2">
     <!-- Bouton Vidéo -->
     <a 
-      v-if="store.currentTrack.lien_ext"
-      :href="store.currentTrack.lien_ext" 
+      v-if="currentTrack.lien_ext"
+      :href="currentTrack.lien_ext" 
       target="_blank"
       class="flex items-center gap-2 bg-[#2A2A2A] hover:bg-[#333] transition-colors rounded-full px-2 py-1 text-[10px] font-bold w-max mx-auto mb-1"
     >
@@ -16,13 +16,13 @@
     <!-- Pochette -->
     <div class="relative w-full aspect-square rounded-2xl overflow-hidden bg-[#242424] shadow-l border border-white/5">
       <img 
-        :src="track.cover || track.organisation?.logo || '/logos/default.png'" 
+        :src="currentTrack.cover || '/logos/default.png'" 
         class="w-full h-full object-cover transition-transform duration-250 hover:scale-115" 
-        :class="!track.cover ? 'p-5 object-contain opacity-50' : ''"
+        :class="!currentTrack.cover ? 'p-5 object-contain opacity-50' : ''"
       />
       <!-- Overlay Textuel Bas -->
       <div class="absolute bottom-0 w-full bg-gradient-to-t from-black/90 via-black/40 to-transparent p-4">
-        <p class="font-bold text-sm text-white truncate">{{ track.titre }}</p>
+        <p class="font-bold text-sm text-white truncate">{{ currentTrack.titre }}</p>
         <p class="text-[12px] text-gray-400 font-bold tracking-widest truncate">
           {{ orgName }}
         </p>
@@ -32,14 +32,13 @@
     <!-- Stats et Interactions -->
     <div class="flex items-center justify-between text-gray-400 px-1">
       <div class="flex items-center gap-1.5 text-xs font-bold">
-        <span class="text-gray-300">{{ track.vues }}</span>
-        <EyeIcon class="w-4 h-4" />
+        <span class="text-gray-300">{{ currentTrack.vues }}</span>
+        <Eye class="w-4 h-4" />
       </div>
       <div class="flex items-center gap-4">
-        <button @click="store.toggleLike(track.id)" class="active:scale-115 transition-transform hover:stroke-white">
-          <HeartIcon class="w-5 h-5" :class="store.isLiked(track.id) ? 'fill-white stroke-white' : 'stroke-gray-500'" />
-        </button>
-        <button class="hover:text-white"><MoreVerticalIcon class="w-5 h-5" /></button>
+        <HeartButton
+            :track="currentTrack"
+        />
       </div>
     </div>
 
@@ -56,42 +55,48 @@
 
     <!-- Contrôles principaux -->
     <div class="flex items-center justify-center gap-8 mt-2">
-      <button class="hover:text-white transition-colors"><SkipBackIcon class="w-6 h-6 fill-current" /></button>
+      <button class="hover:text-white transition-colors">
+        <SkipBack class="w-6 h-6 fill-current" /></button>
       
       <button 
-        @click="store.isPlaying = !store.isPlaying" 
+        @click="musicStore.isPlaying = !musicStore.isPlaying" 
         class="w-12 h-12 rounded-full flex items-center justify-center shadow-lg"
-        :class="store.isPlaying ? 'bg-gradient-to-r from-[#2566EB] to-[#22CBEE]' : 'bg-white'"
+        :class="musicStore.isPlaying ? 'bg-gradient-to-r from-[#2566EB] to-[#22CBEE]' : 'bg-white'"
       >
-        <PauseIcon v-if="store.isPlaying" class="w-5 h-5 text-white fill-current" />
-        <PlayIcon v-else class="w-5 h-5 text-blue-600 fill-current ml-0.5" />
+        <Pause v-if="musicStore.isPlaying" class="w-5 h-5 text-white fill-current" />
+        <Play v-else class="w-5 h-5 text-blue-600 fill-current ml-0.5" />
       </button>
 
-      <button class="hover:text-white transition-colors"><SkipForwardIcon class="w-6 h-6 fill-current" /></button>
+      <button class="hover:text-white transition-colors">
+        <SkipForward class="w-6 h-6 fill-current" /></button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { useMusicStore } from '../stores/musicStore'
-import { 
-  Play as PlayIcon, Pause as PauseIcon, SkipBack as SkipBackIcon, 
-  SkipForward as SkipForwardIcon, Eye as EyeIcon, Heart as HeartIcon, 
-  MoreVertical as MoreVerticalIcon 
+import { computed, onMounted, ref } from 'vue'
+import {
+  Play, 
+  Pause,
+  Eye,
+  SkipBack,
+  SkipForward,
+  PlayIcon
 } from 'lucide-vue-next'
-import { ref, onMounted } from 'vue'
+import HeartButton from "@/components/HeartButton.vue"
 import type { Musique } from '@/types'
 import {apihost} from '@/utils/api'
+import { musicState } from '../stores/musics'
+const musicStore = musicState() 
 
 const props = defineProps<{
-  track: Musique
-}>()
-
+  currentTrack?: Musique;
+}>();
 const orgName = ref('Inconnu') // Valeur par défaut au cas où l'API échoue
 
 async function getOrganisationName() {
   try {
-    const response = await fetch(`${apihost}/organisations/${props.track.organisation_id}`)
+    const response = await fetch(`${apihost}/organisations/${props.currentTrack.organisation_id}`)
     if (!response.ok) throw new Error('Erreur réseau')
     const data = await response.json()
     orgName.value = data.nom // On met à jour la variable réactive
@@ -100,9 +105,8 @@ async function getOrganisationName() {
   }
 }
 
+
 onMounted(() => {
   getOrganisationName()
 })
-
-const store = useMusicStore()
 </script>
