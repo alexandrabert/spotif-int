@@ -228,7 +228,8 @@ const musiquesBDE: MusicItem[] = [
   },
 ];
 
-// Musiques INTv (beaucoup de contenu, donc séparé)
+// Musiques INTv 
+/*
 const musiquesINTv: MusicItem[] = [
   {
     titre: "Agent noir Pt.3 - One by one",
@@ -301,6 +302,7 @@ const musiquesINTv: MusicItem[] = [
     lien: "https://youtu.be/aYuuKqbZMXU",
   },
 ];
+*/
 
 // Musiques ASINT (assez de contenu, donc séparé)
 const musiquesASINT: MusicItem[] = [
@@ -405,6 +407,7 @@ const categoriesData: CategoriesData = {
     displayName: "BDE et Listes",
     musics: musiquesBDE,
   },
+  /*
   intv: {
     id: "intv",
     color: "#e70101",
@@ -412,6 +415,7 @@ const categoriesData: CategoriesData = {
     displayName: "INTv",
     musics: musiquesINTv,
   },
+  */
 
   bpm: {
     id: "bpm",
