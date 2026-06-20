@@ -53,6 +53,7 @@ class Organisation(SQLModel, table=True):
 
 class User(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
+    keycloak_id: int = Field(default=None, unique=True)
     username_minet: str = Field(index=True, unique=True)
     admin: bool = Field(default=False)
 

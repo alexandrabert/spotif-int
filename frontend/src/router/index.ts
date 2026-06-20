@@ -2,10 +2,6 @@ import { createRouter, createWebHistory } from 'vue-router'
 import Accueil from '../views/Accueil.vue'
 import Categories from '../views/Categories.vue'
 import CategoryDetail from '../views/CategorieDetail.vue'
-import Ajouter from '../views/Ajouter.vue'
-import Aleatoire from '../views/Aleatoire.vue'
-import Profil from '../views/Profil.vue'
-import Moderation from '../views/admin/Moderation.vue'
 import ModificationMusique from '../views/admin/ModifMusique.vue'
 import PlaylistDetail from '../views/PlaylistDetail.vue'
 
@@ -16,6 +12,11 @@ const router = createRouter({
     
     {
       path: '/',
+      name: 'login',
+      component: () => import('../views/Login.vue'),
+    },
+    {
+      path: '/accueil',
       name: 'accueil',
       component: () => import('../views/Accueil.vue'),
     },

@@ -8,6 +8,9 @@ from contextlib import asynccontextmanager  # noqa: E402
 
 from fastapi import FastAPI  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
+from fastapi.staticfiles import StaticFiles 
+import os
+
 
 from api import (  # noqa: E402
     # admin,
@@ -41,6 +44,11 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Pour les lecture de mp3
+os.makedirs("upload/audio", exist_ok=True)
+app.mount("/audio", StaticFiles(directory="upload/audio"), name="audio")
+
 
 app.include_router(sons.router)
 app.include_router(org.router)

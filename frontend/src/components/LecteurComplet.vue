@@ -52,15 +52,13 @@
     </div>
 
     <!-- Barre de progression -->
-    <div class="flex flex-col mb-4">
-      <div class="relative w-full h-1 bg-gray-600 rounded-full overflow-hidden mb-2">
-        <!-- Remplissage dynamique (statique à 40% pour l'instant) -->
-        <div class="absolute top-0 left-0 h-full bg-white w-[40%] rounded-full"></div>
-      </div>
-      <div class="flex justify-between text-xs text-gray-400 font-medium">
-        <span>1:15</span>
-        <span>3:32</span>
-      </div>
+    <div class="mb-4">
+      <AudioProgressBar 
+        :currentTime="musicStore.currentTime"
+        :duration="musicStore.duration"
+        :progress="(musicStore.currentTime / musicStore.duration) * 100"
+        @seek="musicStore.seek"
+      />
     </div>
 
     <!-- Contrôles (Précédent, Play/Pause, Suivant) -->
@@ -100,6 +98,7 @@ import {
   PlayIcon
 } from 'lucide-vue-next'
 import HeartButton from "@/components/HeartButton.vue"
+import AudioProgressBar from '@/components/audioProgressBar.vue'
 import type { Musique } from '@/types'
 import {apihost} from '@/utils/api'
 import { musicState } from '../stores/musics'
