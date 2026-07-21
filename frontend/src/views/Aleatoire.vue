@@ -9,7 +9,7 @@
       <h2 class="text-2xl font-bold">Lecture aléatoire</h2>
     </div>
 
-    <SearchBar placeholder="Chercher dans les titres..." class="mb-5" />
+    
     <div class="flex flex-col gap-4 md:pr-10 md:pl-10">
       <div class="flex flex-col gap-4">
         <button 

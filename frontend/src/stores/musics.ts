@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref, reactive } from 'vue'
+import { ref } from 'vue'
 import type { Musique } from '@/types'
 import { apihost } from '@/utils/api'
 
@@ -9,17 +9,21 @@ export const musicState = defineStore('musicstate', () => {
     const isPlaying = ref<boolean>(false)
     const currentTrack = ref<Musique>()
     
-    // Nouveaux états pour la barre de progression (MM:SS)
+    // États pour la barre de progression
     const currentTime = ref(0)
     const duration = ref(0)
+    const progress = ref(0)
 
     // --- ÉTAT UI (Tes noms d'origine) ---
     const trackBottomPlayerOn = ref<boolean>(false)
     const trackFullPlayerOn = ref<boolean>(false)
 
-    // --- LOGIQUE INTERNE ---
+    // --- LOGIQUE INTERNE AUDIO ---
     audio.ontimeupdate = () => {
         currentTime.value = audio.currentTime
+        if (audio.duration) {
+            progress.value = (audio.currentTime / audio.duration) * 100
+        }
     }
     audio.onloadedmetadata = () => {
         duration.value = audio.duration
@@ -34,16 +38,14 @@ export const musicState = defineStore('musicstate', () => {
         return currentTrack.value?.id === track.id
     }
 
-    // Garde ton nom : toggleTrackButton
+    /**
+     * toggleTrackButton : Gère l'affichage ET le changement de musique
+     */
     const toggleTrackButton = (newTrack: Musique) => {
         if (currentTrack.value?.id === newTrack.id) {
-            // Même musique : on toggle le Play et l'UI
-            isPlaying.value = !isPlaying.value
-            if (isPlaying.value) audio.play() 
-            else audio.pause()
-
-            // Ta logique de bascule UI
-            if (trackFullPlayerOn.value === false) {
+            // --- ON NE TOUCHE PAS À ISPLAYING ICI ---
+            // On se contente de basculer l'affichage (Full <-> Bottom)
+            if (trackFullPlayerOn.value == false) {
                 trackFullPlayerOn.value = true
                 trackBottomPlayerOn.value = false
             } else {
@@ -51,7 +53,7 @@ export const musicState = defineStore('musicstate', () => {
                 trackBottomPlayerOn.value = true
             }
         } else {
-            // Nouvelle musique
+            // Nouvelle musique : on charge et on joue
             currentTrack.value = newTrack
             audio.src = `${apihost}/audio/${newTrack.audio_url}`
             audio.play()
@@ -62,43 +64,53 @@ export const musicState = defineStore('musicstate', () => {
         }
     }
 
-    // Garde ton nom : togglePlayButton
-    const togglePlayButton = (newTrack: Musique) => {
-        if (currentTrack.value?.id === newTrack.id) {
-            isPlaying.value = !isPlaying.value
-            if (isPlaying.value) audio.play()
-            else audio.pause()
+    /**
+     * togglePlayButton : Gère uniquement la Lecture / Pause
+     */
+    const togglePlayButton = (newTrack?: Musique) => {
+        // Si on ne passe pas de track (cas du bouton central du lecteur complet)
+        // on utilise la musique actuellement chargée
+        const target = newTrack || currentTrack.value;
+
+        if (!target) return; // Si rien n'est chargé, on ne fait rien
+
+        if (currentTrack.value?.id === target.id) {
+            // C'est la même musique : on agit uniquement sur le son
+            if (isPlaying.value) {
+                audio.pause();
+            } else {
+                audio.play();
+            }
+            isPlaying.value = !isPlaying.value;
         } else {
-            toggleTrackButton(newTrack)
+            // C'est une autre musique : on appelle la fonction de changement
+            toggleTrackButton(target);
         }
     }
 
-    // Nouvelle méthode pour la barre de progression (à utiliser dans ton nouveau composant)
     const seek = (time: number) => {
         audio.currentTime = time
         currentTime.value = time
     }
 
-    // Méthode pour fermer le plein écran sans couper la musique
     const closeFullScreen = () => {
         trackFullPlayerOn.value = false
         trackBottomPlayerOn.value = true
     }
 
     return {
-        // États (Tes noms inchangés)
+        // États
         isPlaying,
         currentTrack,
         trackBottomPlayerOn,
         trackFullPlayerOn,
-        // Nouveaux états audio
         currentTime,
         duration,
-        // Méthodes (Tes noms inchangés)
+        progress,
+        // Méthodes
         isCurrent,
         togglePlayButton,
         toggleTrackButton,
-        // Nouvelles méthodes
         seek,
         closeFullScreen
     }

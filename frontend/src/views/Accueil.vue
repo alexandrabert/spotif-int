@@ -1,7 +1,7 @@
 <template>
   <div class="p-8 md:p-12 pb-32 md:pb-12">
     <HomeHeader class="md:hidden" />
-
+    <SearchBar placeholder="Chercher dans les titres..." class="mb-5" />
     <div class="flex flex-col lg:grid lg:grid-cols-[2fr_1fr] gap-10 lg:gap-16">
       
       <!-- COLONNE GAUCHE (Derniers ajouts) -->
@@ -59,6 +59,7 @@ import { ref, onMounted } from 'vue'
 import { Star as StarIcon, Play as PlayIcon } from 'lucide-vue-next'
 import HomeHeader from '../components/HomeHeader.vue'
 import MusiqueBar from '../components/MusiqueBar.vue'
+import SearchBar from '../components/SearchBar.vue'
 import VedetteCard from '../components/VedetteCard.vue'
 import type { Musique, Vedette } from '@/types'
 import {apihost} from '@/utils/api'

@@ -43,32 +43,34 @@
     </div>
 
     <!-- Barre de progression -->
-    <div class="flex flex-col gap-1.5 mt-1 px-1">
-      <div class="w-full h-1 bg-gray-800 rounded-full overflow-hidden cursor-pointer group">
-        <div class="h-full bg-white group-hover:bg-blue-400 w-[40%] rounded-full transition-colors"></div>
-      </div>
-      <div class="flex justify-between text-[9px] font-black text-gray-600 uppercase tracking-tighter">
-        <span>2:30</span>
-        <span>3:32</span>
-      </div>
+    <div class="mt-1 px-1">
+      <AudioProgressBar 
+        :currentTime="musicStore.currentTime"
+        :duration="musicStore.duration"
+        :progress="(musicStore.currentTime / musicStore.duration) * 100"
+        @seek="musicStore.seek"
+      />
     </div>
 
-    <!-- Contrôles principaux -->
+    <!-- Contrôles (Précédent, Play/Pause, Suivant) -->
     <div class="flex items-center justify-center gap-8 mt-2">
-      <button class="hover:text-white transition-colors">
-        <SkipBack class="w-6 h-6 fill-current" /></button>
-      
-      <button 
-        @click="musicStore.isPlaying = !musicStore.isPlaying" 
-        class="w-12 h-12 rounded-full flex items-center justify-center shadow-lg"
-        :class="musicStore.isPlaying ? 'bg-gradient-to-r from-[#2566EB] to-[#22CBEE]' : 'bg-white'"
-      >
-        <Pause v-if="musicStore.isPlaying" class="w-5 h-5 text-white fill-current" />
-        <Play v-else class="w-5 h-5 text-blue-600 fill-current ml-0.5" />
+      <button>
+        <SkipBack class="w-6 h-6 text-white fill-current" />
       </button>
 
-      <button class="hover:text-white transition-colors">
-        <SkipForward class="w-6 h-6 fill-current" /></button>
+      <!-- Gros bouton Play/Pause avec le gradient -->
+      <button 
+        @click="musicStore.togglePlayButton(musicStore.currentTrack)" 
+        class="w-12 h-12 rounded-full flex items-center justify-center bg-gradient-to-r from-[#2566EB] to-[#22CBEE] shadow-l shadow-blue-500/20"
+      >
+        <!-- On utilise l'état global isPlaying du store -->
+        <Pause v-if="musicStore.isPlaying" class="w-5 h-5 text-white fill-current" />
+        <Play v-else class="w-5 h-5 text-white fill-current ml-0.5" />
+      </button>
+
+      <button>
+        <SkipForward class="w-6 h-6 text-white fill-current" />
+      </button>
     </div>
   </div>
 </template>
@@ -84,13 +86,14 @@ import {
   PlayIcon
 } from 'lucide-vue-next'
 import HeartButton from "@/components/HeartButton.vue"
+import AudioProgressBar from "@/components/audioProgressBar.vue"
 import type { Musique } from '@/types'
 import {apihost} from '@/utils/api'
 import { musicState } from '../stores/musics'
 const musicStore = musicState() 
 
 const props = defineProps<{
-  currentTrack?: Musique;
+  currentTrack: Musique;
 }>();
 const orgName = ref('Inconnu') // Valeur par défaut au cas où l'API échoue
 

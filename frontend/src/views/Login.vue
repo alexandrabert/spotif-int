@@ -1,6 +1,9 @@
 <!-- LoginView.vue -->
 <template>
-  <button @click="loginWithKeycloak">Se connecter via l'Association</button>
+  <h1>Connecttion avec MiNET</h1>
+  <a href="http://localhost:5173/accueil">Accès rapide temporaire</a>
+  <br>
+  <button @click="loginWithKeycloak">Se connecter</button>
 </template>
 
 <script setup>

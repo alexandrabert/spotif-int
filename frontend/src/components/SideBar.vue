@@ -7,13 +7,13 @@
 
     <!-- NAVIGATION HAUT -->
     <nav class="flex flex-col gap-2 p-2">
-      <div class="flex items-center gap-3 mb-2">
+      <router-link to="/accueil" class="flex items-center gap-3 mb-2">
         <img src="../../logo/SpotifINTlogo.svg" alt="Logo Spotif'INT" class="w-15 h-15" />
         <h1 class="text-xl font-quadrillon font-bold">Spotif<span class="text-blue-500">'INT</span></h1>
-      </div>
+      </router-link>
 
-      <router-link to="/" class="flex items-center gap-4 p-2 rounded-lg transition-colors group" :class="route.path === '/' ? 'text-[#22CBEE]' : 'text-gray-400 hover:text-white'">
-        <Home class="w-6 h-6 transition-all" :class="route.path === '/' ? 'stroke-[url(#spotifint-gradient)]' : ''" />
+      <router-link to="/accueil" class="flex items-center gap-4 p-2 rounded-lg transition-colors group" :class="route.path === '/' ? 'text-[#22CBEE]' : 'text-gray-400 hover:text-white'">
+        <Home class="w-6 h-6 transition-all" :class="route.path === '/accueil' ? 'stroke-[url(#spotifint-gradient)]' : ''" />
         <span class="font-bold text-sm">Accueil</span>
       </router-link>
 

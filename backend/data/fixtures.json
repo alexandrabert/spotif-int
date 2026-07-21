@@ -2,11 +2,13 @@
   "users": [
     {
       "id": 1,
+      "keycloak_id" : 1,
       "username_minet": "admin",
       "admin": true
     },
     {
       "id": 2,
+      "keycloak_id" : 2,
       "username_minet": "alex",
       "admin": false
     }
@@ -229,7 +231,7 @@
       "id": 10,
       "titre": "Apéro",
       "organisation_id": 7,
-      "audio_url": "",
+      "audio_url": "Apéro.mp3",
       "lien_ext": "https://youtu.be/pCYUGATITmM",
       "cover": null,
       "status": "validee",

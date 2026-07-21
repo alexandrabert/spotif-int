@@ -46,8 +46,11 @@ app.add_middleware(
 )
 
 # Pour les lecture de mp3
-os.makedirs("upload/audio", exist_ok=True)
-app.mount("/audio", StaticFiles(directory="upload/audio"), name="audio")
+base_path = os.path.dirname(__file__)
+audio_path = os.path.join(base_path, "uploads", "audio")
+os.makedirs(audio_path, exist_ok=True)
+
+app.mount("/audio", StaticFiles(directory=audio_path), name="audio")
 
 
 app.include_router(sons.router)

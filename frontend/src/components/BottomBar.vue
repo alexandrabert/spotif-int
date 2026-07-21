@@ -5,7 +5,7 @@
     <router-link to="/accueil" class="p-2 group">
       <Home 
         class="w-6 h-6 transition-all" 
-        :class="route.path === '/' ? 'stroke-[url(#spotifint-gradient)]' : 'text-gray-400 hover:text-white'" 
+        :class="route.path === '/accueil' ? 'stroke-[url(#spotifint-gradient)]' : 'text-gray-400 hover:text-white'" 
       />
     </router-link>
 

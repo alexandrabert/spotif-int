@@ -16,7 +16,7 @@
         class="flex items-center gap-2 bg-[#2A2A2A] hover:bg-[#333] transition-colors rounded-full px-2 py-1 text-[12px] font-bold w-max mx-auto mb-1"
       >
         <div class="bg-red-600 rounded-full p-1">
-          <PlayIcon class="w-3 h-3 text-white fill-current" />
+          <Play class="w-3 h-3 text-white fill-current" />
         </div>
         Regarder la vidéo
       </a>
@@ -69,9 +69,10 @@
 
       <!-- Gros bouton Play/Pause avec le gradient -->
       <button 
-        @click="musicStore.isPlaying = !musicStore.isPlaying"
-        class="w-16 h-16 rounded-full flex items-center justify-center bg-gradient-to-r from-[#2566EB] to-[#22CBEE] shadow-l shadow-blue-500/20 "
+        @click="musicStore.togglePlayButton(musicStore.currentTrack)" 
+        class="w-16 h-16 rounded-full flex items-center justify-center bg-gradient-to-r from-[#2566EB] to-[#22CBEE] shadow-l shadow-blue-500/20"
       >
+        <!-- On utilise l'état global isPlaying du store -->
         <Pause v-if="musicStore.isPlaying" class="w-8 h-8 text-white fill-current" />
         <Play v-else class="w-8 h-8 text-white fill-current ml-1" />
       </button>
@@ -81,7 +82,7 @@
       </button>
     </div>
 
-  </div>
+  </div>newTrack.audio_url
 </template>
 
 <script setup lang="ts">
@@ -91,11 +92,9 @@ import {
   MoreHorizontal, 
   Play, 
   Pause,
-  Heart,
   Eye,
   SkipBack,
   SkipForward,
-  PlayIcon
 } from 'lucide-vue-next'
 import HeartButton from "@/components/HeartButton.vue"
 import AudioProgressBar from '@/components/audioProgressBar.vue'
@@ -105,7 +104,7 @@ import { musicState } from '../stores/musics'
 const musicStore = musicState() 
 
 const props = defineProps<{
-  currentTrack?: Musique;
+  currentTrack: Musique;
 }>();
 const orgName = ref('Inconnu') // Valeur par défaut au cas où l'API échoue
 

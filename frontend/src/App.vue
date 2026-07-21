@@ -31,7 +31,7 @@
     </transition>
 
     <!-- 6. LECTEUR PLEIN ÉCRAN (Mobile) -->
-    <transition name="slide-up">
+    <transition name="slide-up hidden">
       <LecteurComplet 
         v-if="musicStore.trackFullPlayerOn && musicStore.currentTrack" 
         :currentTrack="musicStore.currentTrack"

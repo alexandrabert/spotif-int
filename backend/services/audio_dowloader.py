@@ -31,7 +31,7 @@ def download_audio_with_custom_name(url: str, display_name: str):
     file_slug = slugify(display_name)
 
     # Dossier de sortie
-    output_dir = Path("../static/audio")
+    output_dir = Path("../uploads/audio")
     output_dir.mkdir(parents=True, exist_ok=True)
 
     # Chemin complet sans extension (yt-dlp l'ajoutera)

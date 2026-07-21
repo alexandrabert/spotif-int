@@ -12,10 +12,8 @@
       />
       <!-- Fond de la barre (custom) -->
       <div class="w-full h-1.5 bg-gray-700 rounded-lg overflow-hidden">
-        <div 
-          class="h-full bg-grey" 
-          :style="{ width: `${progress}%` }"
-        ></div>
+        <div class="bg-blue-400 h-full" :style="{ width: progress + '%' }"></div>
+
       </div>
     </div>
 

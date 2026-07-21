@@ -1,6 +1,7 @@
 import logging
 from typing import List, Optional, Any, cast
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi._compat import Undefined
 from sqlmodel import Session, select, col
 from core.db import init_db, get_session
 from sqlalchemy.orm import joinedload
@@ -202,4 +203,17 @@ async def unlike_son(son_id: int, session: Session = Depends(get_session)):
     session.add(db_son)
     session.commit()
     return {"status": "success", "new_likes": db_son.liked}
+
+@router.post("/{son_id}/audio")
+async def audio_son(son_id: int, session: Session = Depends(get_session)):
+    db_son = session.get(Musique, son_id)
+    if not db_son:
+        raise HTTPException(status_code=404, detail="Son introuvable")
+    
+    if db_son.audio_url == Undefined:
+        db_son.audio_url = "Undefined"
+        
+    session.add(db_son)
+    session.commit()
+    return {"status": "success", "audio_url": db_son.audio_url}
 
