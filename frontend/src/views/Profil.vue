@@ -3,10 +3,10 @@
   <div class="flex flex-col flex-justify-content-space-between min-h-[calc(105dvh-5rem)] md:mb-5 p-8 relative ">
 
     <!-- En-tête du profil -->
-    <div class="flex-1">
+    <div class="flex-1 my-5">
       <div class="text-center mb-10" v-if="currentUser">
         <p class="text-sm text-gray-400">Profil</p>
-        <h1 class="text-3xl font-bold">{{ currentUser?.user }}</h1>
+        <h1 class="page-title page-title--hero">{{ displayName }}</h1>
         <p class="mt-1 font-bold" :class="currentUser.admin ? 'text-blue-500' : 'text-gray-300'">
           {{ currentUser.admin ? 'Administrateur' : 'Utilisateur.trice' }}
         </p>
@@ -23,10 +23,10 @@
       </div>
 
       <!-- Section des Playlists -->
-      <section class="m-5">
-        <div class="flex items-center gap-3 mb-6">
-          <Disc3 class="w-7 h-7 stroke-[url(#spotifint-gradient)]" />
-          <h2 class="text-2xl font-bold">Playlists :</h2>
+      <section class="">
+        <div class="page-heading">
+          <Disc3 class="page-heading__icon page-heading__icon--gradient" />
+          <h2 class="page-title page-title--section">Playlists :</h2>
         </div>
 
         <!-- Grille des playlists -->
@@ -36,11 +36,11 @@
             v-for="playlist in playlists" 
             :key="playlist.id"
             class="flex flex-col items-center gap-2 cursor-pointer w-28"
-            @click="router.push(`/playlist/${playlist.nom}`)"
+            @click="router.push(`/playlist/${encodeURIComponent(getPlaylistName(playlist))}`)"
           >
             <!-- Cas spécial pour "Titres likés" -->
             <div 
-              v-if="playlist.nom === 'Titres likés'"
+              v-if="getPlaylistName(playlist) === 'Titres likés'"
               class="w-full aspect-square rounded-xl bg-gradient-to-br from-[#2566EB] to-[#4FA3F3] flex items-center justify-center"
             >
               <HeartIcon class="w-11 h-11 md:w-14 md:h-14 text-white" />
@@ -53,7 +53,7 @@
             />
             
             <!-- Nom de la playlist -->
-            <span class="font-semibold text-sm">{{ playlist.nom }}</span>
+            <span class="font-semibold text-sm">{{ getPlaylistName(playlist) }}</span>
           </div>
         </div>
 
@@ -70,44 +70,99 @@
 
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
-import { PlayCircle as PlayCircleIcon, Heart as HeartIcon, Disc3, ChevronRight, ShieldCheck} from 'lucide-vue-next'
+import { Heart as HeartIcon, Disc3, ShieldCheck } from 'lucide-vue-next'
 import FooterInfo from '../components/FooterInfo.vue'
-import { ref, onMounted } from 'vue'
-import type { Playlist, User } from '../types'
-import {apihost} from '@/utils/api'
-import { useAuthStore } from '@/stores/user'
-const userStore = useAuthStore()
+import { computed, onMounted, ref } from 'vue'
+import { apihost } from '@/utils/api'
+import { useMusicStore } from '../stores/musicStore'
+
+interface ProfileUser {
+  prenom?: string
+  nom?: string
+  user?: string
+  admin?: boolean
+}
+
+interface ProfilePlaylist {
+  id: number
+  nom?: string
+  name?: string
+  cover?: string
+}
 
 const router = useRouter()
+const store = useMusicStore()
 
-const playlists = ref<Playlist[]>([])
-const currentUser = ref<User>()
+const playlists = ref<ProfilePlaylist[]>([])
+const currentUser = ref<ProfileUser | null>(null)
+
+const displayName = computed(() => {
+  if (currentUser.value?.user) return currentUser.value.user
+  const firstName = currentUser.value?.prenom?.trim() || ''
+  const lastName = currentUser.value?.nom?.trim() || ''
+  return [firstName, lastName].filter(Boolean).join(' ') || 'Alexandra BERT'
+})
+
+function getPlaylistName(playlist: ProfilePlaylist) {
+  return playlist.nom || playlist.name || 'Playlist'
+}
 
 async function fetchPlaylists() {
+  const fallbackPlaylists = store.userPlaylists.map(playlist => ({
+    id: playlist.id,
+    name: playlist.name,
+    cover: playlist.cover,
+  }))
+
+  playlists.value = fallbackPlaylists
+
   try {
     const response = await fetch(`${apihost}/playlists/list`)
     if (!response.ok) throw new Error('Erreur réseau')
-    
+
     const data = await response.json()
-    playlists.value = data
-    console.log("Playlists chargées :", playlists.value)
+    const normalized = Array.isArray(data) ? data : (data.playlists ?? data.items ?? [])
+
+    if (normalized.length > 0) {
+      playlists.value = normalized.map((playlist: any) => ({
+        id: playlist.id,
+        nom: playlist.nom || playlist.name,
+        name: playlist.name || playlist.nom,
+        cover: playlist.cover,
+      }))
+    }
   } catch (error) {
-    console.error("Impossible de charger les playlists :", error)
+    console.error('Impossible de charger les playlists :', error)
   }
 }
 
 async function fetchCurrentUser() {
+  const fallbackUser: ProfileUser = {
+    prenom: store.currentUser.prenom,
+    nom: store.currentUser.nom,
+    admin: store.currentUser.admin,
+    user: `${store.currentUser.prenom} ${store.currentUser.nom}`,
+  }
+
+  currentUser.value = fallbackUser
+
   try {
     const response = await fetch(`${apihost}/users/current`)
     if (!response.ok) throw new Error('Erreur réseau')
-    
+
     const data = await response.json()
-    currentUser.value = data
-    console.log("Utilisateur courant :", currentUser.value)
+
+    currentUser.value = {
+      prenom: data.prenom || data.first_name || data.firstName || fallbackUser.prenom,
+      nom: data.nom || data.last_name || data.lastName || fallbackUser.nom,
+      user: data.user || data.username || data.email || fallbackUser.user,
+      admin: data.admin ?? data.is_admin ?? fallbackUser.admin,
+    }
   } catch (error) {
     console.error("Impossible de charger l'utilisateur courant :", error)
   }
 }
+
 onMounted(() => {
   fetchPlaylists()
   fetchCurrentUser()

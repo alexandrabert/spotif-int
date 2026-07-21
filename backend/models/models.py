@@ -20,7 +20,7 @@ class StatutMusique(str, Enum):
 
 class StatutOrganisation(str, Enum):
     PUBLIC = "public"
-    PRIVE = "masquée"
+    PRIVE = "masquee"
 
 # --- MODELES DE DONNEES --- #
 

@@ -41,6 +41,8 @@ export const musicState = defineStore('musicstate', () => {
     /**
      * toggleTrackButton : Gère l'affichage ET le changement de musique
      */
+    const isMobileScreen = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
+
     const toggleTrackButton = (newTrack: Musique) => {
         if (currentTrack.value?.id === newTrack.id) {
             // --- ON NE TOUCHE PAS À ISPLAYING ICI ---
@@ -59,8 +61,8 @@ export const musicState = defineStore('musicstate', () => {
             audio.play()
             
             isPlaying.value = true
-            trackFullPlayerOn.value = true
-            trackBottomPlayerOn.value = false
+            trackFullPlayerOn.value = isMobileScreen()
+            trackBottomPlayerOn.value = !trackFullPlayerOn.value
         }
     }
 
@@ -88,6 +90,15 @@ export const musicState = defineStore('musicstate', () => {
         }
     }
 
+    const openAndPlayTrack = (track: Musique) => {
+        currentTrack.value = track
+        audio.src = `${apihost}/audio/${track.audio_url}`
+        audio.play()
+        isPlaying.value = true
+        trackFullPlayerOn.value = isMobileScreen()
+        trackBottomPlayerOn.value = !trackFullPlayerOn.value
+    }
+
     const seek = (time: number) => {
         audio.currentTime = time
         currentTime.value = time
@@ -111,6 +122,7 @@ export const musicState = defineStore('musicstate', () => {
         isCurrent,
         togglePlayButton,
         toggleTrackButton,
+        openAndPlayTrack,
         seek,
         closeFullScreen
     }

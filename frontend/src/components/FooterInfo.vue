@@ -21,11 +21,11 @@
         
         <!-- Icônes des réseaux sociaux -->
         <div class="flex gap-3 text-gray-500">
-          <YoutubeIcon class="w-4 h-4 cursor-pointer hover:text-white" />
-          <FacebookIcon class="w-4 h-4 cursor-pointer hover:text-white" />
-          <TwitterIcon class="w-4 h-4 cursor-pointer hover:text-white" />
-          <LinkedinIcon class="w-4 h-4 cursor-pointer hover:text-white" />
-          <InstagramIcon class="w-4 h-4 cursor-pointer hover:text-white" />
+          <Youtube class="w-4 h-4 cursor-pointer hover:text-white" />
+          <Facebook class="w-4 h-4 cursor-pointer hover:text-white" />
+          <Twitter class="w-4 h-4 cursor-pointer hover:text-white" />
+          <Linkedin class="w-4 h-4 cursor-pointer hover:text-white" />
+          <Instagram class="w-4 h-4 cursor-pointer hover:text-white" />
         </div>
       </div>
     </footer>
@@ -35,19 +35,17 @@
 
 <script setup lang="ts">
 
-import { useMusicStore } from '../stores/musicStore'
 import { useRouter } from 'vue-router'
 
 import { 
   Music as MusicIcon,
-  Youtube as YoutubeIcon,
-  Facebook as FacebookIcon,
-  Twitter as TwitterIcon,
-  Linkedin as LinkedinIcon,
-  Instagram as InstagramIcon
+  Youtube,
+  Facebook,
+  Twitter,
+  Linkedin,
+  Instagram
 } from 'lucide-vue-next'
 
 
-const store = useMusicStore()
 const router = useRouter()
 </script>

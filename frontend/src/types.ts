@@ -16,7 +16,7 @@ export enum StatutMusique {
 
 export enum StatutOrganisation {
   PUBLIC = "public",
-  PRIVE = "masquée"
+  PRIVE = "masquee"
 }
 
 // --- MODELES DE DONNEES --- //

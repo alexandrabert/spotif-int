@@ -1,9 +1,11 @@
 <!-- LoginView.vue -->
 <template>
-  <h1>Connecttion avec MiNET</h1>
-  <a href="http://localhost:5173/accueil">Accès rapide temporaire</a>
-  <br>
-  <button @click="loginWithKeycloak">Se connecter</button>
+  <div class="flex flex-col items-center justify-center h-screen">
+    <h1 class="page-title page-title--section mb-4">Connection avec MiNET</h1>
+    <button @click="loginWithKeycloak" class="bg-blue-500 text-gray-300 px-4 py-2 rounded">Se connecter</button>
+    <br>
+    <a href="http://localhost:5173/accueil" class="text-blue-500 hover:underline">Accès rapide (temporaire)</a>
+  </div>
 </template>
 
 <script setup>

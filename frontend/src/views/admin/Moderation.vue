@@ -1,10 +1,11 @@
 <!-- src/views/admin/Moderation.vue -->
 <template>
   <div class="p-8 pb-24 md:m-5">
-    <header class="flex items-center gap-3 mb-8">
-      <ShieldCheckIcon class="w-8 h-8 stroke-[url(#spotifint-gradient)]" />
-      <h1 class="text-2xl font-bold text-white">Modération</h1>
+    <header class="page-heading mb-8 flex items-center gap-4">
+      <ShieldCheckIcon class="page-heading__icon page-heading__icon--lg page-heading__icon--gradient" />
+      <h1 class="page-title page-title--section">Modération</h1>
     </header>
+    <p v-if="saveStatusMessage" class="mb-6 text-sm text-green-300">{{ saveStatusMessage }}</p>
 
     <!-- SECTION 1 : DASHBOARD (Statistiques) -->
     <div class="grid grid-cols-3 gap-4 mb-8">
@@ -24,7 +25,9 @@
 
     <!-- SECTION 2 : TOUTES LES MUSIQUES -->
     <section class="mb-10">
-      <h2 class="text-lg font-bold mb-4">Catalogue complet</h2>
+      <div class="page-card-div">
+        <h2 class="page-card-title">Catalogue complet</h2>
+      </div>
       <div class="flex flex-col gap-2">
         <div v-for="track in allTracks" :key="track.id" class="flex items-center justify-between bg-[#1e1e1e] px-5 p-3 rounded-lg">
           
@@ -34,17 +37,17 @@
                 class="w-2 h-2 rounded-full"
                 :class="track.status === 'validee' ? 'bg-green-500' : track.status === 'en_attente' ? 'bg-orange-500' : 'bg-red-500'"
               ></div>
-              <span class="font-bold text-sm truncate">{{ track.titre }}</span>
+              <span class="font-bold text-m truncate">{{ track.titre }}</span>
               <!-- Pastille de statut -->
             </div>
-            <span class="text-xs text-gray-500">Par {{ getNomByOrgId(track.organisation_id) }}</span>
+            <span class="text-s text-gray-500">Par {{ getNomByOrgId(track.organisation_id) }}</span>
           </div>
 
           <button 
             @click="router.push(`/moderation/edit/${track.id}`)"
             class="bg-[#2a2a2a] p-2 rounded-lg text-blue-400 hover:bg-[#333]"
           >
-            <EditIcon class="w-5 h-5" />
+            <EditIcon class="w-7 h-7" />
           </button>
         </div>
       </div>
@@ -52,19 +55,28 @@
 
     <!-- SECTION 3 : ORGANISATIONS (Clubs/Assos) -->
     <section class="mb-10">
-      <h2 class="text-lg font-bold mb-4">Clubs & Assos</h2>
+      <div class="page-card-div flex flex-space-between align-items-center gap-4 mb-4">
+        <h2 class="page-card-title">Clubs & Assos</h2>
+        <button
+          @click="saveOrganisationVisibility"
+          :disabled="!hasOrganisationChanges"
+          class="ml-auto rounded-full bg-gradient-to-r from-[#2566EB] to-[#22CBEE] px-4 text-sm font-semibold text-white shadow-lg shadow-[#2566EB]/20 transition hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          Sauvegarder
+        </button>
+      </div>
       <div class="flex flex-col gap-2">
         <div v-for="org in allOrg" :key="org.id" class="flex items-center justify-between bg-[#1e1e1e] p-3 rounded-lg">
           <div class="flex items-center gap-3">
-            <img :src="org.logo" class="w-6 h-6 object-contain" />
-            <span class="font-bold text-sm" :class="org.status=='cachée' ? 'text-gray-500 line-through' : 'text-white'">{{ org.nom }}</span>
+            <img :src="org.logo" class="w-15 h-15 object-contain" :class="org.status === STATUS_HIDDEN ? 'opacity-50' : ''" />
+            <span class="font-bold text-m" :class="org.status === STATUS_HIDDEN ? 'text-gray-500 line-through' : 'text-white'">{{ org.nom }}</span>
           </div>
           <!-- Bouton Masquer/Afficher -->
           <button 
             @click="toggleOrganisationVisibility(org.id)"
-            class="text-xs font-bold px-3 py-1.5 rounded"
-            :class="org.status === 'cachée' ? 'bg-red-500/10 text-red-500' : 'bg-green-500/10 text-green-500'">
-            {{ org.status === 'cachée' ? 'Masquée' : 'Affichée' }}
+            class="text-s font-bold px-3 py-1.5 rounded"
+            :class="org.status === STATUS_HIDDEN ? 'bg-red-500/10 text-red-500' : 'bg-green-500/10 text-green-500'">
+            {{ org.status === STATUS_HIDDEN ? 'Masquée' : 'Affichée' }}
           </button>
         </div>
       </div>
@@ -74,11 +86,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
-import { computed } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { ShieldCheck as ShieldCheckIcon, Edit as EditIcon } from 'lucide-vue-next'
-import {apihost} from '@/utils/api'
+import { apihost } from '@/utils/api'
+import type { Musique, Organisation } from '@/types'
 
 enum MusiqueStatus {
   EN_ATTENTE = "en_attente",
@@ -89,7 +101,13 @@ enum MusiqueStatus {
 
 const router = useRouter()
 
-const allTracks = ref([])
+const STATUS_PUBLIC = 'public'
+const STATUS_HIDDEN = 'masquee'
+
+const allTracks = ref<Musique[]>([])
+const allOrg = ref<Organisation[]>([])
+const originalOrgStatus = ref<Record<number, string>>({})
+const saveStatusMessage = ref('')
 
 // 2. Fonction pour appeler ton API
 async function fetchAllTracks() {
@@ -105,7 +123,6 @@ async function fetchAllTracks() {
     console.error("Impossible de charger les musiques :", error)
   }
 }
-const allOrg = ref([])
 
 // 2. Fonction pour appeler ton API
 async function fetchAllOrg() {
@@ -116,6 +133,7 @@ async function fetchAllOrg() {
     
     const data = await response.json()
     allOrg.value = data // On remplit notre variable
+    originalOrgStatus.value = Object.fromEntries(data.map((org: any) => [org.id, org.status]))
     console.log("Toutes les organisations chargées :", allOrg.value)
   } catch (error) {
     console.error("Impossible de charger les organisations :", error)
@@ -132,6 +150,41 @@ const tracksEnAttente = computed(() =>
 const tracksCachee = computed(() => 
   allTracks.value.filter(t => t.status === MusiqueStatus.MASQUEE).length
 )
+const hasOrganisationChanges = computed(() =>
+  allOrg.value.some((org: any) => originalOrgStatus.value[org.id] !== org.status)
+)
+
+async function saveOrganisationVisibility() {
+  saveStatusMessage.value = ''
+  const changes = allOrg.value.filter((org: any) => originalOrgStatus.value[org.id] !== org.status)
+
+  if (!changes.length) {
+    saveStatusMessage.value = 'Aucune modification à enregistrer.'
+    return
+  }
+
+  try {
+    await Promise.all(changes.map(async (org: any) => {
+      const response = await fetch(`${apihost}/organisations/${org.id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ status: org.status })
+      })
+      if (!response.ok) {
+        const errorText = await response.text()
+        throw new Error(`Échec sauvegarde organisation ${org.nom} : ${errorText}`)
+      }
+    }))
+
+    originalOrgStatus.value = Object.fromEntries(allOrg.value.map((org: any) => [org.id, org.status]))
+    saveStatusMessage.value = 'Modifications enregistrées en base de données.'
+  } catch (error) {
+    console.error(error)
+    saveStatusMessage.value = 'Erreur lors de l’enregistrement. Vérifiez la console.'
+  }
+}
 
 function getNomByOrgId(orgId: number) {
   const org = allOrg.value.find((o: any) => o.id === orgId)
@@ -142,10 +195,6 @@ function toggleOrganisationVisibility(orgId: number) {
   const org = allOrg.value.find((o: any) => o.id === orgId)
   if (!org) return
 
-  // Toggle status
-  org.status = org.status === 'cachée' ? 'affichée' : 'cachée'
-
-  // Optionnel : Appeler une API pour sauvegarder ce changement dans la DB
-  // fetch(`${apihost}/organisations/${orgId}/toggle-visibility`, { method: 'POST' })
+  org.status = org.status === STATUS_HIDDEN ? STATUS_PUBLIC : STATUS_HIDDEN
 }
 </script>

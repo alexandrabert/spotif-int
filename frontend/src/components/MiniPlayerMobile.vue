@@ -1,7 +1,7 @@
 <template>
   <div 
     v-if="storemusic.currentTrack"
-    class="fixed z-4 bottom-18 left-4 right-4 md:bottom-8 md:left-1/2 md:-translate-x-1/2 md:w-[500px] bg-[#2A2A2A]/95 backdrop-blur-md rounded-3xl flex items-center justify-between p-3 shadow-2xl cursor-pointer" 
+    class="relative z-10 mx-auto w-full bg-[#2A2A2A]/95 backdrop-blur-md rounded-3xl flex items-center justify-between p-3 shadow-2xl cursor-pointer" 
     @click="storemusic.toggleTrackButton(storemusic.currentTrack)"
   >
     <!-- 1. INFOS TITRE (Gauche) -->

@@ -8,34 +8,34 @@
     <!-- NAVIGATION HAUT -->
     <nav class="flex flex-col gap-2 p-2">
       <router-link to="/accueil" class="flex items-center gap-3 mb-2">
-        <img src="../../logo/SpotifINTlogo.svg" alt="Logo Spotif'INT" class="w-15 h-15" />
-        <h1 class="text-xl font-quadrillon font-bold">Spotif<span class="text-blue-500">'INT</span></h1>
+        <img src="/logo/SpotifINTlogo.svg" alt="Logo Spotif'INT" class="w-15 h-15" />
+        <h1 class="page-title page-title--sidebar ">Spotif<span class="text-blue-500 font-Inter">'INT</span></h1>
       </router-link>
 
-      <router-link to="/accueil" class="flex items-center gap-4 p-2 rounded-lg transition-colors group" :class="route.path === '/' ? 'text-[#22CBEE]' : 'text-gray-400 hover:text-white'">
-        <Home class="w-6 h-6 transition-all" :class="route.path === '/accueil' ? 'stroke-[url(#spotifint-gradient)]' : ''" />
-        <span class="font-bold text-sm">Accueil</span>
+      <router-link to="/accueil" class="flex items-center gap-4 p-2 rounded-lg transition-colors group" :class="route.path === '/accueil' ? 'text-white' : 'text-gray-400 hover:text-white'">
+        <Home class="page-heading__icon page-heading__icon--sm transition-all" :class="route.path === '/accueil' ? 'stroke-[url(#spotifint-gradient)]' : 'stroke-gray-400 group-hover:stroke-white'" />
+        <span class="font-bold text-sm" :class="route.path === '/accueil' ? 'text-white' : 'text-gray-400 group-hover:text-white'">Accueil</span>
       </router-link>
 
-      <router-link to="/categories" class="flex items-center gap-4 p-2 rounded-lg transition-colors group" :class="route.path.startsWith('/categorie') ? 'text-[#22CBEE]' : 'text-gray-400 hover:text-white'">
-        <LayoutGrid class="w-6 h-6 transition-all" :class="route.path.startsWith('/categorie') ? 'stroke-[url(#spotifint-gradient)]' : ''" />
-        <span class="font-bold text-sm">Catégories</span>
+      <router-link to="/categories" class="flex items-center gap-4 p-2 rounded-lg transition-colors group" :class="route.path.startsWith('/categorie') ? 'text-white' : 'text-gray-400 hover:text-white'">
+        <LayoutGrid class="page-heading__icon page-heading__icon--sm transition-all" :class="route.path.startsWith('/categorie') ? 'stroke-[url(#spotifint-gradient)]' : 'stroke-gray-400 group-hover:stroke-white'" />
+        <span class="font-bold text-sm" :class="route.path.startsWith('/categorie') ? 'text-white' : 'text-gray-400 group-hover:text-white'">Catégories</span>
       </router-link>
 
-      <router-link to="/ajouter" class="flex items-center gap-4 p-2 rounded-lg transition-colors group" :class="route.path === '/ajouter' ? 'text-[#22CBEE]' : 'text-gray-400 hover:text-white'">
-        <PlusCircle class="w-6 h-6 transition-all" :class="route.path === '/ajouter' ? 'stroke-[url(#spotifint-gradient)]' : ''" />
-        <span class="font-bold text-sm">Ajouter un son</span>
+      <router-link to="/ajouter" class="flex items-center gap-4 p-2 rounded-lg transition-colors group" :class="route.path === '/ajouter' ? 'text-white' : 'text-gray-400 hover:text-white'">
+        <PlusCircle class="page-heading__icon page-heading__icon--sm transition-all" :class="route.path === '/ajouter' ? 'stroke-[url(#spotifint-gradient)]' : 'stroke-gray-400 group-hover:stroke-white'" />
+        <span class="font-bold text-sm" :class="route.path === '/ajouter' ? 'text-white' : 'text-gray-400 group-hover:text-white'">Ajouter un son</span>
       </router-link>
 
-      <router-link to="/aleatoire" class="flex items-center gap-4 p-2 rounded-lg transition-colors group" :class="route.path === '/aleatoire' ? 'text-[#22CBEE]' : 'text-gray-400 hover:text-white'">
-        <Shuffle class="w-6 h-6 transition-all" :class="route.path === '/aleatoire' ? 'stroke-[url(#spotifint-gradient)]' : ''" />
-        <span class="font-bold text-sm">Aléatoire</span>
+      <router-link to="/aleatoire" class="flex items-center gap-4 p-2 rounded-lg transition-colors group" :class="route.path === '/aleatoire' ? 'text-white' : 'text-gray-400 hover:text-white'">
+        <Shuffle class="page-heading__icon page-heading__icon--sm transition-all" :class="route.path === '/aleatoire' ? 'stroke-[url(#spotifint-gradient)]' : 'stroke-gray-400 group-hover:stroke-white'" />
+        <span class="font-bold text-sm" :class="route.path === '/aleatoire' ? 'text-white' : 'text-gray-400 group-hover:text-white'">Aléatoire</span>
       </router-link>
 
       <router-link to="/profil" class="flex items-center gap-4 p-2 rounded-lg transition-colors group" 
-        :class="route.path === '/profil' ? 'text-[#22CBEE]' : 'text-gray-400 hover:text-white'">
-        <User class="w-6 h-6 transition-all" :class="route.path === '/profil' ? 'stroke-[url(#spotifint-gradient)]' : ''" />
-        <span class="font-bold text-sm">Profil</span>
+        :class="route.path === '/profil' || route.path === '/moderation' || route.path.startsWith('/playlist') ? 'text-white' : 'text-gray-400 hover:text-white'">
+        <User class="page-heading__icon page-heading__icon--sm transition-all" :class="route.path === '/profil' ? 'stroke-[url(#spotifint-gradient)]' : 'stroke-gray-400 group-hover:stroke-white'" />
+        <span class="font-bold text-sm" :class="route.path === '/profil' ? 'text-white' : 'text-gray-400 group-hover:text-white'">Profil</span>
       </router-link>
     </nav>
 
@@ -47,7 +47,7 @@
       <!-- "Coucou" seulement si pas de musique -->
       <div v-else class="pl-2">
         <p class="text-xs font-bold text-gray-400 mb-1 italic">Coucou</p>
-        <h2 class="text-3xl font-bold text-white leading-tight">
+        <h2 class="page-title page-title--hero">
           <!--{{ userStore.currentUser.prenom }}-->
            
         </h2>

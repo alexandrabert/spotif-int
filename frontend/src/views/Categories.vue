@@ -11,9 +11,9 @@
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-12">
           
           <!-- Titre (Partie Gauche) -->
-          <div class="flex items-center gap-3">
-            <MenuIcon class="w-7 h-7 fill-[url(#spotifint-gradient)] stroke-[url(#spotifint-gradient)]" />
-            <h2 class="text-2xl font-bold text-white whitespace-nowrap">Les catégories :</h2>
+          <div class="page-heading">
+            <MenuIcon class="page-heading__icon page-heading__icon--gradient" />
+            <h2 class="page-title page-title--section whitespace-nowrap">Les catégories :</h2>
           </div>
 
         </div>

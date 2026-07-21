@@ -1,0 +1,92 @@
+:root {
+  --spotifint-gradient: linear-gradient(90deg, #2566EB 0%, #22CBEE 100%);
+  --spotifint-gradient-start: #2566EB;
+  --spotifint-gradient-end: #22CBEE;
+}
+
+@layer components {
+  .page-heading {
+    @apply flex items-center gap-3 my-5;
+    
+  }
+
+  .page-heading__icon {
+    @apply w-7 h-7 shrink-0;
+    color: #22CBEE;
+  }
+
+  .page-heading__icon--sm {
+    @apply w-8 h-8;
+  }
+
+  .page-heading__icon--lg {
+    @apply w-8 h-8;
+  }
+
+  .page-heading__icon--gradient {
+    stroke: url(#spotifint-gradient);
+  }
+
+  .bottom-bar__icon {
+    @apply w-7 h-7;
+  }
+
+  .bottom-bar__link {
+    @apply p-0;
+  }
+
+  .page-title {
+    @apply text-white leading-tight;
+  }
+
+  .page-title--hero {
+    @apply text-3xl md:text-4xl font-black tracking-tighter;
+  }
+
+  .page-title--section {
+    @apply text-2xl font-bold;
+  }
+
+  .page-title--subsection {
+    @apply text-xl font-semibold;
+  }
+
+  .page-title--sidebar {
+    @apply text-xl font-bold;
+  }
+  .page-card-div {
+    @apply mb-4;
+  }
+  .page-card-title {
+    @apply text-lg font-bold;
+  }
+}
+
+h1,
+h2,
+h3 {
+  @apply text-white leading-tight;
+}
+
+h1 {
+  @apply text-3xl md:text-4xl font-black tracking-tighter;
+}
+
+h2 {
+  @apply text-2xl md:text-3xl font-bold;
+}
+
+h3 {
+  @apply text-xl md:text-2xl font-semibold;
+}
+
+.font-quadrillon {
+  font-family: 'Quadrillion', sans-serif;
+}
+
+.spotifint-gradient-text {
+  background: var(--spotifint-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}

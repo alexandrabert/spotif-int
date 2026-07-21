@@ -1,23 +1,33 @@
 <template>
   <div class="p-8 pb-32" v-if="track">
     <!-- Header -->
-    <header class="flex items-center gap-3 mb-8">
+    <header class="page-heading mb-8">
       <button @click="router.back()" class="p-2 -ml-2 hover:bg-white/5 rounded-full transition-colors">
-        <ArrowLeftIcon class="w-7 h-7 text-white" />
+        <ArrowLeftIcon class="page-heading__icon page-heading__icon--sm text-white" />
       </button>
-      <h1 class="text-xl font-bold text-white">Éditer : {{ track.titre }}</h1>
+      <h1 class="page-title page-title--subsection">Éditer : {{ track.titre }}</h1>
     </header>
 
     <div class="flex flex-col gap-6">
-      
+      <!-- SAUVEGARDER -->
+      <div class="left-0 w-full z-50">
+        <button 
+            @click="saveChanges" 
+            class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-xl shadow-xl shadow-blue-600/15 transition-all flex items-center justify-center gap-2 uppercase tracking-widest text-sm"
+        >
+            <SaveIcon class="w-5 h-5" />
+            Sauvegarder en base de données
+        </button>
+      </div>
+
       <!-- 1. ACTIONS RAPIDES -->
       <section class="grid grid-cols-1 gap-4">
-        <div class="bg-[#1e1e1e] p-4 rounded-xl flex items-center justify-between border border-gray-800 shadow-sm">
+        <div class="bg-[#1e1e1e] p-4 rounded-xl flex items-center justify-between border border-gray-800 shadow-m">
           <div class="flex items-center gap-3">
             <div :class="isVedette ? 'bg-yellow-500/20 p-2 rounded-lg' : 'bg-gray-800 p-2 rounded-lg'">
                 <StarIcon class="w-5 h-5" :class="isVedette ? 'text-yellow-400 fill-current' : 'text-gray-500'" />
             </div>
-            <span class="font-bold text-sm text-white">Mettre en Vedette</span>
+            <span class="font-bold text-m text-white">Mettre en Vedette</span>
           </div>
           <button 
             @click="handleVedetteToggle" 
@@ -30,11 +40,11 @@
 
         <div class="bg-[#1e1e1e] p-4 rounded-xl flex flex-col gap-2 border border-gray-800">
           <label class="text-[10px] font-bold uppercase tracking-tighter text-orange-400 mb-1">Statut Modération</label>
-          <select v-model="editData.statut" class="w-full bg-black/40 border border-orange-500/30 rounded-lg p-3 text-sm text-white focus:ring-1 focus:ring-orange-500 focus:outline-none transition-all">
+          <select v-model="editData.statut" class="w-full bg-black/40 border border-orange-500/30 rounded-lg p-3 text-m text-white focus:ring-1 focus:ring-orange-500 focus:outline-none transition-all">
             <option value="en_attente">⏳ En attente</option>
             <option value="validee">🟢 Validée</option>
             <option value="refusee">🔴 Refusée</option>
-            <option value="masqué">🔘 Masquée</option>
+            <option value="masquee">🔘 Masquée</option>
           </select>
         </div>
       </section>
@@ -45,13 +55,13 @@
         
         <div class="flex flex-col gap-1">
           <label class="text-[10px] font-bold uppercase tracking-tighter text-gray-500 mb-1">Titre</label>
-          <input v-model="editData.titre" class="w-full bg-black/40 border border-gray-700 rounded-lg p-3 text-sm text-white focus:ring-1 focus:ring-blue-500 focus:outline-none" />
+          <input v-model="editData.titre" class="w-full bg-black/40 border border-gray-700 rounded-lg p-3 text-m text-white focus:ring-1 focus:ring-blue-500 focus:outline-none" />
         </div>
 
         <div class="flex flex-col gap-1">
           <label class="text-[10px] font-bold uppercase tracking-tighter text-gray-500 mb-1">Organisation</label>
-          <select v-model="editData.auteur" class="w-full bg-black/40 border border-gray-700 rounded-lg p-3 text-sm text-white">
-            <option v-for="org in store.organisations" :key="org.id" :value="String(org.id)">{{ org.nom }}</option>
+          <select v-model="editData.organisation_id" class="w-full bg-black/40 border border-gray-700 rounded-lg p-3 text-m text-white">
+            <option v-for="org in organisations" :key="org.id" :value="String(org.id)">{{ org.nom }}</option>
           </select>
         </div>
       </section>
@@ -64,7 +74,7 @@
         <div class="flex flex-col gap-2">
           <label class="text-[10px] font-bold uppercase tracking-tighter text-gray-500">Fichier audio (.mp3)</label>
           <div class="flex gap-2">
-            <input v-model="editData.fichier" class="flex-1 bg-black/40 border border-gray-700 rounded-lg p-3 text-[10px] font-mono text-white focus:ring-1 focus:ring-purple-500 focus:outline-none" />
+            <input v-model="editData.fichier" class="flex-1 bg-black/40 border border-gray-700 rounded-lg p-3 text-m font-mono text-white focus:ring-1 focus:ring-purple-500 focus:outline-none" />
             <button @click="triggerAudio" type="button" class="bg-gray-800 p-3 rounded-lg hover:bg-gray-700 transition-colors">
               <UploadIcon class="w-4 h-4 text-purple-400" />
             </button>
@@ -77,7 +87,7 @@
         <div class="flex flex-col gap-2">
           <label class="text-[10px] font-bold uppercase tracking-tighter text-gray-500">Pochette (.png / .jpg)</label>
           <div class="flex gap-2">
-            <input v-model="editData.cover_img" class="flex-1 bg-black/40 border border-gray-700 rounded-lg p-3 text-[10px] font-mono text-white focus:ring-1 focus:ring-purple-500 focus:outline-none" />
+            <input v-model="editData.cover_img" class="flex-1 bg-black/40 border border-gray-700 rounded-lg p-3 text-m font-mono text-white focus:ring-1 focus:ring-purple-500 focus:outline-none" />
             <button @click="triggerCover" type="button" class="bg-gray-800 p-3 rounded-lg hover:bg-gray-700 transition-colors">
               <ImageIcon class="w-4 h-4 text-purple-400" />
             </button>
@@ -96,7 +106,7 @@
             <!-- Input pour modifier le lien -->
             <input 
               v-model="editData.lien_ext" 
-              class="flex-1 bg-black/40 border border-gray-700 rounded-lg p-3 text-[10px] font-mono text-white focus:ring-1 focus:ring-blue-500 focus:outline-none" 
+              class="flex-1 bg-black/40 border border-gray-700 rounded-lg p-3 text-m font-mono text-white focus:ring-1 focus:ring-blue-500 focus:outline-none" 
               placeholder="https://www.youtube.com/..."
             />
             
@@ -127,24 +137,13 @@
       <section class="bg-[#1e1e1e] p-5 rounded-2xl border border-gray-800 grid grid-cols-2 gap-4">
         <div class="flex flex-col gap-1">
           <label class="text-[10px] font-bold uppercase tracking-tighter text-gray-500 mb-1">Likes</label>
-          <input type="number" v-model="editData.liked_musiques" class="w-full bg-black/40 border border-gray-700 rounded-lg p-3 text-sm text-white" />
+          <input type="number" v-model="editData.liked_musiques" class="w-full bg-black/40 border border-gray-700 rounded-lg p-3 text-m text-white" />
         </div>
         <div class="flex flex-col gap-1">
           <label class="text-[10px] font-bold uppercase tracking-tighter text-gray-500 mb-1">Vues</label>
-          <input type="number" v-model="editData.vues" class="w-full bg-black/40 border border-gray-700 rounded-lg p-3 text-sm text-white" />
+          <input type="number" v-model="editData.vues" class="w-full bg-black/40 border border-gray-700 rounded-lg p-3 text-m text-white" />
         </div>
       </section>
-
-      <!-- SAUVEGARDER -->
-      <div class="fixed bottom-20 left-0 w-full px-4 z-50">
-        <button 
-            @click="saveChanges" 
-            class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-xl shadow-2xl shadow-blue-600/40 transition-all flex items-center justify-center gap-2 uppercase tracking-widest text-xs"
-        >
-            <SaveIcon class="w-5 h-5" />
-            Sauvegarder en base de données
-        </button>
-      </div>
     </div>
   </div>
 </template>
@@ -152,26 +151,58 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useMusicStore, type Musique } from '../../stores/musicStore'
-import { ArrowLeft as ArrowLeftIcon, Star as StarIcon, Save as SaveIcon, Upload as UploadIcon, Image as ImageIcon, CircleCheckBig, CircleDashed, Clock, Ban, Circle, ExternalLink } from 'lucide-vue-next'
-import {apihost} from '@/utils/api'
+import { ArrowLeft as ArrowLeftIcon, Star as StarIcon, Save as SaveIcon, Upload as UploadIcon, Image as ImageIcon, ExternalLink } from 'lucide-vue-next'
+import { apihost } from '@/utils/api'
+
+interface OrganisationOption {
+  id: number
+  nom: string
+}
+
+interface TrackFormData {
+  titre: string
+  organisation_id: string
+  fichier: string
+  lien_ext: string
+  cover_img: string
+  statut: string
+  liked_musiques: number
+  vues: number
+}
+
+interface TrackApiData {
+  id: number
+  titre: string
+  organisation_id?: number | string | null
+  audio_url?: string
+  fichier?: string
+  lien_ext?: string | null
+  cover?: string | null
+  cover_img?: string | null
+  status?: string
+  statut?: string
+  liked?: number
+  liked_musiques?: number
+  vues?: number
+  [key: string]: any
+}
 
 const route = useRoute()
 const router = useRouter()
-const store = useMusicStore()
 
-const track = ref<Musique | null>(null)
-const editData = ref({
-    titre: '',
-    auteur: '',
-    fichier: '',
-    lien_ext: '',
-    cover_img: '',
-    statut: '',
-    uploarder_name: '',
-    liked_musiques: 0,
-    vues: 0
+const track = ref<TrackApiData | null>(null)
+const editData = ref<TrackFormData>({
+  titre: '',
+  organisation_id: '',
+  fichier: '',
+  lien_ext: '',
+  cover_img: '',
+  statut: 'en_attente',
+  liked_musiques: 0,
+  vues: 0
 })
+const organisations = ref<OrganisationOption[]>([])
+const featuredTrackIds = ref<number[]>([])
 
 // Refs pour les fichiers locaux
 const audioInput = ref<HTMLInputElement | null>(null)
@@ -179,33 +210,73 @@ const coverInput = ref<HTMLInputElement | null>(null)
 const newAudioFile = ref<File | null>(null)
 const newCoverFile = ref<File | null>(null)
 
-const isVedette = computed(() => track.value ? store.vedettes.includes(track.value.id) : false)
+const isVedette = computed(() => Boolean(track.value && featuredTrackIds.value.includes(Number(track.value.id))))
 
-const allTracks = ref([])
+const allTracks = ref<TrackApiData[]>([])
 
-// 2. Fonction pour appeler ton API
-async function fetchAllTracks() {
-  try {
-    // Note : On utilise l'URL de ton API (ajuste le port si besoin)
-    const response = await fetch(`${apihost}/sons/all`)
-    if (!response.ok) throw new Error('Erreur réseau')
-    
-    const data = await response.json()
-    allTracks.value = data // On remplit notre variable
-    console.log("Toutes les musiques chargées :", allTracks.value)
-  } catch (error) {
-    console.error("Impossible de charger les musiques :", error)
+function normalizeTrackData(trackData: TrackApiData): TrackFormData {
+  return {
+    titre: trackData.titre ?? '',
+    organisation_id: String(trackData.organisation_id ?? ''),
+    fichier: trackData.audio_url ?? trackData.fichier ?? '',
+    lien_ext: trackData.lien_ext ?? '',
+    cover_img: trackData.cover ?? trackData.cover_img ?? '',
+    statut: trackData.status ?? trackData.statut ?? 'en_attente',
+    liked_musiques: trackData.liked ?? trackData.liked_musiques ?? 0,
+    vues: trackData.vues ?? 0
   }
 }
 
-onMounted(() => {
+async function fetchOrganisations() {
+  try {
+    const response = await fetch(`${apihost}/organisations/list`)
+    if (!response.ok) throw new Error('Erreur réseau')
+    const data = await response.json()
+    organisations.value = Array.isArray(data) ? data : []
+  } catch (error) {
+    console.error('Impossible de charger les organisations :', error)
+  }
+}
+
+async function fetchFeaturedTracks() {
+  try {
+    const response = await fetch(`${apihost}/sons/vedettes`)
+    if (!response.ok) throw new Error('Erreur réseau')
+    const data = await response.json()
+    featuredTrackIds.value = Array.isArray(data)
+      ? data.map((item: any) => Number(item.id ?? item.musique_id ?? item))
+      : []
+  } catch (error) {
+    console.error('Impossible de charger les titres vedettes :', error)
+  }
+}
+
+async function fetchAllTracks() {
+  try {
+    const response = await fetch(`${apihost}/sons/all`)
+    if (!response.ok) throw new Error('Erreur réseau')
+
+    const data = await response.json()
+    allTracks.value = Array.isArray(data) ? data : []
+    console.log('Toutes les musiques chargées :', allTracks.value)
+  } catch (error) {
+    console.error('Impossible de charger les musiques :', error)
+  }
+}
+
+onMounted(async () => {
+  await fetchOrganisations()
+  await fetchFeaturedTracks()
+  await fetchAllTracks()
+
   const trackId = Number(route.params.id)
-  const foundTrack = allTracks.value.find(t => t.id === trackId)
+  const foundTrack = allTracks.value.find((t) => Number(t.id) === trackId)
+
   if (foundTrack) {
     track.value = foundTrack
-    editData.value = { ...foundTrack }
+    editData.value = normalizeTrackData(foundTrack)
   } else {
-      router.push('/moderation')
+    router.push('/moderation')
   }
 })
 
@@ -214,31 +285,71 @@ const triggerAudio = () => audioInput.value?.click()
 const triggerCover = () => coverInput.value?.click()
 
 const onAudioChange = (e: Event) => {
-    const file = (e.target as HTMLInputElement).files?.[0]
-    if (file) {
-        newAudioFile.value = file
-        // On met à jour visuellement le chemin par défaut (simulation)
-        editData.value.fichier = `uploads/audio/${file.name}`
-    }
+  const file = (e.target as HTMLInputElement).files?.[0]
+  if (file) {
+    newAudioFile.value = file
+    editData.value.fichier = file.name
+  }
 }
 
 const onCoverChange = (e: Event) => {
-    const file = (e.target as HTMLInputElement).files?.[0]
-    if (file) {
-        newCoverFile.value = file
-        editData.value.cover_img = `uploads/covers/${file.name}`
-    }
+  const file = (e.target as HTMLInputElement).files?.[0]
+  if (file) {
+    newCoverFile.value = file
+    editData.value.cover_img = file.name
+  }
 }
 
 function handleVedetteToggle() {
-  if (track.value) store.toggleVedette(track.value.id)
+  if (!track.value) return
+
+  const trackId = Number(track.value.id)
+  const index = featuredTrackIds.value.indexOf(trackId)
+
+  if (index >= 0) {
+    featuredTrackIds.value.splice(index, 1)
+  } else {
+    featuredTrackIds.value.push(trackId)
+  }
 }
 
-function saveChanges() {
-  if (track.value) {
-    Object.assign(track.value, editData.value)
-    alert("Données et chemins de fichiers mis à jour !")
+async function saveChanges() {
+  if (!track.value) return
+
+  try {
+    const formData = new FormData()
+    formData.append('titre', editData.value.titre)
+    formData.append('organisation_id', String(editData.value.organisation_id || 0))
+    formData.append('lien_ext', editData.value.lien_ext || '')
+    formData.append('status', editData.value.statut)
+    formData.append('liked', String(editData.value.liked_musiques))
+    formData.append('vues', String(editData.value.vues))
+
+    if (newAudioFile.value) {
+      formData.append('audio_file', newAudioFile.value)
+    }
+    if (newCoverFile.value) {
+      formData.append('cover_file', newCoverFile.value)
+    }
+
+    const response = await fetch(`${apihost}/sons/${track.value.id}`, {
+      method: 'PATCH',
+      body: formData
+    })
+
+    if (!response.ok) {
+      const errorText = await response.text()
+      throw new Error(errorText || 'Échec de la sauvegarde')
+    }
+
+    const savedTrack = await response.json()
+    track.value = savedTrack
+    editData.value = normalizeTrackData(savedTrack)
+    alert('Musique mise à jour dans la base de données !')
     router.back()
+  } catch (error) {
+    console.error('Erreur lors de la sauvegarde :', error)
+    alert('La sauvegarde a échoué. Vérifiez la console.')
   }
 }
 </script>

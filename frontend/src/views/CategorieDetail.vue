@@ -18,11 +18,11 @@
             <ArrowLeftIcon class="w-8 h-8 stroke-white group-hover:-translate-x-1 transition-transform" />
           </button>
           <div class="flex flex-col">
-            <h1 class="text-3xl font-black text-white tracking-tighter leading-none">
+            <h1 class="page-title page-title--hero">
               {{ organisation?.nom }}
             </h1>
             <span class="text-xs font-bold uppercase tracking-widest opacity-40 mt-1">
-              {{ tracks.length }} titres trouvés
+              {{ tracks.length }} titres existants
             </span>
           </div>
         </header>

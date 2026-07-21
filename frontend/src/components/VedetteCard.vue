@@ -32,7 +32,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { useMusicStore } from '@/stores/musicStore'
+import { musicState } from '@/stores/musics'
 import type { Musique } from '@/types'
 import {apihost} from '@/utils/api'
 
@@ -58,5 +58,5 @@ onMounted(() => {
 })
 console.log("Données de la vedette :", props.track)
 
-const store = useMusicStore()
+const store = musicState()
 </script>

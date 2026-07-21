@@ -10,9 +10,9 @@
     <div class="w-full max-w-2xl">
         
       <!-- 1. En-tête avec Icône Dégradée et Surcharge -->
-      <div class="flex items-center gap-4 mb-6">
-        <PlusCircle class="w-7 h-7 stroke-[url(#spotifint-gradient)]" />
-        <h1 class="text-2xl font-black text-white tracking-tighter">Ajouter un titre</h1>
+      <div class="page-heading">
+        <PlusCircle class="page-heading__icon page-heading__icon--gradient" />
+        <h1 class="page-title page-title--section">Ajouter un titre</h1>
       </div>
 
       <!-- 2. Bloc Info Délais -->

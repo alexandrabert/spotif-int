@@ -3,10 +3,9 @@
 
   <div class="p-8 md:m-5">
     <!-- Titre principal de la page -->
-    <div 
-      class="flex items-center gap-3 mb-6">
-      <PlayIcon class="w-7 h-7 stroke-[url(#spotifint-gradient)]" />
-      <h2 class="text-2xl font-bold">Lecture aléatoire</h2>
+    <div class="page-heading">
+      <PlayIcon class="page-heading__icon page-heading__icon--gradient" />
+      <h2 class="page-title page-title--section">Lecture aléatoire</h2>
     </div>
 
     

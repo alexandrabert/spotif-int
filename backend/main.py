@@ -38,19 +38,21 @@ app = FastAPI(lifespan=lifespan, logger=logger)
 
 app.add_middleware(
     CORSMiddleware,
-    #allow_origins=["*"],
-    allow_origins=["http://localhost:5173"],
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Pour les lecture de mp3
+# Pour les lecture de mp3 et images uploadées
 base_path = os.path.dirname(__file__)
 audio_path = os.path.join(base_path, "uploads", "audio")
+cover_path = os.path.join(base_path, "uploads", "covers")
 os.makedirs(audio_path, exist_ok=True)
+os.makedirs(cover_path, exist_ok=True)
 
 app.mount("/audio", StaticFiles(directory=audio_path), name="audio")
+app.mount("/covers", StaticFiles(directory=cover_path), name="covers")
 
 
 app.include_router(sons.router)

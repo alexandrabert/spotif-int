@@ -1,7 +1,7 @@
 import logging
 from typing import List, Optional, Any, cast
 from fastapi import APIRouter, Depends, Query, HTTPException
-from sqlmodel import Session, select, col
+from sqlmodel import Session, select, col, SQLModel
 from core.db import get_session
 from sqlalchemy.orm import joinedload, selectinload
 
@@ -69,6 +69,10 @@ def _fetch_organisations_avec_musique(session: Session) -> List[Organisation]:
     return result
 
 
+class OrganisationStatusUpdate(SQLModel):
+    status: Optional[StatutOrganisation] = None
+
+
 # --- ROUTES ---
 @router.get("/list", response_model=List[Organisation])
 async def lister_categories(session: Session = Depends(get_session)):
@@ -80,6 +84,22 @@ async def lister_categories(session: Session = Depends(get_session)):
 
 
 
+@router.get("/all-org", response_model=List[Organisation])
+async def get_all_organisations(session: Session = Depends(get_session)):
+    """
+    Retourne toutes les organisations (sans filtrage).
+    Utilisé pour les pages d'administration.
+    """
+    statement = (
+        select(Organisation)
+        .options(
+            joinedload(cast(Any, Organisation.parent))
+        )
+        .where(Organisation.date_suppression == None)
+        .order_by(col(Organisation.nom).asc())
+    )
+    return session.exec(statement).all()
+
 @router.get("/{org_id}", response_model=Organisation) 
 async def getOrganisationById(org_id: int, session: Session = Depends(get_session) # <--- LA CORRECTION EST ICI
 ):
@@ -88,9 +108,30 @@ async def getOrganisationById(org_id: int, session: Session = Depends(get_sessio
     """
     organisation = session.get(Organisation, org_id)
     
-    if not organisation:
+    if not organisation or organisation.status != StatutOrganisation.PUBLIC:
         raise HTTPException(status_code=404, detail="Organisation introuvable")
         
+    return organisation
+
+@router.patch("/{org_id}", response_model=Organisation)
+async def update_organisation_status(
+    org_id: int,
+    payload: OrganisationStatusUpdate,
+    session: Session = Depends(get_session)
+):
+    """
+    Met à jour le statut d'une organisation.
+    """
+    organisation = session.get(Organisation, org_id)
+    if not organisation:
+        raise HTTPException(status_code=404, detail="Organisation introuvable")
+
+    if payload.status is not None:
+        organisation.status = payload.status
+
+    session.add(organisation)
+    session.commit()
+    session.refresh(organisation)
     return organisation
 
 @router.get("/parents", response_model=List[Organisation])
@@ -102,6 +143,7 @@ async def get_organisations_parentes(session: Session = Depends(get_session)):
     statement = select(Organisation).where(
         Organisation.parent_id == None,
         col(Organisation.type) == TypeOrganisation.association,
+        Organisation.status == StatutOrganisation.PUBLIC,
         Organisation.date_suppression == None
     )
     return session.exec(statement).all()
@@ -118,26 +160,11 @@ async def get_enfants_par_type(
     """
     statement = select(Organisation).where(
         Organisation.parent_id == parent_id,
+        Organisation.status == StatutOrganisation.PUBLIC,
         Organisation.date_suppression == None
     )
     
     if type_filtre:
         statement = statement.where(col(Organisation.type) == type_filtre)
         
-    return session.exec(statement).all()
-
-@router.get("/all-org", response_model=List[Organisation])
-async def get_all_organisations(session: Session = Depends(get_session)):
-    """
-    Retourne toutes les organisations (sans filtrage).
-    Utilisé pour les pages d'administration.
-    """
-    statement = (
-        select(Organisation)
-        .options(
-            joinedload(cast(Any, Organisation.parent))
-        )
-        .where(Organisation.date_suppression == None)
-        .order_by(col(Organisation.nom).asc())
-    )
     return session.exec(statement).all()
