@@ -16,6 +16,11 @@ const featuredMusic2 = {
 // Musiques BDE et Listes (beaucoup de contenu, donc séparé)
 const musiquesBDE: MusicItem[] = [
   {
+    titre: "Carna'WEI - WEI Irkall 2026",
+    auteur: "Irkall",
+    lien: "https://youtu.be/9636XZtr9yU",
+  },
+  {
     titre: "The Last Odyssey",
     auteur: "Irkall",
     lien: "https://youtu.be/dhcB05tHums?si=lvZihmwOvEzq8r3O&t=32",
