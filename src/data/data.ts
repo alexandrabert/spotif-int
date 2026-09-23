@@ -9,8 +9,8 @@ const featuredMusic = {
 };
 
 const featuredMusic2 = {
-  category: "asint",
-  index: 0,
+  category: "bde",
+  index: 1,
 };
 
 // Musiques BDE et Listes (beaucoup de contenu, donc séparé)
@@ -234,7 +234,7 @@ const musiquesBDE: MusicItem[] = [
 ];
 
 // Musiques INTv 
-/*
+
 const musiquesINTv: MusicItem[] = [
   {
     titre: "Agent noir Pt.3 - One by one",
@@ -307,7 +307,7 @@ const musiquesINTv: MusicItem[] = [
     lien: "https://youtu.be/aYuuKqbZMXU",
   },
 ];
-*/
+
 
 // Musiques ASINT (assez de contenu, donc séparé)
 const musiquesASINT: MusicItem[] = [
@@ -412,7 +412,7 @@ const categoriesData: CategoriesData = {
     displayName: "BDE et Listes",
     musics: musiquesBDE,
   },
-  /*
+  
   intv: {
     id: "intv",
     color: "#e70101",
@@ -420,7 +420,7 @@ const categoriesData: CategoriesData = {
     displayName: "INTv",
     musics: musiquesINTv,
   },
-  */
+  
 
   bpm: {
     id: "bpm",
