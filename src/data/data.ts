@@ -4,12 +4,12 @@ const SECRET_PASSWORD = "SpotifINT2025!";
 
 // Featured music for home page: reference by category and index
 const featuredMusic = {
-  category: "bde",
+  category: "intv",
   index: 0,
 };
 
 const featuredMusic2 = {
-  category: "bde",
+  category: "intv",
   index: 1,
 };
 
@@ -236,6 +236,16 @@ const musiquesBDE: MusicItem[] = [
 // Musiques INTv 
 
 const musiquesINTv: MusicItem[] = [
+  {
+    titre: "Retour de Flamme",
+    auteur: "Crewba Libre",
+    lien: "https://youtu.be/oP6-8HB8A_A",
+  },
+  {
+    titre: "Démons",
+    auteur: "Crewba Libre",
+    lien: "https://youtu.be/9OsYU1fucj0",
+  },
   {
     titre: "Agent noir Pt.3 - One by one",
     auteur: "Crewba Libre",
