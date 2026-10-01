@@ -37,7 +37,8 @@
       <!-- Petit bouton rond : MINI LECTEUR uniquement (Play/Pause) -->
       <button 
         @click.stop="storemusic.togglePlayButton(track as any)" 
-        class="rounded-full p-3.5 text-white transition-all active:scale-95"
+        :class="isCurrent ? 'bg-white text-[#242424] hover:bg-gray-200' : 'bg-[#242424] text-white hover:bg-[#333]'"
+        class="rounded-full p-3 transition-all active:scale-95"
       >
          <PauseIcon 
             v-if="isCurrent && storemusic.isPlaying" 

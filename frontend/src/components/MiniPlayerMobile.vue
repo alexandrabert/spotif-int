@@ -34,10 +34,10 @@
       -->
       <button 
         @click.stop="storemusic.togglePlayButton(storemusic.currentTrack)" 
-        class="p-2 bg-white rounded-full transition-transform active:scale-95"
+        class="p-2.5 bg-white rounded-full transition-transform active:scale-95"
       >
-        <PauseIcon v-if="storemusic.isPlaying" class="w-5 h-5 text-black fill-black" />
-        <PlayIcon v-else class="w-5 h-5 text-black fill-black" />
+        <PauseIcon v-if="storemusic.isPlaying" class="w-5 h-5 text-black fill-[#242424]" />
+        <PlayIcon v-else class="w-5 h-5 text-black fill-[#242424]" />
       </button>
 
       <button
