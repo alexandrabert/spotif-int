@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import type { Musique } from '@/types'
 import { apihost } from '@/utils/api'
 
@@ -8,6 +8,8 @@ export const musicState = defineStore('musicstate', () => {
     const audio = new Audio()
     const isPlaying = ref<boolean>(false)
     const currentTrack = ref<Musique>()
+    const queue = ref<Musique[]>([])
+    const queueIndex = ref<number>(-1)
     
     // États pour la barre de progression
     const currentTime = ref(0)
@@ -17,6 +19,8 @@ export const musicState = defineStore('musicstate', () => {
     // --- ÉTAT UI (Tes noms d'origine) ---
     const trackBottomPlayerOn = ref<boolean>(false)
     const trackFullPlayerOn = ref<boolean>(false)
+    const hasNextTrack = computed(() => queueIndex.value >= 0 && queueIndex.value < queue.value.length - 1)
+    const hasPreviousTrack = computed(() => queueIndex.value > 0)
 
     // --- LOGIQUE INTERNE AUDIO ---
     audio.ontimeupdate = () => {
@@ -29,7 +33,14 @@ export const musicState = defineStore('musicstate', () => {
         duration.value = audio.duration
     }
     audio.onended = () => {
+        if (hasNextTrack.value) {
+            playNextTrack(trackFullPlayerOn.value)
+            return
+        }
         isPlaying.value = false
+        currentTime.value = 0
+        duration.value = 0
+        progress.value = 0
     }
 
     // --- MÉTHODES ---
@@ -70,39 +81,75 @@ export const musicState = defineStore('musicstate', () => {
         audio.src = ''
     }
 
+    const setQueue = (tracks: Musique[], startTrack?: Musique) => {
+        const sanitized = tracks.filter((track) => Boolean(track?.id))
+        queue.value = sanitized
+
+        if (!startTrack) {
+            queueIndex.value = sanitized.length ? 0 : -1
+            return
+        }
+
+        const nextIndex = sanitized.findIndex((track) => track.id === startTrack.id)
+        queueIndex.value = nextIndex >= 0 ? nextIndex : 0
+    }
+
+    const playNextTrack = (openFull = false) => {
+        if (!hasNextTrack.value) return false
+
+        queueIndex.value += 1
+        const nextTrack = queue.value[queueIndex.value]
+        if (!nextTrack) return false
+
+        openAndPlayTrack(nextTrack, openFull || trackFullPlayerOn.value)
+        return true
+    }
+
+    const playPreviousTrack = (openFull = false) => {
+        if (!hasPreviousTrack.value) return false
+
+        queueIndex.value -= 1
+        const previousTrack = queue.value[queueIndex.value]
+        if (!previousTrack) return false
+
+        openAndPlayTrack(previousTrack, openFull || trackFullPlayerOn.value)
+        return true
+    }
+
     /**
      * toggleTrackButton : Gère l'affichage ET le changement de musique
      */
     const isMobileScreen = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
 
     const toggleTrackButton = (newTrack: Musique) => {
-        if (currentTrack.value?.id === newTrack.id) {
-            // --- ON NE TOUCHE PAS À ISPLAYING ICI ---
-            // On se contente de basculer l'affichage (Full <-> Bottom)
-            if (trackFullPlayerOn.value == false) {
-                trackFullPlayerOn.value = true
-                trackBottomPlayerOn.value = false
-            } else {
-                trackFullPlayerOn.value = false
-                trackBottomPlayerOn.value = true
-            }
-        } else {
-            // Nouvelle musique : on charge et on joue
-            const audioPath = buildAudioSource(newTrack)
-            if (!audioPath) {
-                currentTrack.value = newTrack
-                resetPlayerState()
+        const isSameTrack = currentTrack.value?.id === newTrack.id
+
+        if (isSameTrack) {
+            if (trackFullPlayerOn.value) {
+                closeFullScreen()
                 return
             }
 
-            currentTrack.value = newTrack
-            audio.src = audioPath
-            audio.play()
-
-            isPlaying.value = true
-            trackFullPlayerOn.value = isMobileScreen()
-            trackBottomPlayerOn.value = !trackFullPlayerOn.value
+            if (!trackFullPlayerOn.value && currentTrack.value) {
+                trackFullPlayerOn.value = isMobileScreen()
+                trackBottomPlayerOn.value = !trackFullPlayerOn.value
+                return
+            }
         }
+
+        const queueMatch = queue.value.findIndex((track) => track.id === newTrack.id)
+        if (queueMatch >= 0) {
+            queueIndex.value = queueMatch
+        } else if (!queue.value.length) {
+            queue.value = [newTrack]
+            queueIndex.value = 0
+        } else {
+            queue.value = [newTrack, ...queue.value]
+            queueIndex.value = 0
+        }
+
+        const shouldOpenFull = !trackFullPlayerOn.value || isSameTrack === false
+        openAndPlayTrack(newTrack, shouldOpenFull)
     }
 
     /**
@@ -129,7 +176,7 @@ export const musicState = defineStore('musicstate', () => {
         }
     }
 
-    const openAndPlayTrack = (track: Musique) => {
+    const openAndPlayTrack = (track: Musique, openFull = true) => {
         const audioPath = buildAudioSource(track)
         if (!audioPath) {
             currentTrack.value = track
@@ -141,7 +188,8 @@ export const musicState = defineStore('musicstate', () => {
         audio.src = audioPath
         audio.play()
         isPlaying.value = true
-        trackFullPlayerOn.value = isMobileScreen()
+
+        trackFullPlayerOn.value = openFull && isMobileScreen()
         trackBottomPlayerOn.value = !trackFullPlayerOn.value
     }
 
@@ -152,7 +200,7 @@ export const musicState = defineStore('musicstate', () => {
 
     const closeFullScreen = () => {
         trackFullPlayerOn.value = false
-        trackBottomPlayerOn.value = true
+        trackBottomPlayerOn.value = Boolean(currentTrack.value)
     }
 
     return {
@@ -164,11 +212,18 @@ export const musicState = defineStore('musicstate', () => {
         currentTime,
         duration,
         progress,
+        queue,
+        queueIndex,
+        hasNextTrack,
+        hasPreviousTrack,
         // Méthodes
         isCurrent,
         togglePlayButton,
         toggleTrackButton,
         openAndPlayTrack,
+        setQueue,
+        playNextTrack,
+        playPreviousTrack,
         seek,
         closeFullScreen
     }

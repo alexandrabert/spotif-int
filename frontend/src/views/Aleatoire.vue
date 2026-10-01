@@ -1,7 +1,7 @@
 <!-- src/views/Shuffle.vue -->
 <template>
 
-  <div class="p-8 md:m-5">
+  <div class="p-8 md:m-5 mb-12">
     <!-- Titre principal de la page -->
     <div class="page-heading">
       <PlayIcon class="page-heading__icon page-heading__icon--gradient" />
@@ -44,7 +44,9 @@ import { Play as PlayIcon, Heart, Shuffle } from 'lucide-vue-next'
 import MusiqueBar from '../components/MusiqueBar.vue'
 import type { Musique } from '../types'
 import {apihost} from '@/utils/api'
+import { musicState } from '@/stores/musics'
 
+const musicStore = musicState()
 
 // 1. On crée une variable réactive pour stocker les titres de l'API
 const recentTracks = ref<Musique>([])
@@ -62,6 +64,7 @@ async function fetchRecentTracks() {
     const data = await response.json()
     setTimeout(() => {
       recentTracks.value = data // On remplit notre variable
+      musicStore.setQueue(data)
       isShuffling.value = false
       loading.value = false
     }, 400)
@@ -80,6 +83,7 @@ async function fetchRandomTracks() {
     
     const data = await response.json()
     randomTracks.value = data // On remplit notre variable
+    musicStore.setQueue(data)
     console.log("Titres aléatoires chargés :", randomTracks.value)
   } catch (error) {
     console.error("Impossible de charger les musiques :", error)

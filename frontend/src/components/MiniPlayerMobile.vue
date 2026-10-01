@@ -22,11 +22,16 @@
     </div>
 
     <!-- 2. CONTRÔLES (Droite) -->
-    <div class="flex items-center gap-2 pr-2">
-      <button @click.stop="" class="p-1 hover:scale-110 transition-transform">
-        <SkipBackIcon class="w-5 h-5 text-white fill-current" />
+    <div class="flex items-center gap-4 pr-5">
+      <!--<button
+        @click.stop="storemusic.playPreviousTrack()"
+        :disabled="!storemusic.hasPreviousTrack"
+        :class="storemusic.hasPreviousTrack ? 'text-white' : 'text-gray-500'"
+        class="p-1 hover:scale-110 transition-transform"
+      >
+        <SkipBackIcon class="w-5 h-5 fill-current" />
       </button>
-      
+      -->
       <button 
         @click.stop="storemusic.togglePlayButton(storemusic.currentTrack)" 
         class="p-2 bg-white rounded-full transition-transform active:scale-95"
@@ -35,8 +40,13 @@
         <PlayIcon v-else class="w-5 h-5 text-black fill-black" />
       </button>
 
-      <button @click.stop="" class="p-1 hover:scale-110 transition-transform">
-        <SkipForwardIcon class="w-5 h-5 text-white fill-current" />
+      <button
+        @click.stop="storemusic.playNextTrack()"
+        :disabled="!storemusic.hasNextTrack"
+        :class="storemusic.hasNextTrack ? 'text-white' : 'text-gray-500'"
+        class="p-1 hover:scale-110 transition-transform"
+      >
+        <SkipForwardIcon class="w-5 h-5 fill-current" />
       </button>
     </div>
   </div>

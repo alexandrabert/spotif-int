@@ -54,8 +54,13 @@
 
     <!-- Contrôles (Précédent, Play/Pause, Suivant) -->
     <div class="flex items-center justify-center gap-8 mt-2">
-      <button>
-        <SkipBack class="w-6 h-6 text-white fill-current" />
+      <button
+        @click="musicStore.playPreviousTrack()"
+        :disabled="!musicStore.hasPreviousTrack"
+        :class="musicStore.hasPreviousTrack ? 'text-white' : 'text-gray-500'"
+        class="transition-colors"
+      >
+        <SkipBack class="w-6 h-6 fill-current" />
       </button>
 
       <!-- Gros bouton Play/Pause avec le gradient -->
@@ -68,8 +73,13 @@
         <Play v-else class="w-5 h-5 text-white fill-current ml-0.5" />
       </button>
 
-      <button>
-        <SkipForward class="w-6 h-6 text-white fill-current" />
+      <button
+        @click="musicStore.playNextTrack()"
+        :disabled="!musicStore.hasNextTrack"
+        :class="musicStore.hasNextTrack ? 'text-white' : 'text-gray-500'"
+        class="transition-colors"
+      >
+        <SkipForward class="w-6 h-6 fill-current" />
       </button>
     </div>
   </div>

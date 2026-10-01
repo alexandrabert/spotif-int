@@ -81,9 +81,11 @@ import SearchResults from '../components/SearchResults.vue'
 import VedetteCard from '../components/VedetteCard.vue'
 import type { Musique, Vedette } from '@/types'
 import {apihost} from '@/utils/api'
+import { musicState } from '@/stores/musics'
 
 const router = useRouter()
 const searchQuery = ref('')
+const musicStore = musicState()
 
 // 1. On crée une variable réactive pour stocker les titres de l'API
 const recentTracks = ref([])
@@ -96,6 +98,7 @@ async function fetchRecentTracks() {
     
     const data = await response.json()
     recentTracks.value = data // On remplit notre variable
+    musicStore.setQueue(data)
   } catch (error) {
     console.error("Impossible de charger les musiques :", error)
   }

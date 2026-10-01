@@ -75,7 +75,7 @@ onBeforeUnmount(() => {
 /* --- TRANSITION LECTEUR PLEIN ÉCRAN --- */
 .slide-up-enter-active, 
 .slide-up-leave-active {
-  transition: transform 1s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.25s ease;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
   will-change: transform, opacity;
 }
 
@@ -93,7 +93,7 @@ onBeforeUnmount(() => {
 
 .slide-up-mini-enter-active, 
 .slide-up-mini-leave-active {
-  transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.25s ease;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
 }
 
 /* État de départ : légère position basse pour un effet de montée discrète */
