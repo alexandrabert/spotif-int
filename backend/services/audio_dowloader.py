@@ -5,42 +5,44 @@ import re
 from pathlib import Path
 
 # Dossier où stocker les fichiers
-DOWNLOAD_DIR = "../uploads/audio"
-os.makedirs(DOWNLOAD_DIR, exist_ok=True)
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+DOWNLOAD_DIR = PROJECT_ROOT / "backend" / "media" / "uploads" / "audio"
+DOWNLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 
 def slugify(text: str) -> str:
     """
-    Transforme 'Lycan dans la Nuit' en 'lycan-dans-la-nuit'
+    Transforme 'Lycan dans la Nuit' en 'lycan_dans_la_nuit'
     """
-    # 1. Convertir en minuscules et normaliser les caractères (accents)
     text = (
         unicodedata.normalize("NFKD", text)
         .encode("ascii", "ignore")
         .decode("utf-8")
         .lower()
+        .strip()
     )
-    # 2. Remplacer tout ce qui n'est pas une lettre ou un chiffre par un tiret
-    text = re.sub(r"[^a-z0-9]+", "-", text)
-    # 3. Supprimer les tirets en début et fin de chaîne
-    return text.strip("-")
+    text = re.sub(r"[^a-z0-9]+", "_", text)
+    text = re.sub(r"_+", "_", text).strip("_")
+    return text or "audio"
 
 
-def download_audio_with_custom_name(url: str, display_name: str):
-    # On génère le nom de fichier propre
+def download_audio_with_custom_name(first_value: str, second_value: str):
+    if "youtube.com" in first_value or "youtu.be" in first_value or "youtube-nocookie.com" in first_value:
+        url = first_value
+        display_name = second_value
+    else:
+        display_name = first_value
+        url = second_value
+
     file_slug = slugify(display_name)
-
-    # Dossier de sortie
-    output_dir = Path("../uploads/audio")
+    output_dir = DOWNLOAD_DIR
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    # Chemin complet sans extension (yt-dlp l'ajoutera)
     output_path = output_dir / file_slug
 
     ydl_opts = {
         "format": "bestaudio/best",
-        # Le nom du fichier sera exactement notre slug
-        "outtmpl": f"{str(output_path)}.%(ext)s",
+        "outtmpl": f"{output_path}.%(ext)s",
         "postprocessors": [
             {
                 "key": "FFmpegExtractAudio",
@@ -49,10 +51,21 @@ def download_audio_with_custom_name(url: str, display_name: str):
             }
         ],
         "noplaylist": True,
+        "quiet": True,
+        "no_warnings": True,
     }
 
-    with yt_dlp.YoutubeDL(ydl_opts) as ydl: # pyright: ignore
+    with yt_dlp.YoutubeDL(ydl_opts) as ydl:  # pyright: ignore
         ydl.download([url])
+
+    final_file = output_dir / f"{file_slug}.mp3"
+    if final_file.exists():
+        return final_file.name
+
+    for extension in [".mp3", ".m4a", ".webm", ".aac", ".opus"]:
+        candidate = output_dir / f"{file_slug}{extension}"
+        if candidate.exists():
+            return candidate.name
 
     return f"{file_slug}.mp3"
 

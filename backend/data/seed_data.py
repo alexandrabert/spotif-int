@@ -534,10 +534,15 @@ def seed_database(engine):
                 
 
                 # Créer la musique
+                audio_url = LOCAL_AUDIO_BY_TITLE.get(
+                    musique_data["titre"],
+                    musique_data["lien"],
+                )
+
                 musique = Musique(
                     titre=musique_data["titre"],
                     organisation_id=org_id,
-                    audio_url=musique_data["lien"],  # Lien YouTube ou local
+                    audio_url=audio_url,
                     lien_ext=musique_data["lien"],  # Lien externe
                     cover=None,  # À remplir avec les couvertures téléchargées
                     status=StatutMusique.VALIDEE,  # Validée par défaut

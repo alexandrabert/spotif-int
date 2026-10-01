@@ -38,6 +38,38 @@ export const musicState = defineStore('musicstate', () => {
         return currentTrack.value?.id === track.id
     }
 
+    const buildAudioSource = (track: Musique): string => {
+        const rawPath = (track.audio_url ?? '').trim()
+        if (!rawPath) {
+            console.debug('[musicState] buildAudioSource: empty audio_url', { trackId: track.id, titre: track.titre })
+            return ''
+        }
+
+        const normalizedPath = rawPath.replace(/^\/+/, '').replace(/^media\//, '')
+        const isRemote = /^https?:\/\//i.test(rawPath)
+        const finalPath = isRemote ? rawPath : `${apihost}/media/${normalizedPath}`
+
+        console.debug('[musicState] buildAudioSource', {
+            trackId: track.id,
+            titre: track.titre,
+            rawPath,
+            normalizedPath,
+            isRemote,
+            finalPath,
+        })
+
+        return finalPath
+    }
+
+    const resetPlayerState = () => {
+        isPlaying.value = false
+        currentTime.value = 0
+        duration.value = 0
+        progress.value = 0
+        audio.pause()
+        audio.src = ''
+    }
+
     /**
      * toggleTrackButton : Gère l'affichage ET le changement de musique
      */
@@ -56,10 +88,17 @@ export const musicState = defineStore('musicstate', () => {
             }
         } else {
             // Nouvelle musique : on charge et on joue
+            const audioPath = buildAudioSource(newTrack)
+            if (!audioPath) {
+                currentTrack.value = newTrack
+                resetPlayerState()
+                return
+            }
+
             currentTrack.value = newTrack
-            audio.src = `${apihost}/audio/${newTrack.audio_url}`
+            audio.src = audioPath
             audio.play()
-            
+
             isPlaying.value = true
             trackFullPlayerOn.value = isMobileScreen()
             trackBottomPlayerOn.value = !trackFullPlayerOn.value
@@ -91,8 +130,15 @@ export const musicState = defineStore('musicstate', () => {
     }
 
     const openAndPlayTrack = (track: Musique) => {
+        const audioPath = buildAudioSource(track)
+        if (!audioPath) {
+            currentTrack.value = track
+            resetPlayerState()
+            return
+        }
+
         currentTrack.value = track
-        audio.src = `${apihost}/audio/${track.audio_url}`
+        audio.src = audioPath
         audio.play()
         isPlaying.value = true
         trackFullPlayerOn.value = isMobileScreen()

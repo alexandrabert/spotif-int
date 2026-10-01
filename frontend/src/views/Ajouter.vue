@@ -36,13 +36,13 @@
               placeholder="Lien youtube / SoundCloud" 
               v-model="linkUrl"
               @input="audioFile = null"
-              class="w-full lg:flex-1 bg-[#242424] border border-gray-700 rounded-xl p-4 text-white focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all placeholder:text-gray-600"
+              class="w-full lg:flex-1 bg-[#242424] rounded-xl p-4 text-white focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all placeholder:text-gray-600"
             />
             <span class="text-gray-500 text-sm font-bold uppercase italic">ou</span>
             <button 
               type="button" 
               @click="triggerAudioUpload"
-              class="w-full lg:w-auto bg-[#242424] border border-gray-700 rounded-xl px-6 py-4 text-xs font-black text-white hover:bg-[#333] transition-all whitespace-nowrap flex items-center justify-center gap-2"
+              class="w-full lg:w-auto bg-[#242424] rounded-xl px-6 py-4 text-xs font-black text-white hover:bg-[#333] transition-all whitespace-nowrap flex items-center justify-center gap-2"
               :class="audioFile ? 'border-blue-500 text-blue-400' : ''"
             >
               <Upload class="w-4 h-4" />
@@ -67,14 +67,14 @@
               placeholder="Nom du son (obligatoire)" 
               v-model="trackName" 
               required
-              class="w-full bg-[#242424] border border-gray-700 rounded-xl p-4 text-white focus:ring-2 focus:ring-blue-500 focus:outline-none placeholder:text-gray-600" 
+              class="w-full bg-[#242424] rounded-xl p-4 text-white focus:ring-2 focus:ring-blue-500 focus:outline-none placeholder:text-gray-600" 
             />
           </div>
           
           <select 
             v-model="selectedAssociation" 
             required
-            class="w-full bg-[#242424] border border-gray-700 rounded-xl p-4 text-white focus:ring-2 focus:ring-blue-500 focus:outline-none invalid:text-gray-600"
+            class="w-full bg-[#242424] rounded-xl p-4 text-white focus:ring-2 focus:ring-blue-500 focus:outline-none invalid:text-gray-600"
           >
             <option :value="null" disabled selected>Association parente</option>
             <option v-for="asso in association" :key="asso.id" :value="asso.id">
@@ -85,7 +85,7 @@
           <select 
             v-model="selectedClub" 
             :disabled="!selectedAssociation || clubs.length === 0"
-            class="w-full bg-[#242424] border border-gray-700 rounded-xl p-4 text-white focus:ring-2 focus:ring-blue-500 focus:outline-none disabled:opacity-20 disabled:cursor-not-allowed invalid:text-gray-600"
+            class="w-full bg-[#242424] rounded-xl p-4 text-white focus:ring-2 focus:ring-blue-500 focus:outline-none disabled:opacity-20 disabled:cursor-not-allowed invalid:text-gray-600"
           >
             <option :value="null" disabled selected>Club / Liste / Mandat (optionnel)</option>
             <option v-for="club in clubs" :key="club.id" :value="club.id">
@@ -99,7 +99,7 @@
             required 
             min="1980" 
             :max="new Date().getFullYear()"
-            class="w-full bg-[#242424] border border-gray-700 rounded-xl p-4 text-white focus:ring-2 focus:ring-blue-500 focus:outline-none placeholder:text-gray-600" 
+            class="w-full bg-[#242424] rounded-xl p-4 text-white focus:ring-2 focus:ring-blue-500 focus:outline-none placeholder:text-gray-600" 
           />
         </div>
 

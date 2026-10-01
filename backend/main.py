@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager  # noqa: E402
 from fastapi import FastAPI  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from fastapi.staticfiles import StaticFiles 
+from sqlmodel import Session  # noqa: E402
 import os
 
 
@@ -19,6 +20,7 @@ from api import (  # noqa: E402
     playlist, 
     user
 )
+from core.db import engine  # noqa: E402
 from core.db import init_db  # noqa: E402
 from core.logger import setup_logging  # noqa: E402
 
@@ -30,6 +32,8 @@ async def lifespan(_: FastAPI) -> AsyncGenerator[None, None]:
     setup_logging()
     logger.info("Starting up application...")
     init_db()
+    with Session(engine) as session:
+        sons.sync_missing_youtube_mp3s(session)
     yield
     logger.info("Shutting down application...")
 
@@ -46,11 +50,17 @@ app.add_middleware(
 
 # Pour les lecture de mp3 et images uploadées
 base_path = os.path.dirname(__file__)
-audio_path = os.path.join(base_path, "uploads", "audio")
-cover_path = os.path.join(base_path, "uploads", "covers")
+media_path = os.path.join(base_path, "media")
+audio_path = os.path.join(media_path, "uploads", "audio")
+cover_path = os.path.join(media_path, "uploads", "covers")
+seeds_audio_path = os.path.join(media_path, "seeds", "audio")
+seeds_cover_path = os.path.join(media_path, "seeds", "covers")
 os.makedirs(audio_path, exist_ok=True)
 os.makedirs(cover_path, exist_ok=True)
+os.makedirs(seeds_audio_path, exist_ok=True)
+os.makedirs(seeds_cover_path, exist_ok=True)
 
+app.mount("/media", StaticFiles(directory=media_path), name="media")
 app.mount("/audio", StaticFiles(directory=audio_path), name="audio")
 app.mount("/covers", StaticFiles(directory=cover_path), name="covers")
 

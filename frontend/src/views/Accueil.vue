@@ -101,10 +101,6 @@ async function fetchRecentTracks() {
   }
 }
 const readTrack = ref<Musique | null>(null)
-  
-const props = defineProps<{
-  track: Musique
-}>()
 
 const vedettes = ref([])
 async function fetchVedettes() {

@@ -10,6 +10,9 @@ from core.db import init_db, get_session
 from sqlalchemy.orm import joinedload
 import random
 
+from services.audio_dowloader import download_audio_with_custom_name
+from services.image_processor import process_image_file
+
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -54,7 +57,20 @@ def _save_uploaded_file(upload_file: Optional[UploadFile], target_dir: Path) -> 
     if not filename:
         return None
 
+    ext = Path(filename).suffix.lower()
+    if ext in {".png", ".jpg", ".jpeg", ".svg"}:
+        try:
+            return process_image_file(upload_file.file, filename, target_dir)
+        except Exception:
+            # Fallback sécurisé si le fichier est invalide : on garde la sauvegarde brute
+            target_path = target_dir / filename
+            upload_file.file.seek(0)
+            with target_path.open("wb") as destination:
+                shutil.copyfileobj(upload_file.file, destination)
+            return filename
+
     target_path = target_dir / filename
+    upload_file.file.seek(0)
     with target_path.open("wb") as destination:
         shutil.copyfileobj(upload_file.file, destination)
 
@@ -97,6 +113,39 @@ def get_filtered_org_children_ids(session: Session, parent_id: int) -> List[int]
     return ids
 
     
+def _ensure_mp3_for_youtube_track(musique: Musique, session: Session) -> Musique:
+    """Télécharge automatiquement le MP3 quand la piste a seulement un lien YouTube."""
+    if musique.audio_url and musique.audio_url.strip():
+        return musique
+
+    lien = (musique.lien_ext or "").strip()
+    if not lien or "youtube.com" not in lien and "youtu.be" not in lien and "youtube-nocookie.com" not in lien:
+        return musique
+
+    try:
+        filename = download_audio_with_custom_name(lien, musique.titre)
+        musique.audio_url = f"uploads/audio/{filename}"
+        session.add(musique)
+        session.commit()
+        session.refresh(musique)
+    except Exception as exc:
+        logger.warning("Téléchargement MP3 impossible pour %s: %s", musique.id, exc)
+
+    return musique
+
+
+def sync_missing_youtube_mp3s(session: Session) -> None:
+    """Récupère les morceaux sans MP3 et tente un téléchargement depuis YouTube."""
+    statements = select(Musique).where(
+        Musique.audio_url == None,
+        Musique.date_suppression == None,
+    )
+    tracks = session.exec(statements).all()
+
+    for track in tracks:
+        _ensure_mp3_for_youtube_track(track, session)
+
+
 def _fetch_musiques(
     session: Session,
     org_id: Optional[int] = None,
@@ -105,6 +154,7 @@ def _fetch_musiques(
     limit: int = 50,
     sort_recent: bool = False
 ):
+    logger.debug("_fetch_musiques: start, limit=%s, org_id=%s, playlist_id=%s", limit, org_id, playlist_id)
     statement = (
         select(Musique)
         .join(Organisation)
@@ -133,6 +183,9 @@ def _fetch_musiques(
     print("Requête SQL générée :", statement)
 
     result = session.exec(statement.order_by(col(Musique.date_creation).desc()).limit(limit)).all()
+    result = [_ensure_mp3_for_youtube_track(musique, session) for musique in result]
+    for musique in result:
+        logger.debug("_fetch_musiques: track=%s id=%s audio_url=%s", musique.titre, musique.id, musique.audio_url)
 
     return _apply_fallback_covers(list(result))
 
@@ -259,6 +312,8 @@ async def get_musique_par_id(id: int, session: Session = Depends(get_session)):
     result = session.exec(statement).first()
     if not result:
         raise HTTPException(status_code=404, detail="Musique non trouvée")
+
+    result = _ensure_mp3_for_youtube_track(result, session)
     
     return _apply_fallback_covers([result])[0]
 
