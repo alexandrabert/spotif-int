@@ -74,7 +74,7 @@ import { Heart as HeartIcon, Disc3, ShieldCheck } from 'lucide-vue-next'
 import FooterInfo from '../components/FooterInfo.vue'
 import { computed, onMounted, ref } from 'vue'
 import { apihost } from '@/utils/api'
-import { useMusicStore } from '../stores/musicStore'
+import { useAuthStore } from '../stores/user'
 
 interface ProfileUser {
   prenom?: string
@@ -91,10 +91,15 @@ interface ProfilePlaylist {
 }
 
 const router = useRouter()
-const store = useMusicStore()
+const authStore = useAuthStore()
 
 const playlists = ref<ProfilePlaylist[]>([])
-const currentUser = ref<ProfileUser | null>(null)
+const currentUser = ref<ProfileUser | null>({
+  prenom: 'Alexandra',
+  nom: 'BERT',
+  admin: true,
+  user: 'Alexandra BERT',
+})
 
 const displayName = computed(() => {
   if (currentUser.value?.user) return currentUser.value.user
@@ -108,12 +113,7 @@ function getPlaylistName(playlist: ProfilePlaylist) {
 }
 
 async function fetchPlaylists() {
-  const fallbackPlaylists = store.userPlaylists.map(playlist => ({
-    id: playlist.id,
-    name: playlist.name,
-    cover: playlist.cover,
-  }))
-
+  const fallbackPlaylists: ProfilePlaylist[] = []
   playlists.value = fallbackPlaylists
 
   try {
@@ -137,11 +137,12 @@ async function fetchPlaylists() {
 }
 
 async function fetchCurrentUser() {
+  const profile = authStore.user as Partial<ProfileUser> | null
   const fallbackUser: ProfileUser = {
-    prenom: store.currentUser.prenom,
-    nom: store.currentUser.nom,
-    admin: store.currentUser.admin,
-    user: `${store.currentUser.prenom} ${store.currentUser.nom}`,
+    prenom: profile?.prenom || 'Alexandra',
+    nom: profile?.nom || 'BERT',
+    admin: profile?.admin ?? true,
+    user: `${profile?.prenom || 'Alexandra'} ${profile?.nom || 'BERT'}`,
   }
 
   currentUser.value = fallbackUser

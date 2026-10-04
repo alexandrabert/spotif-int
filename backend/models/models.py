@@ -32,7 +32,7 @@ class Organisation(SQLModel, table=True):
     lien: Optional[str] = Field(default=None)
 
     logo: Optional[str] = Field(default=None)
-    status: StatutOrganisation = Field(default=StatutOrganisation.PUBLIC)
+    statut: StatutOrganisation = Field(default=StatutOrganisation.PUBLIC)
 
     # Relations Hiérarchiques
     parent_id: Optional[int] = Field(default=None, foreign_key="organisation.id")

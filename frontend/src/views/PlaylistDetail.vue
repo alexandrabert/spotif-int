@@ -44,41 +44,86 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useMusicStore } from '../stores/musicStore'
 import { ArrowLeft as ArrowLeftIcon, Music as MusicIcon } from 'lucide-vue-next'
 import SearchBar from '../components/SearchBar.vue'
 import Musique from '../components/MusiqueBar.vue'
+import { apihost } from '@/utils/api'
+import type { Musique as MusiqueType } from '@/types'
 
-const store = useMusicStore()
 const router = useRouter()
 const route = useRoute()
+const searchQuery = ref('')
+const organisations = ref<Array<{ id: number; nom: string; type: string; parent_id: number | null }>>([])
+const tracks = ref<MusiqueType[]>([])
+
+async function loadPlaylistData() {
+  try {
+    const [orgResponse, trackResponse] = await Promise.all([
+      fetch(`${apihost}/organisations`),
+      fetch(`${apihost}/sons`),
+    ])
+
+    const orgPayload = await orgResponse.json()
+    const trackPayload = await trackResponse.json()
+
+    organisations.value = Array.isArray(orgPayload) ? orgPayload : (orgPayload.organisations ?? [])
+
+    const normalizedTracks = (Array.isArray(trackPayload) ? trackPayload : (trackPayload.musiques ?? trackPayload.sons ?? [])) as Array<Record<string, any>>
+    tracks.value = normalizedTracks.map((track: Record<string, any>) => ({
+      id: Number(track.id ?? track.musique_id ?? 0),
+      titre: String(track.titre ?? track.nom ?? 'Titre inconnu'),
+      organisation_id: Number(track.organisation_id ?? track.auteur ?? track.organisation?.id ?? 0),
+      audio_url: String(track.audio_url ?? track.url ?? ''),
+      lien_ext: track.lien_ext ?? null,
+      cover: track.cover ?? track.pochette ?? null,
+      status: (track.status ?? 'validee') as MusiqueType['status'],
+      uploader_id: Number(track.uploader_id ?? track.propose_par ?? 0),
+      liked: Number(track.liked ?? track.likes ?? 0),
+      vues: Number(track.vues ?? 0),
+      date_creation: String(track.date_creation ?? new Date().toISOString()),
+      date_suppression: track.date_suppression ?? null,
+      organisation: track.organisation ?? null,
+      uploadeur: track.uploadeur ?? null,
+      playlist_links: track.playlist_links ?? [],
+      liked_links: track.liked_links ?? [],
+      history_links: track.history_links ?? [],
+      vedette_link: track.vedette_link ?? null,
+    }))
+  } catch (error) {
+    console.error('Impossible de charger les données de la playlist :', error)
+    organisations.value = []
+    tracks.value = []
+  }
+}
+
+onMounted(() => {
+  loadPlaylistData()
+})
 
 const filteredTracks = computed(() => {
   const urlName = String(route.params.name).toLowerCase().trim()
-  
-  // 1. Trouver l'organisation correspondant à l'URL (ex: BDE)
-  const currentOrg = store.organisations.find(o => o.nom.toLowerCase().trim() === urlName)
+  const currentOrg = organisations.value.find(o => o.nom.toLowerCase().trim() === urlName)
   if (!currentOrg) return []
 
-  // 2. Créer le tableau des IDs autorisés pour l'affichage
-  // On commence par ajouter l'organisation elle-même
   let allowedOrgIds = [currentOrg.id]
-
-  // 3. LOGIQUE SPÉCIALE : 
-  // On cherche les organisations enfants qui sont des 'liste' ou 'mandat'
-  const children = store.organisations.filter(o => 
+  const children = organisations.value.filter(o =>
     o.parent_id === currentOrg.id && (o.type === 'liste' || o.type === 'mandat')
   )
-  
-  // On ajoute leurs IDs à notre liste d'IDs autorisés
+
   const childrenIds = children.map(c => c.id)
   allowedOrgIds = [...allowedOrgIds, ...childrenIds]
 
-  // 4. Filtrage final de mockTracks
-  return store.mockTracks.filter(track => 
-    allowedOrgIds.includes(Number(track.auteur))
-  )
+  return tracks.value.filter((track) => {
+    const authorId = Number((track as any).auteur ?? track.organisation_id ?? track.organisation?.id ?? 0)
+    const matchesOrg = allowedOrgIds.includes(authorId)
+    const normalizedSearch = searchQuery.value.trim().toLowerCase()
+
+    if (!matchesOrg) return false
+    if (!normalizedSearch) return true
+
+    return track.titre.toLowerCase().includes(normalizedSearch)
+  })
 })
 </script>

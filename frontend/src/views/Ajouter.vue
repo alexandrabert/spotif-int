@@ -144,7 +144,6 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { useMusicStore } from '../stores/musicStore'
 import { 
   PlusCircle, 
   Info, 
@@ -153,10 +152,9 @@ import {
   Check,
   Image 
 } from 'lucide-vue-next'
-import {apihost} from '@/utils/api'
+import { apihost } from '@/utils/api'
 
-
-const store = useMusicStore()
+const organisationList = ref<Array<{ id: number; nom: string; parent_id: number | null; type: string }>>([])
 
 // --- ETAT ---
 const linkUrl = ref('')
@@ -164,7 +162,7 @@ const trackName = ref('')
 const selectedAssociation = ref<number | null>(null)
 const selectedClub = ref<number | null>(null)
 const mandat = ref('')
-const association = ref()
+const association = ref<Array<{ id: number; nom: string; parent_id: number | null; type: string }>>([])
 const year = ref<number>(new Date().getFullYear())
 
 const audioFile = ref<File | null>(null)
@@ -199,7 +197,7 @@ const handleCoverFile = (e: Event) => {
 // --- ORGANISATIONS DYNAMIQUES ---
 const clubs = computed(() => {
   if (!selectedAssociation.value) return []
-  return store.organisations.filter(org => 
+  return organisationList.value.filter(org =>
     org.parent_id === selectedAssociation.value && (org.type === 'club' || org.type === 'liste')
   )
 })
@@ -212,13 +210,10 @@ const handleSubmit = () => {
 }
 
 async function getAssociations() {
-    const response = await fetch(`${apihost}/organisations/parents`);
-    const associations = await response.json();
-    
-    const selectParent = document.getElementById('select-parent');
-    associations.forEach(p => {
-        selectParent.innerHTML += `<option value="${p.id}">${p.nom}</option>`;
-    });
+    const response = await fetch(`${apihost}/organisations/parents`)
+    const associations = await response.json()
+    organisationList.value = Array.isArray(associations) ? associations : []
+    association.value = organisationList.value
 }
 
 async function onParentChange(parentId : number) {
