@@ -4,7 +4,7 @@ const SECRET_PASSWORD = "SpotifINT2025!";
 
 // Featured music for home page: reference by category and index
 const featuredMusic = {
-  category: "intv",
+  category: "bda",
   index: 0,
 };
 
@@ -237,6 +237,16 @@ const musiquesBDE: MusicItem[] = [
 
 const musiquesINTv: MusicItem[] = [
   {
+    titre: "L'année dernière",
+    auteur: "Crewba Libre",
+    lien: "https://www.youtube.com/watch?v=DRBBFt_VeNs",
+  },
+  {
+    titre: "Assis devant",
+    auteur: "Crewba Libre",
+    lien: "https://www.youtube.com/watch?v=6z75V4Ozl5w",
+  },
+  {
     titre: "Retour de Flamme",
     auteur: "Crewba Libre",
     lien: "https://youtu.be/oP6-8HB8A_A",
@@ -463,6 +473,11 @@ const categoriesData: CategoriesData = {
     link: null,
     displayName: "BDA",
     musics: [
+      {
+        titre: "BDA pas RagINT",
+        auteur: "IcArt",
+        lien: "https://youtu.be/f8zVmyi5_uI",
+      },
       {
         titre: "Rock your Boris",
         auteur: "BDA",
