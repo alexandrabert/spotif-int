@@ -19,9 +19,10 @@
 
         <!-- Recherche spécifique -->
         <div class="w-full ">
-            <SearchBar 
-              :placeholder="'Chercher dans ' + route.params.name" 
-              class = "mb-6"
+            <SearchBar
+              v-model="searchQuery"
+              :placeholder="'Chercher dans ' + String(route.params.name)"
+              class="mb-6"
             />
         </div>
         <!-- Liste des Musiques -->

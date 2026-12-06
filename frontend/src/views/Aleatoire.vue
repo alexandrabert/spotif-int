@@ -48,9 +48,8 @@ import { musicState } from '@/stores/musics'
 
 const musicStore = musicState()
 
-// 1. On crée une variable réactive pour stocker les titres de l'API
-const recentTracks = ref<Musique>([])
-const randomTracks = ref<Musique>([])
+const recentTracks = ref<Musique[]>([])
+const randomTracks = ref<Musique[]>([])
 const loading = ref(true)
 const isShuffling = ref(false)
 

@@ -40,7 +40,7 @@
 
         <div class="bg-[#1e1e1e] p-4 rounded-xl flex flex-col gap-2 border border-gray-800">
           <label class="text-[10px] font-bold uppercase tracking-tighter text-orange-400 mb-1">Statut Modération</label>
-          <select v-model="editData.statut" class="w-full bg-black/40 border border-orange-500/30 rounded-lg p-3 text-m text-white focus:ring-1 focus:ring-orange-500 focus:outline-none transition-all">
+          <select v-model="editData.status" class="w-full bg-black/40 border border-orange-500/30 rounded-lg p-3 text-m text-white focus:ring-1 focus:ring-orange-500 focus:outline-none transition-all">
             <option value="en_attente">⏳ En attente</option>
             <option value="validee">🟢 Validée</option>
             <option value="refusee">🔴 Refusée</option>
@@ -119,7 +119,7 @@
               class="bg-gray-800 p-3 rounded-lg hover:bg-gray-700 transition-colors flex items-center justify-center border border-gray-700 group"
               title="Ouvrir le lien dans un nouvel onglet"
             >
-              <ExternalLink class="w-4 h-4 text-blue-400 group-hover:scale-110 transition-transform" />
+              <ExternalLinkIcon class="w-4 h-4 text-blue-400 group-hover:scale-110 transition-transform" />
             </a>
             
             <!-- Bouton grisé si le lien est vide -->
@@ -151,7 +151,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowLeft as ArrowLeftIcon, Star as StarIcon, Save as SaveIcon, Upload as UploadIcon, Image as ImageIcon, ExternalLink } from 'lucide-vue-next'
+import { ArrowLeft as ArrowLeftIcon, Star as StarIcon, Save as SaveIcon, Upload as UploadIcon, Image as ImageIcon, ExternalLink as ExternalLinkIcon } from 'lucide-vue-next'
 import { apihost } from '@/utils/api'
 
 interface OrganisationOption {
@@ -165,7 +165,7 @@ interface TrackFormData {
   fichier: string
   lien_ext: string
   cover_img: string
-  statut: string
+  status: string
   liked_musiques: number
   vues: number
 }
@@ -180,7 +180,6 @@ interface TrackApiData {
   cover?: string | null
   cover_img?: string | null
   status?: string
-  statut?: string
   liked?: number
   liked_musiques?: number
   vues?: number
@@ -197,7 +196,7 @@ const editData = ref<TrackFormData>({
   fichier: '',
   lien_ext: '',
   cover_img: '',
-  statut: 'en_attente',
+  status: 'en_attente',
   liked_musiques: 0,
   vues: 0
 })
@@ -221,7 +220,7 @@ function normalizeTrackData(trackData: TrackApiData): TrackFormData {
     fichier: trackData.audio_url ?? trackData.fichier ?? '',
     lien_ext: trackData.lien_ext ?? '',
     cover_img: trackData.cover ?? trackData.cover_img ?? '',
-    statut: trackData.status ?? trackData.statut ?? 'en_attente',
+    status: trackData.status ?? 'en_attente',
     liked_musiques: trackData.liked ?? trackData.liked_musiques ?? 0,
     vues: trackData.vues ?? 0
   }
@@ -321,7 +320,7 @@ async function saveChanges() {
     formData.append('titre', editData.value.titre)
     formData.append('organisation_id', String(editData.value.organisation_id || 0))
     formData.append('lien_ext', editData.value.lien_ext || '')
-    formData.append('status', editData.value.statut)
+    formData.append('status', editData.value.status)
     formData.append('liked', String(editData.value.liked_musiques))
     formData.append('vues', String(editData.value.vues))
 

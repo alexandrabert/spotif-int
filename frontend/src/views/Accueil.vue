@@ -87,8 +87,7 @@ const router = useRouter()
 const searchQuery = ref('')
 const musicStore = musicState()
 
-// 1. On crée une variable réactive pour stocker les titres de l'API
-const recentTracks = ref([])
+const recentTracks = ref<Musique[]>([])
 
 // 2. Fonction pour appeler ton API
 async function fetchRecentTracks() {
@@ -105,7 +104,7 @@ async function fetchRecentTracks() {
 }
 const readTrack = ref<Musique | null>(null)
 
-const vedettes = ref([])
+const vedettes = ref<Musique[]>([])
 async function fetchVedettes() {
   try {
     const response = await fetch(`${apihost}/sons/vedettes`)

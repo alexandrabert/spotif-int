@@ -16,10 +16,13 @@
 <script setup lang="ts">
 import { Search as SearchIcon } from 'lucide-vue-next'
 
-const props = defineProps<{
-  placeholder: string
-  modelValue: string
-}>()
+const props = withDefaults(defineProps<{
+  placeholder?: string
+  modelValue?: string
+}>(), {
+  placeholder: '',
+  modelValue: '',
+})
 
 defineEmits<{
   'update:modelValue': [value: string]

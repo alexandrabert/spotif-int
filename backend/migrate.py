@@ -1,5 +1,5 @@
-from sqlmodel import select
-from core.db import init_db, get_session
+from sqlmodel import Session, select
+from core.db import init_db, engine
 
 from models.models import (
     Organisation,
@@ -13,7 +13,7 @@ from data.seed_data import CATEGORIES_DATA, MUSIQUES_PAR_CATEGORIE
 
 def migrate_database():
     init_db()
-    with get_session() as session:
+    with Session(engine) as session:
         # 1. Créer ou récupérer l'admin
         admin_user = session.exec(select(User).where(User.username_minet == "admin")).first()
         if not admin_user:
@@ -24,14 +24,14 @@ def migrate_database():
         # 2. Gérer les organisations
         orgs_by_id = {}
         for org_id_key, org_data in CATEGORIES_DATA.items():
-            org = session.exec(select(Organisation).where(Organisation.nom == org_data["displayName"])).first()
+            display_name = (org_data.get("displayName") or org_data.get("nom") or str(org_id_key))
+            org = session.exec(select(Organisation).where(Organisation.nom == display_name)).first()
             if not org:
                 org = Organisation(
-                    nom=org_data["displayName"],
+                    nom=display_name,
                     color=org_data.get("color"),
                     type=TypeOrganisation.association,
                     status=StatutOrganisation.PUBLIC,
-                    
                 )
                 session.add(org)
                 session.commit()

@@ -21,11 +21,35 @@ router = APIRouter()
 from models.models import Musique, Organisation, PlaylistMusique, StatutMusique, TypeOrganisation, Vedette, StatutOrganisation  # noqa: E402
 
 router = APIRouter(prefix="/sons", tags=["Sons"])
-UPLOAD_ROOT = Path(__file__).resolve().parents[1] / "uploads"
+MEDIA_ROOT = Path(__file__).resolve().parents[1] / "media"
+UPLOAD_ROOT = MEDIA_ROOT / "uploads"
 AUDIO_DIR = UPLOAD_ROOT / "audio"
 COVER_DIR = UPLOAD_ROOT / "covers"
 AUDIO_DIR.mkdir(parents=True, exist_ok=True)
 COVER_DIR.mkdir(parents=True, exist_ok=True)
+
+def _public_media_path(value: Optional[str]) -> Optional[str]:
+    """Normalise un chemin backend pour qu'il soit lisible depuis le navigateur."""
+    if value is None or value == "":
+        return None
+
+    cleaned = value.replace("\\", "/").strip()
+    if cleaned.startswith("/"):
+        cleaned = cleaned[1:]
+
+    if cleaned.startswith("media/"):
+        return cleaned
+    if cleaned.startswith("uploads/"):
+        return f"media/{cleaned}"
+    if cleaned.startswith("audio/"):
+        return f"media/{cleaned}"
+    if cleaned.startswith("covers/"):
+        return f"media/{cleaned}"
+    if cleaned.startswith("http://") or cleaned.startswith("https://"):
+        return cleaned
+    return f"media/{cleaned}"
+
+
 def normalize_text(text: str) -> str:
     """Normalise le texte en supprimant les accents et en mettant en minuscules"""
     if not text:
@@ -50,31 +74,38 @@ def _coerce_status(value: Optional[str]) -> Optional[StatutMusique]:
 
 
 def _save_uploaded_file(upload_file: Optional[UploadFile], target_dir: Path) -> Optional[str]:
-    if upload_file is None or not getattr(upload_file, "filename", None):
+    if upload_file is None:
         return None
 
-    filename = Path(upload_file.filename).name
+    filename_value = getattr(upload_file, "filename", None)
+    if not filename_value:
+        return None
+
+    filename = Path(filename_value).name
     if not filename:
         return None
 
+    target_dir.mkdir(parents=True, exist_ok=True)
     ext = Path(filename).suffix.lower()
     if ext in {".png", ".jpg", ".jpeg", ".svg"}:
         try:
-            return process_image_file(upload_file.file, filename, target_dir)
+            saved_name = process_image_file(upload_file.file, filename, target_dir)
+            if not saved_name:
+                return None
+            return _public_media_path(f"uploads/{target_dir.name}/{saved_name}")
         except Exception:
-            # Fallback sécurisé si le fichier est invalide : on garde la sauvegarde brute
             target_path = target_dir / filename
             upload_file.file.seek(0)
             with target_path.open("wb") as destination:
                 shutil.copyfileobj(upload_file.file, destination)
-            return filename
+            return _public_media_path(f"uploads/{target_dir.name}/{filename}")
 
     target_path = target_dir / filename
     upload_file.file.seek(0)
     with target_path.open("wb") as destination:
         shutil.copyfileobj(upload_file.file, destination)
 
-    return filename
+    return _public_media_path(f"uploads/{target_dir.name}/{filename}")
 
 
 def _apply_fallback_covers(musiques: List[Musique]):

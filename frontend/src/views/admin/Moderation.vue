@@ -68,7 +68,7 @@
       <div class="flex flex-col gap-2">
         <div v-for="org in allOrg" :key="org.id" class="flex items-center justify-between bg-[#1e1e1e] p-3 rounded-lg">
           <div class="flex items-center gap-3">
-            <img :src="org.logo" class="w-15 h-15 object-contain" :class="org.status === STATUS_HIDDEN ? 'opacity-50' : ''" />
+            <img :src="org.logo ?? ''" class="w-15 h-15 object-contain" :class="org.status === STATUS_HIDDEN ? 'opacity-50' : ''" />
             <span class="font-bold text-m" :class="org.status === STATUS_HIDDEN ? 'text-gray-500 line-through' : 'text-white'">{{ org.nom }}</span>
           </div>
           <!-- Bouton Masquer/Afficher -->
@@ -90,19 +90,12 @@ import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { ShieldCheck as ShieldCheckIcon, Edit as EditIcon } from 'lucide-vue-next'
 import { apihost } from '@/utils/api'
-import type { Musique, Organisation } from '@/types'
-
-enum MusiqueStatus {
-  EN_ATTENTE = "en_attente",
-  VALIDEE = "validee",
-  REFUSEE = "refusee",
-  MASQUEE = "masquee"
-}
+import { StatutMusique, StatutOrganisation, type Musique, type Organisation } from '@/types'
 
 const router = useRouter()
 
-const STATUS_PUBLIC = 'public'
-const STATUS_HIDDEN = 'masquee'
+const STATUS_PUBLIC = StatutOrganisation.PUBLIC
+const STATUS_HIDDEN = StatutOrganisation.PRIVE
 
 const allTracks = ref<Musique[]>([])
 const allOrg = ref<Organisation[]>([])
@@ -144,11 +137,11 @@ onMounted(async () => {
   await fetchAllTracks()
   await fetchAllOrg()
 })
-const tracksEnAttente = computed(() => 
-  allTracks.value.filter(t => t.status === MusiqueStatus.EN_ATTENTE).length
+const tracksEnAttente = computed(() =>
+  allTracks.value.filter((t) => t.status === StatutMusique.EN_ATTENTE).length
 )
-const tracksCachee = computed(() => 
-  allTracks.value.filter(t => t.status === MusiqueStatus.MASQUEE).length
+const tracksCachee = computed(() =>
+  allTracks.value.filter((t) => t.status === StatutMusique.MASQUEE).length
 )
 const hasOrganisationChanges = computed(() =>
   allOrg.value.some((org: any) => originalOrgStatus.value[org.id] !== org.status)
@@ -197,4 +190,5 @@ function toggleOrganisationVisibility(orgId: number) {
 
   org.status = org.status === STATUS_HIDDEN ? STATUS_PUBLIC : STATUS_HIDDEN
 }
+
 </script>
