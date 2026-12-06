@@ -1,30 +1,91 @@
-version: '3.8'
+# Spotif'INT — déploiement de PRODUCTION
+#
+# Sur le serveur : copier .env.production.example en .env, le remplir, puis
+#   docker compose pull && docker compose up -d
+#
+# Les images sont construites par la CI et stockées dans le registre GitLab.
+# Pour tester en local en construisant les images soi-même : voir docker-compose.local.yml
+
+name: spotifint
 
 services:
   backend:
-    build: ./backend
-    ports:
-      - "8000:8000"
-    volumes:
-      # Synchronise le code en temps réel pour le développement
-      - ./backend:/app
-      # Volumes persistants obligatoires selon le cahier des charges 
-      - spotifint_db:/app/data
-      - uploads_audio:/app/uploads/audio
-      - uploads_covers:/app/uploads/covers
+    image: ${REGISTRY_IMAGE:-spotifint}/backend:${IMAGE_TAG:-latest}
     restart: unless-stopped
-
-  nginx:
-    image: nginx:alpine
-    ports:
-      - "80:80"
-      # - "443:443" # À configurer lors de la Phase 5 (Let's Encrypt) [cite: 65]
+    environment:
+      KEYCLOAK_URL: ${KEYCLOAK_URL:-}
+      KEYCLOAK_REALM: ${KEYCLOAK_REALM:-}
+      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-spotifint}
+      KEYCLOAK_ADMIN_ROLE: ${KEYCLOAK_ADMIN_ROLE:-spotifint-admin}
+      FRONTEND_ORIGINS: https://${DOMAIN:-localhost}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      # Pas de DEV_ADMIN_TOKEN en production (accès admin temporaire = dev uniquement)
     volumes:
-      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - db:/app/data/db                # base SQLite (+ fichiers WAL)
+      - uploads:/app/media/uploads     # MP3 et covers envoyés
+    # Pas de "ports" : le backend n'est joignable que par nginx (réseau Docker interne)
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/organisations/list', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  web:
+    image: ${REGISTRY_IMAGE:-spotifint}/frontend:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - uploads:/srv/uploads:ro               # nginx sert directement les fichiers envoyés
+      - letsencrypt:/etc/letsencrypt:ro       # certificats (écrits par certbot)
+      - certbot_www:/var/www/certbot:ro       # challenge HTTP Let's Encrypt
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+
+  # Obtient puis renouvelle le certificat HTTPS Let's Encrypt.
+  # Désactivé tant que LETSENCRYPT_EMAIL est vide ou DOMAIN=localhost.
+  certbot:
+    image: certbot/certbot:latest
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+      LETSENCRYPT_EMAIL: ${LETSENCRYPT_EMAIL:-}
+      LETSENCRYPT_STAGING: ${LETSENCRYPT_STAGING:-0}
+    volumes:
+      - letsencrypt:/etc/letsencrypt
+      - certbot_www:/var/www/certbot
+    depends_on:
+      - web
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        trap exit TERM
+        if [ -z "$$LETSENCRYPT_EMAIL" ] || [ "$$DOMAIN" = "localhost" ]; then
+          echo "[certbot] Let's Encrypt désactivé (DOMAIN=localhost ou LETSENCRYPT_EMAIL vide)"
+          while :; do sleep 3600 & wait $$!; done
+        fi
+        STAGING=""
+        [ "$$LETSENCRYPT_STAGING" = "1" ] && STAGING="--staging"
+        # 1. Premier certificat (réessaie toutes les 5 min, ex : DNS pas encore prêt)
+        until certbot certonly --webroot -w /var/www/certbot -d "$$DOMAIN" \
+              --email "$$LETSENCRYPT_EMAIL" --agree-tos --no-eff-email \
+              --non-interactive --keep-until-expiring $$STAGING; do
+          echo "[certbot] Échec, nouvel essai dans 5 min"
+          sleep 300 & wait $$!
+        done
+        # 2. Renouvellement (certbot ne renouvelle qu'à moins de 30 jours de l'expiration)
+        while :; do
+          sleep 12h & wait $$!
+          certbot renew --webroot -w /var/www/certbot --non-interactive
+        done
 
 volumes:
-  spotifint_db:
-  uploads_audio:
-  uploads_covers:
+  db:
+  uploads:
+  letsencrypt:
+  certbot_www:

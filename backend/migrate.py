@@ -17,7 +17,7 @@ def migrate_database():
         # 1. Créer ou récupérer l'admin
         admin_user = session.exec(select(User).where(User.username_minet == "admin")).first()
         if not admin_user:
-            admin_user = User(username_minet="admin", admin=True)
+            admin_user = User(username_minet="admin")
             session.add(admin_user)
             session.commit()
 
@@ -52,7 +52,7 @@ def migrate_database():
                 if auteur_name not in users_by_name:
                     user = session.exec(select(User).where(User.username_minet == auteur_name)).first()
                     if not user:
-                        user = User(username_minet=auteur_name, admin=False)
+                        user = User(username_minet=auteur_name)
                         session.add(user)
                         session.commit()
                         session.refresh(user)

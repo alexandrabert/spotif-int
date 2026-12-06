@@ -7,7 +7,7 @@
     <!-- 1. INFOS TITRE (Gauche) -->
     <div class="flex items-center gap-3 overflow-hidden flex-1">
       <img 
-        :src="storemusic.currentTrack.cover || '/logos/inconnu.png'" 
+        :src="mediaUrl(storemusic.currentTrack.cover) || '/logos/inconnu.png'" 
         class="w-12 h-12 rounded-xl aspect-square object-cover shadow-md" 
       />
       
@@ -53,9 +53,10 @@
 </template>
 
 <script setup lang="ts">
+import { mediaUrl } from '@/utils/api'
 import { ref, watch } from 'vue'
 import { musicState } from '../stores/musics' 
-import { apihost } from '@/utils/api'
+import { getOrganisation } from '@/utils/organisations'
 import { SkipBack as SkipBackIcon, SkipForward as SkipForwardIcon, Play as PlayIcon, Pause as PauseIcon } from 'lucide-vue-next'
 
 const storemusic = musicState()
@@ -64,8 +65,7 @@ const orgName = ref('Chargement...')
 // Fonction pour charger le nom de l'organisation
 async function fetchOrgName(orgId: number) {
   try {
-    const response = await fetch(`${apihost}/organisations/${orgId}`)
-    const data = await response.json()
+    const data = await getOrganisation(orgId)
     orgName.value = data.nom
   } catch {
     orgName.value = 'Inconnu'

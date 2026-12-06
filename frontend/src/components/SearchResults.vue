@@ -30,6 +30,7 @@ import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import type { Musique } from '@/types'
 import { apihost } from '@/utils/api'
+import { getOrganisation } from '@/utils/organisations'
 
 const props = defineProps<{
   searchQuery: string
@@ -71,11 +72,8 @@ watch(
           for (const track of results.value) {
             if (!orgNames.value[track.organisation_id]) {
               try {
-                const orgResponse = await fetch(`${apihost}/organisations/${track.organisation_id}`)
-                if (orgResponse.ok) {
-                  const data = await orgResponse.json()
-                  orgNames.value[track.organisation_id] = data.nom
-                }
+                const data = await getOrganisation(track.organisation_id)
+                orgNames.value[track.organisation_id] = data.nom
               } catch (error) {
                 console.error('Erreur:', error)
               }

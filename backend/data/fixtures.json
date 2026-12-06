@@ -2,15 +2,13 @@
   "users": [
     {
       "id": 1,
-      "keycloak_id" : 1,
-      "username_minet": "admin",
-      "admin": true
+      "keycloak_id" : null,
+      "username_minet": "admin"
     },
     {
       "id": 2,
-      "keycloak_id" : 2,
-      "username_minet": "alex",
-      "admin": false
+      "keycloak_id" : null,
+      "username_minet": "alex"
     }
   ],
   "organisations": [

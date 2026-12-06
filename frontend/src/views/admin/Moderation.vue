@@ -89,7 +89,7 @@
 import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { ShieldCheck as ShieldCheckIcon, Edit as EditIcon } from 'lucide-vue-next'
-import { apihost } from '@/utils/api'
+import { apiFetch } from '@/utils/api'
 import { StatutMusique, StatutOrganisation, type Musique, type Organisation } from '@/types'
 
 const router = useRouter()
@@ -106,7 +106,7 @@ const saveStatusMessage = ref('')
 async function fetchAllTracks() {
   try {
     // Note : On utilise l'URL de ton API (ajuste le port si besoin)
-    const response = await fetch(`${apihost}/sons/all`)
+    const response = await apiFetch(`/sons/admin/all`)
     if (!response.ok) throw new Error('Erreur réseau')
     
     const data = await response.json()
@@ -121,7 +121,7 @@ async function fetchAllTracks() {
 async function fetchAllOrg() {
   try {
     // Note : On utilise l'URL de ton API (ajuste le port si besoin)
-    const response = await fetch(`${apihost}/organisations/all-org`)
+    const response = await apiFetch(`/organisations/all-org`)
     if (!response.ok) throw new Error('Erreur réseau')
     
     const data = await response.json()
@@ -158,7 +158,7 @@ async function saveOrganisationVisibility() {
 
   try {
     await Promise.all(changes.map(async (org: any) => {
-      const response = await fetch(`${apihost}/organisations/${org.id}`, {
+      const response = await apiFetch(`/organisations/${org.id}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json'

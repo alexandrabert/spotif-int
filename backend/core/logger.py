@@ -1,4 +1,5 @@
 import logging
+import os
 import sys
 from typing import ClassVar
 
@@ -48,7 +49,9 @@ def setup_logging() -> None:
         root_logger.handlers = []
 
     root_logger.addHandler(ch)
-    root_logger.setLevel(logging.DEBUG)
+    # INFO par défaut (DEBUG écrit des dizaines de lignes par requête et ralentit le serveur).
+    # Pour déboguer : LOG_LEVEL=DEBUG dans backend/.env
+    root_logger.setLevel(os.getenv("LOG_LEVEL", "INFO").upper())
 
     # Configure FastAPI and Uvicorn loggers to use the same custom formatter
     loggers = ["fastapi", "uvicorn", "uvicorn.access", "uvicorn.error"]

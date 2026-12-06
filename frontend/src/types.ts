@@ -42,6 +42,8 @@ export interface Organisation {
 export interface User {
   id: number;
   username_minet: string;
+  prenom: string | null;
+  nom: string | null;
   admin: boolean;
 
   // Relations

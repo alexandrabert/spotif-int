@@ -4,9 +4,12 @@ import unicodedata
 import re
 from pathlib import Path
 
+from services.links import is_youtube_link
+
 # Dossier où stocker les fichiers
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DOWNLOAD_DIR = PROJECT_ROOT / "backend" / "media" / "uploads" / "audio"
+# Dossier relatif au backend (fonctionne en local comme dans le conteneur Docker /app)
+BACKEND_ROOT = Path(__file__).resolve().parents[1]
+DOWNLOAD_DIR = BACKEND_ROOT / "media" / "uploads" / "audio"
 DOWNLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 
@@ -27,12 +30,15 @@ def slugify(text: str) -> str:
 
 
 def download_audio_with_custom_name(first_value: str, second_value: str):
-    if "youtube.com" in first_value or "youtu.be" in first_value or "youtube-nocookie.com" in first_value:
+    if is_youtube_link(first_value):
         url = first_value
         display_name = second_value
     else:
         display_name = first_value
         url = second_value
+
+    if not is_youtube_link(url):
+        raise ValueError(f"Lien refusé (pas YouTube) : {url}")
 
     file_slug = slugify(display_name)
     output_dir = DOWNLOAD_DIR

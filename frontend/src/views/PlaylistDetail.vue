@@ -21,7 +21,7 @@
         <div class="w-full ">
             <SearchBar
               v-model="searchQuery"
-              :placeholder="'Chercher dans ' + String(route.params.name)"
+              :placeholder="'Chercher dans ' + playlistName"
               class="mb-6"
             />
         </div>
@@ -45,86 +45,52 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft as ArrowLeftIcon, Music as MusicIcon } from 'lucide-vue-next'
 import SearchBar from '../components/SearchBar.vue'
 import Musique from '../components/MusiqueBar.vue'
-import { apihost } from '@/utils/api'
+import { apiFetch } from '@/utils/api'
 import type { Musique as MusiqueType } from '@/types'
+import { musicState } from '@/stores/musics'
 
 const router = useRouter()
 const route = useRoute()
+const musicStore = musicState()
+
 const searchQuery = ref('')
-const organisations = ref<Array<{ id: number; nom: string; type: string; parent_id: number | null }>>([])
+const playlistName = ref('Playlist')
 const tracks = ref<MusiqueType[]>([])
 
-async function loadPlaylistData() {
+async function loadPlaylist() {
+  const playlistId = Number(route.params.id)
+  tracks.value = []
+  if (!Number.isInteger(playlistId)) return
+
   try {
-    const [orgResponse, trackResponse] = await Promise.all([
-      fetch(`${apihost}/organisations`),
-      fetch(`${apihost}/sons`),
-    ])
+    // Nom de la playlist (parmi celles de l'utilisateur connecté)
+    const listResponse = await apiFetch('/playlists/list')
+    if (listResponse.ok) {
+      const playlists: Array<{ id: number; nom: string }> = await listResponse.json()
+      playlistName.value = playlists.find((p) => p.id === playlistId)?.nom ?? 'Playlist'
+    }
 
-    const orgPayload = await orgResponse.json()
-    const trackPayload = await trackResponse.json()
-
-    organisations.value = Array.isArray(orgPayload) ? orgPayload : (orgPayload.organisations ?? [])
-
-    const normalizedTracks = (Array.isArray(trackPayload) ? trackPayload : (trackPayload.musiques ?? trackPayload.sons ?? [])) as Array<Record<string, any>>
-    tracks.value = normalizedTracks.map((track: Record<string, any>) => ({
-      id: Number(track.id ?? track.musique_id ?? 0),
-      titre: String(track.titre ?? track.nom ?? 'Titre inconnu'),
-      organisation_id: Number(track.organisation_id ?? track.auteur ?? track.organisation?.id ?? 0),
-      audio_url: String(track.audio_url ?? track.url ?? ''),
-      lien_ext: track.lien_ext ?? null,
-      cover: track.cover ?? track.pochette ?? null,
-      status: (track.status ?? 'validee') as MusiqueType['status'],
-      uploader_id: Number(track.uploader_id ?? track.propose_par ?? 0),
-      liked: Number(track.liked ?? track.likes ?? 0),
-      vues: Number(track.vues ?? 0),
-      date_creation: String(track.date_creation ?? new Date().toISOString()),
-      date_suppression: track.date_suppression ?? null,
-      organisation: track.organisation ?? null,
-      uploadeur: track.uploadeur ?? null,
-      playlist_links: track.playlist_links ?? [],
-      liked_links: track.liked_links ?? [],
-      history_links: track.history_links ?? [],
-      vedette_link: track.vedette_link ?? null,
-    }))
+    // Sons de la playlist (le backend vérifie qu'elle appartient bien à l'utilisateur)
+    const tracksResponse = await apiFetch(`/playlists/${playlistId}/sons`)
+    if (!tracksResponse.ok) throw new Error(`Erreur ${tracksResponse.status}`)
+    tracks.value = await tracksResponse.json()
+    musicStore.setQueue(tracks.value)
   } catch (error) {
-    console.error('Impossible de charger les données de la playlist :', error)
-    organisations.value = []
-    tracks.value = []
+    console.error('Impossible de charger la playlist :', error)
   }
 }
 
-onMounted(() => {
-  loadPlaylistData()
-})
+onMounted(loadPlaylist)
+watch(() => route.params.id, loadPlaylist)
 
 const filteredTracks = computed(() => {
-  const urlName = String(route.params.name).toLowerCase().trim()
-  const currentOrg = organisations.value.find(o => o.nom.toLowerCase().trim() === urlName)
-  if (!currentOrg) return []
-
-  let allowedOrgIds = [currentOrg.id]
-  const children = organisations.value.filter(o =>
-    o.parent_id === currentOrg.id && (o.type === 'liste' || o.type === 'mandat')
-  )
-
-  const childrenIds = children.map(c => c.id)
-  allowedOrgIds = [...allowedOrgIds, ...childrenIds]
-
-  return tracks.value.filter((track) => {
-    const authorId = Number((track as any).auteur ?? track.organisation_id ?? track.organisation?.id ?? 0)
-    const matchesOrg = allowedOrgIds.includes(authorId)
-    const normalizedSearch = searchQuery.value.trim().toLowerCase()
-
-    if (!matchesOrg) return false
-    if (!normalizedSearch) return true
-
-    return track.titre.toLowerCase().includes(normalizedSearch)
-  })
+  const search = searchQuery.value.trim().toLowerCase()
+  if (!search) return tracks.value
+  return tracks.value.filter((track) => track.titre.toLowerCase().includes(search))
 })
 </script>

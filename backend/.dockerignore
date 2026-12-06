@@ -1,0 +1,19 @@
+# Secrets et config locale : jamais dans l'image
+.env
+.env.*
+!.env.example
+
+# Environnements / caches
+.venv
+**/__pycache__
+.ruff_cache
+tests
+
+# Données : la base et les fichiers envoyés vivent dans des volumes Docker
+data/*.db
+data/*.db-*
+data/db
+data/.locks
+data/.init.lock
+media/uploads
+uploads

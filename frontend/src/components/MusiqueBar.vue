@@ -7,7 +7,7 @@
       @click="storemusic.toggleTrackButton(track as any)" 
     >
       <img 
-        :src="track.cover || '/logos/inconnu.png'" 
+        :src="mediaUrl(track.cover) || '/logos/inconnu.png'" 
         class="w-15 h-15 rounded-xl aspect-square object-cover bg-[#1a1a1a]"
         :class="!track.cover ? 'p-1 object-contain' : 'object-cover'"
         />
@@ -55,6 +55,8 @@
 </template>
 
 <script setup lang="ts">
+import { mediaUrl } from '@/utils/api'
+import { getOrganisation } from '@/utils/organisations'
 import { computed, onMounted, ref } from 'vue'
 import { Play as PlayIcon, Pause as PauseIcon, Heart as HeartIcon } from 'lucide-vue-next'
 // On garde le store uniquement pour les actions de lecture (Play, Pause, Like)
@@ -62,7 +64,6 @@ import HeartButton from './HeartButton.vue'
 import { musicState } from '../stores/musics' 
 import { musicLikeStore } from '../stores/likes' 
 import type { Musique, Organisation } from '@/types'
-import {apihost} from '@/utils/api'
 
 const storemusic = musicState()
 const storelike = musicLikeStore()
@@ -74,9 +75,7 @@ const orgName = ref('Inconnu') // Valeur par défaut au cas où l'API échoue
 
 async function getOrganisationName() {
   try {
-    const response = await fetch(`${apihost}/organisations/${props.track.organisation_id}`)
-    if (!response.ok) throw new Error('Erreur réseau')
-    const data = await response.json()
+    const data = await getOrganisation(props.track.organisation_id)
     orgName.value = data.nom // On met à jour la variable réactive
   } catch (error) {
     orgName.value = 'Inconnu'

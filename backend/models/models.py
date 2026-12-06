@@ -60,10 +60,15 @@ class Organisation(SQLModel, table=True):
 
 
 class User(SQLModel, table=True):
+    """
+    Données minimales (RGPD) : l'identité (nom, prénom, email, rôle admin)
+    reste chez MiNET et est lue depuis le token Keycloak à chaque requête.
+    """
+
     id: Optional[int] = Field(default=None, primary_key=True)
-    keycloak_id: int = Field(default=None, unique=True)
+    # "sub" du token Keycloak (UUID). None = compte pas encore rattaché.
+    keycloak_id: Optional[str] = Field(default=None, unique=True, index=True)
     username_minet: str = Field(index=True, unique=True)
-    admin: bool = Field(default=False)
 
     # Relations
     musiques_proposees: List["Musique"] = Relationship(back_populates="uploadeur")

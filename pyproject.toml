@@ -25,5 +25,11 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pyright>=1.1.409",
+    "pytest>=9.2.0",
     "ruff>=0.15.13",
 ]
+
+[tool.pytest.ini_options]
+# Le code du backend importe "core", "api"... depuis le dossier backend/
+pythonpath = ["backend"]
+testpaths = ["backend/tests"]

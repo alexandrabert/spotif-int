@@ -1,0 +1,18 @@
+# Test LOCAL de la stack de production, en construisant les images soi-même :
+#
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
+#
+# → https://localhost:8443 (certificat auto-signé : accepter l'avertissement du navigateur)
+services:
+  backend:
+    build: ./backend
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_KEYCLOAK_URL: ${KEYCLOAK_URL:-}
+        VITE_KEYCLOAK_REALM: ${KEYCLOAK_REALM:-}
+        VITE_KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-spotifint}
+    ports: !override
+      - "8080:80"
+      - "8443:443"

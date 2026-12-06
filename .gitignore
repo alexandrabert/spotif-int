@@ -15,3 +15,8 @@ backend/data/*.db
 
 # OS
 .DS_Store
+# Verrous de téléchargement + fichiers WAL SQLite
+backend/data/.locks/
+*.db-wal
+*.db-shm
+backend/data/.init.lock

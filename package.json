@@ -1,6 +1,17 @@
 {
+  "name": "spotifint",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently -k -n back,front -c blue,magenta \"npm:dev:back\" \"npm:dev:front\"",
+    "dev:back": "cd backend && ../.venv/bin/uvicorn main:app --reload",
+    "dev:front": "npm --prefix frontend run dev",
+    "test": "npm run test:back && npm run test:front",
+    "test:back": "uv run pytest",
+    "test:front": "npm --prefix frontend run type-check"
+  },
   "devDependencies": {
     "autoprefixer": "^10.4.27",
+    "concurrently": "^10.1.0",
     "postcss": "^8.5.8",
     "tailwindcss": "^4.2.2"
   }

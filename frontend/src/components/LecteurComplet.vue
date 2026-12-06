@@ -30,7 +30,7 @@
     <div class="w-full aspect-square bg-[#282828] rounded-2xl overflow-hidden shadow-2xl my-4">
       <img 
         v-if="currentTrack" 
-        :src="currentTrack?.cover || '/logos/inconnu.png'" 
+        :src="mediaUrl(currentTrack?.cover) || '/logos/inconnu.png'" 
         class="w-full h-full object-cover"
       />
     </div>
@@ -96,6 +96,8 @@
 </template>
 
 <script setup lang="ts">
+import { mediaUrl } from '@/utils/api'
+import { getOrganisation } from '@/utils/organisations'
 import { computed, onMounted, ref } from 'vue'
 import { 
   ChevronDown, 
@@ -109,7 +111,6 @@ import {
 import HeartButton from "@/components/HeartButton.vue"
 import AudioProgressBar from '@/components/audioProgressBar.vue'
 import type { Musique } from '@/types'
-import {apihost} from '@/utils/api'
 import { musicState } from '../stores/musics'
 const musicStore = musicState() 
 
@@ -120,9 +121,7 @@ const orgName = ref('Inconnu') // Valeur par défaut au cas où l'API échoue
 
 async function getOrganisationName() {
   try {
-    const response = await fetch(`${apihost}/organisations/${props.currentTrack.organisation_id}`)
-    if (!response.ok) throw new Error('Erreur réseau')
-    const data = await response.json()
+    const data = await getOrganisation(props.currentTrack.organisation_id)
     orgName.value = data.nom // On met à jour la variable réactive
   } catch (error) {
     orgName.value = 'Inconnu'

@@ -10,6 +10,14 @@
         <p class="mt-1 font-bold" :class="currentUser.admin ? 'text-blue-500' : 'text-gray-300'">
           {{ currentUser.admin ? 'Administrateur' : 'Utilisateur.trice' }}
         </p>
+        <div class="mt-3 flex justify-center gap-4 text-sm">
+          <button @click="authStore.logout()" class="text-gray-400 hover:text-white underline">
+            Se déconnecter
+          </button>
+          <button @click="confirmDeleteAccount" class="text-red-400 hover:text-red-300 underline">
+            Supprimer mon compte
+          </button>
+        </div>
       </div>
       
       <div v-if="currentUser?.admin" class="mb-8 px-4 w-max-[100px] ">
@@ -36,7 +44,7 @@
             v-for="playlist in playlists" 
             :key="playlist.id"
             class="flex flex-col items-center gap-2 cursor-pointer w-28"
-            @click="router.push(`/playlist/${encodeURIComponent(getPlaylistName(playlist))}`)"
+            @click="router.push(`/playlist/${playlist.id}`)"
           >
             <!-- Cas spécial pour "Titres likés" -->
             <div 
@@ -73,15 +81,8 @@ import { useRouter } from 'vue-router'
 import { Heart as HeartIcon, Disc3, ShieldCheck } from 'lucide-vue-next'
 import FooterInfo from '../components/FooterInfo.vue'
 import { computed, onMounted, ref } from 'vue'
-import { apihost } from '@/utils/api'
+import { apiFetch } from '@/utils/api'
 import { useAuthStore } from '../stores/user'
-
-interface ProfileUser {
-  prenom?: string
-  nom?: string
-  user?: string
-  admin?: boolean
-}
 
 interface ProfilePlaylist {
   id: number
@@ -94,19 +95,31 @@ const router = useRouter()
 const authStore = useAuthStore()
 
 const playlists = ref<ProfilePlaylist[]>([])
-const currentUser = ref<ProfileUser | null>({
-  prenom: 'Alexandra',
-  nom: 'BERT',
-  admin: true,
-  user: 'Alexandra BERT',
-})
+// Le profil vient de Keycloak (via /users/current), chargé au démarrage de l'app
+const currentUser = computed(() => authStore.user)
 
 const displayName = computed(() => {
-  if (currentUser.value?.user) return currentUser.value.user
-  const firstName = currentUser.value?.prenom?.trim() || ''
-  const lastName = currentUser.value?.nom?.trim() || ''
-  return [firstName, lastName].filter(Boolean).join(' ') || 'Alexandra BERT'
+  const user = currentUser.value
+  if (!user) return ''
+  const fullName = [user.prenom, user.nom].filter(Boolean).join(' ')
+  return fullName || user.username_minet
 })
+
+async function confirmDeleteAccount() {
+  const ok = confirm(
+    "Supprimer ton compte Spotif'INT ?\n\n" +
+    "Tes likes, playlists et historique seront définitivement effacés. " +
+    "Les sons que tu as proposés resteront en ligne, sans ton nom.\n" +
+    "Ton compte MiNET n'est pas concerné."
+  )
+  if (!ok) return
+  try {
+    await authStore.deleteAccount()
+  } catch (error) {
+    console.error(error)
+    alert("La suppression a échoué, réessaie plus tard.")
+  }
+}
 
 function getPlaylistName(playlist: ProfilePlaylist) {
   return playlist.nom || playlist.name || 'Playlist'
@@ -117,7 +130,7 @@ async function fetchPlaylists() {
   playlists.value = fallbackPlaylists
 
   try {
-    const response = await fetch(`${apihost}/playlists/list`)
+    const response = await apiFetch('/playlists/list')
     if (!response.ok) throw new Error('Erreur réseau')
 
     const data = await response.json()
@@ -136,36 +149,7 @@ async function fetchPlaylists() {
   }
 }
 
-async function fetchCurrentUser() {
-  const profile = authStore.user as Partial<ProfileUser> | null
-  const fallbackUser: ProfileUser = {
-    prenom: profile?.prenom || 'Alexandra',
-    nom: profile?.nom || 'BERT',
-    admin: profile?.admin ?? true,
-    user: `${profile?.prenom || 'Alexandra'} ${profile?.nom || 'BERT'}`,
-  }
-
-  currentUser.value = fallbackUser
-
-  try {
-    const response = await fetch(`${apihost}/users/current`)
-    if (!response.ok) throw new Error('Erreur réseau')
-
-    const data = await response.json()
-
-    currentUser.value = {
-      prenom: data.prenom || data.first_name || data.firstName || fallbackUser.prenom,
-      nom: data.nom || data.last_name || data.lastName || fallbackUser.nom,
-      user: data.user || data.username || data.email || fallbackUser.user,
-      admin: data.admin ?? data.is_admin ?? fallbackUser.admin,
-    }
-  } catch (error) {
-    console.error("Impossible de charger l'utilisateur courant :", error)
-  }
-}
-
 onMounted(() => {
   fetchPlaylists()
-  fetchCurrentUser()
 })
 </script>

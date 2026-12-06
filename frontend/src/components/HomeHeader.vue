@@ -3,7 +3,7 @@
   <header class="flex justify-between items-start my-5 mx-2 md:hidden">
     <div>
       <p class="text-sm font-medium text-gray-300">Coucou</p>
-      <h1 class="page-title page-title--section">{{ currentUser.prenom }} {{ currentUser.nom }}</h1>
+      <h1 class="page-title page-title--section">{{ displayName }}</h1>
     </div>
     <!--<button class="p-2">
       <SettingsIcon class="w-6 h-6 text-white" />
@@ -17,8 +17,9 @@ import { useAuthStore } from '../stores/user'
 import { Settings as SettingsIcon } from 'lucide-vue-next'
 
 const authStore = useAuthStore()
-const currentUser = computed(() => {
-  const profile = authStore.user as { prenom?: string; nom?: string; admin?: boolean } | null
-  return profile ?? { prenom: 'Alexandra', nom: 'BERT', admin: true }
+const displayName = computed(() => {
+  const user = authStore.user
+  if (!user) return 'toi'
+  return [user.prenom, user.nom].filter(Boolean).join(' ') || user.username_minet
 })
 </script>

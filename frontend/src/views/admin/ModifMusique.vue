@@ -152,7 +152,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft as ArrowLeftIcon, Star as StarIcon, Save as SaveIcon, Upload as UploadIcon, Image as ImageIcon, ExternalLink as ExternalLinkIcon } from 'lucide-vue-next'
-import { apihost } from '@/utils/api'
+import { apiFetch } from '@/utils/api'
 
 interface OrganisationOption {
   id: number
@@ -228,7 +228,7 @@ function normalizeTrackData(trackData: TrackApiData): TrackFormData {
 
 async function fetchOrganisations() {
   try {
-    const response = await fetch(`${apihost}/organisations/list`)
+    const response = await apiFetch(`/organisations/list`)
     if (!response.ok) throw new Error('Erreur réseau')
     const data = await response.json()
     organisations.value = Array.isArray(data) ? data : []
@@ -239,7 +239,7 @@ async function fetchOrganisations() {
 
 async function fetchFeaturedTracks() {
   try {
-    const response = await fetch(`${apihost}/sons/vedettes`)
+    const response = await apiFetch(`/sons/vedettes`)
     if (!response.ok) throw new Error('Erreur réseau')
     const data = await response.json()
     featuredTrackIds.value = Array.isArray(data)
@@ -252,7 +252,7 @@ async function fetchFeaturedTracks() {
 
 async function fetchAllTracks() {
   try {
-    const response = await fetch(`${apihost}/sons/all`)
+    const response = await apiFetch(`/sons/admin/all`)
     if (!response.ok) throw new Error('Erreur réseau')
 
     const data = await response.json()
@@ -331,7 +331,7 @@ async function saveChanges() {
       formData.append('cover_file', newCoverFile.value)
     }
 
-    const response = await fetch(`${apihost}/sons/${track.value.id}`, {
+    const response = await apiFetch(`/sons/${track.value.id}`, {
       method: 'PATCH',
       body: formData
     })

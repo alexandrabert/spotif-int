@@ -1,16 +1,53 @@
 <!-- LoginView.vue -->
 <template>
-  <div class="flex flex-col items-center justify-center h-screen">
-    <h1 class="page-title page-title--section mb-4">Connection avec MiNET</h1>
-    <button @click="loginWithKeycloak" class="bg-blue-500 text-gray-300 px-4 py-2 rounded">Se connecter</button>
-    <br>
-    <a href="http://localhost:5173/accueil" class="text-blue-500 hover:underline">Accès rapide (temporaire)</a>
+  <div class="flex flex-col items-center justify-center h-screen gap-4">
+    <h1 class="page-title page-title--section">Connexion avec MiNET</h1>
+    <button @click="login" class="bg-blue-500 text-white px-4 py-2 rounded">Se connecter</button>
+    <router-link to="/accueil" class="text-blue-500 hover:underline text-sm">
+      Continuer sans compte
+    </router-link>
+
+    <!-- Accès admin temporaire : visible uniquement en dev (npm run dev + VITE_DEV_ADMIN_TOKEN) -->
+    <div v-if="isDevAdminAvailable" class="mt-8 border border-dashed border-amber-500/60 rounded-xl p-4 text-center max-w-sm">
+      <p class="text-xs text-amber-400 mb-3">
+        Accès temporaire, en attendant la configuration du Keycloak MiNET.
+      </p>
+      <button @click="loginAsDevAdmin" class="bg-amber-500 text-black font-bold px-4 py-2 rounded">
+        Connexion admin temporaire
+      </button>
+      <p v-if="devError" class="text-xs text-red-400 mt-2">{{ devError }}</p>
+    </div>
   </div>
 </template>
 
-<script setup>
-const loginWithKeycloak = () => {
-  // On redirige vers le backend qui initie le flux
-  window.location.href = "http://localhost:8000/login";
-};
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/user'
+import { isDevAdminAvailable } from '@/auth/keycloak'
+
+const route = useRoute()
+const router = useRouter()
+const authStore = useAuthStore()
+const devError = ref('')
+
+function redirectTarget() {
+  // Après connexion, on revient sur la page demandée (ou l'accueil)
+  const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/accueil'
+  // Uniquement un chemin interne (« //site.fr » enverrait vers un autre site)
+  return redirect.startsWith('/') && !redirect.startsWith('//') ? redirect : '/accueil'
+}
+
+const login = () => {
+  authStore.login(redirectTarget())
+}
+
+async function loginAsDevAdmin() {
+  devError.value = ''
+  if (await authStore.loginAsDevAdmin()) {
+    router.push(redirectTarget())
+  } else {
+    devError.value = "Refusé par le backend : vérifie DEV_ADMIN_TOKEN dans backend/.env (même valeur) et relance npm run dev."
+  }
+}
 </script>

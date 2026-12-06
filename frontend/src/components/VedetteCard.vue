@@ -6,7 +6,7 @@
     >
     <!-- Image (Cover ou Logo) -->
     <img 
-      :src="track.cover || org?.logo || '/logos/default.png'"  
+      :src="mediaUrl(track.cover) || org?.logo || '/logos/default.png'"  
       class="w-full h-full transition-transform duration-500 group-hover:scale-120"
       :class="!track.cover ? 'p-8 lg:p-12 object-contain opacity-30' : 'object-cover opacity-60'"
       
@@ -31,10 +31,11 @@
 </template>
 
 <script setup lang="ts">
+import { mediaUrl } from '@/utils/api'
+import { getOrganisation as fetchOrganisation } from '@/utils/organisations'
 import { ref, onMounted } from 'vue'
 import { musicState } from '@/stores/musics'
 import type { Musique } from '@/types'
-import {apihost} from '@/utils/api'
 
 const props = defineProps<{
   track: Musique
@@ -44,9 +45,7 @@ const org = ref() // Valeur par défaut au cas où l'API échoue
 
 async function getOrganisation() {
   try {
-    const response = await fetch(`${apihost}/organisations/${props.track.organisation_id}`)
-    if (!response.ok) throw new Error('Erreur réseau')
-    const data = await response.json()
+    const data = await fetchOrganisation(props.track.organisation_id)
     org.value = data // On met à jour la variable réactive
   } catch (error) {
     org.value = 'Inconnu'

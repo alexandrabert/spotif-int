@@ -23,6 +23,7 @@ from api import (  # noqa: E402
 from core.db import engine  # noqa: E402
 from core.db import init_db  # noqa: E402
 from core.logger import setup_logging  # noqa: E402
+from services import download_queue  # noqa: E402
 
 logger = logging.getLogger(__name__)    
 
@@ -36,14 +37,21 @@ async def lifespan(_: FastAPI) -> AsyncGenerator[None, None]:
         sons.sync_missing_youtube_mp3s(session)
     yield
     logger.info("Shutting down application...")
+    download_queue.shutdown()
 
 
-app = FastAPI(lifespan=lifespan, logger=logger)
+app = FastAPI(lifespan=lifespan)
+
+FRONTEND_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("FRONTEND_ORIGINS", "http://localhost:5173").split(",")
+    if origin.strip()
+]
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=FRONTEND_ORIGINS,
+    allow_credentials=False,  # l'auth passe par le header Authorization, pas par cookie
     allow_methods=["*"],
     allow_headers=["*"],
 )

@@ -16,7 +16,7 @@
     <!-- Pochette -->
     <div class="relative w-full aspect-square rounded-2xl overflow-hidden bg-[#242424] shadow-l border border-white/5">
       <img 
-        :src="currentTrack.cover || '/logos/default.png'" 
+        :src="mediaUrl(currentTrack.cover) || '/logos/default.png'" 
         class="w-full h-full object-cover transition-transform duration-250 hover:scale-115" 
         :class="!currentTrack.cover ? 'p-5 object-contain opacity-50' : ''"
       />
@@ -86,6 +86,8 @@
 </template>
 
 <script setup lang="ts">
+import { mediaUrl } from '@/utils/api'
+import { getOrganisation } from '@/utils/organisations'
 import { computed, onMounted, ref } from 'vue'
 import {
   Play, 
@@ -98,7 +100,6 @@ import {
 import HeartButton from "@/components/HeartButton.vue"
 import AudioProgressBar from "@/components/audioProgressBar.vue"
 import type { Musique } from '@/types'
-import {apihost} from '@/utils/api'
 import { musicState } from '../stores/musics'
 const musicStore = musicState() 
 
@@ -109,9 +110,7 @@ const orgName = ref('Inconnu') // Valeur par défaut au cas où l'API échoue
 
 async function getOrganisationName() {
   try {
-    const response = await fetch(`${apihost}/organisations/${props.currentTrack.organisation_id}`)
-    if (!response.ok) throw new Error('Erreur réseau')
-    const data = await response.json()
+    const data = await getOrganisation(props.currentTrack.organisation_id)
     orgName.value = data.nom // On met à jour la variable réactive
   } catch (error) {
     orgName.value = 'Inconnu'
