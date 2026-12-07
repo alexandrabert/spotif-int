@@ -1,6 +1,4 @@
-import { getValidToken } from '@/auth/keycloak'
-
-const apihost: string = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000'
+import { apihost, getValidToken } from '@/auth/session'
 
 /**
  * fetch() vers l'API qui ajoute automatiquement le token Keycloak

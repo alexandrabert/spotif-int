@@ -1,13 +1,14 @@
 import logging
-from typing import Any, Optional
+from typing import Any, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import delete, update
+from sqlalchemy import delete, literal_column, update
 from sqlmodel import Session, SQLModel, col, select
 
+from api.sons import _apply_fallback_covers
 from core.auth import get_current_user, get_token_claims, is_admin, require_admin
 from core.db import get_session
-from models.models import LikedMusique, ListenHistory, Musique, Playlist, PlaylistMusique, User
+from models.models import LikedMusique, ListenHistory, Musique, Playlist, PlaylistMusique, StatutMusique, User
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/users", tags=["Users"])
@@ -44,6 +45,26 @@ def read_user_current(
     )
 
 
+@router.get("/me/likes", response_model=List[Musique])
+def my_liked_songs(
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Playlist « Titres likés » : les sons likés encore en ligne, du plus récent au plus ancien."""
+    statement = (
+        select(Musique)
+        .join(LikedMusique)
+        .where(
+            LikedMusique.user_id == current_user.id,
+            Musique.status == StatutMusique.VALIDEE,
+            Musique.date_suppression == None,  # noqa: E711
+        )
+        # rowid SQLite = ordre d'insertion, donc ordre des likes
+        .order_by(literal_column("likedmusique.rowid").desc())
+    )
+    return _apply_fallback_covers(list(session.exec(statement).all()))
+
+
 def _get_deleted_placeholder(session: Session) -> User:
     placeholder = session.exec(select(User).where(User.keycloak_id == DELETED_USER_KEYCLOAK_ID)).first()
     if placeholder is None:
@@ -70,6 +91,12 @@ def delete_my_account(
     playlist_ids = select(Playlist.id).where(Playlist.user_id == user_id)
     session.execute(delete(PlaylistMusique).where(col(PlaylistMusique.playlist_id).in_(playlist_ids)))
     session.execute(delete(Playlist).where(Playlist.user_id == user_id))
+    liked_ids = select(LikedMusique.musique_id).where(LikedMusique.user_id == user_id)
+    session.execute(
+        update(Musique)
+        .where(col(Musique.id).in_(liked_ids), col(Musique.liked) > 0)
+        .values(liked=col(Musique.liked) - 1)
+    )
     session.execute(delete(LikedMusique).where(LikedMusique.user_id == user_id))
     session.execute(delete(ListenHistory).where(ListenHistory.user_id == user_id))
     session.execute(update(Musique).where(Musique.uploader_id == user_id).values(uploader_id=placeholder.id))

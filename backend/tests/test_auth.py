@@ -51,3 +51,43 @@ def test_admin_temporaire_accepte_en_local(local_client):
 def test_admin_temporaire_refuse_hors_local(client):
     # TestClient se présente comme « testclient », pas 127.0.0.1
     assert client.get("/users/current", headers=bearer("jeton-admin-de-test")).status_code == 401
+
+
+def test_groupe_cluster_dev_donne_admin(client):
+    headers = bearer(make_token(sub="uuid-dev", username="dev", groups=["cluster-dev"]))
+    assert client.get("/users/current", headers=headers).json()["admin"] is True
+
+
+def test_groupe_chemin_complet_donne_admin(client):
+    headers = bearer(make_token(sub="uuid-prod", username="prod", groups=["/cluster-prod"]))
+    assert client.get("/users/current", headers=headers).json()["admin"] is True
+
+
+def test_autre_groupe_pas_admin(client):
+    headers = bearer(make_token(groups=["etudiants"]))
+    assert client.get("/users/current", headers=headers).json()["admin"] is False
+
+
+def test_groupes_lus_via_userinfo_si_absents_du_token(client, monkeypatch):
+    import core.auth as auth
+
+    calls = []
+
+    class FakeResponse:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"groups": ["cluster-dev"]}
+
+    def fake_get(url, **kwargs):
+        calls.append(url)
+        return FakeResponse()
+
+    monkeypatch.setattr(auth.httpx, "get", fake_get)
+    token = make_token(sub="uuid-ui", username="ui", groups=None)
+
+    assert client.get("/users/current", headers=bearer(token)).json()["admin"] is True
+    client.get("/users/current", headers=bearer(token))
+    assert len(calls) == 1  # mis en cache
+    assert calls[0].endswith("/protocol/openid-connect/userinfo")

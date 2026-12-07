@@ -60,9 +60,13 @@
 
         <div class="flex flex-col gap-1">
           <label class="text-[10px] font-bold uppercase tracking-tighter text-gray-500 mb-1">Organisation</label>
-          <select v-model="editData.organisation_id" class="w-full bg-black/40 border border-gray-700 rounded-lg p-3 text-m text-white">
-            <option v-for="org in organisations" :key="org.id" :value="String(org.id)">{{ org.nom }}</option>
-          </select>
+          <OrganisationField
+            v-model="editData.organisation_id"
+            :organisations="organisations"
+            placeholder="Association ou club : tape pour chercher"
+            input-class="bg-black/40 border border-gray-700 rounded-lg p-3 text-m text-white focus:ring-1 focus:ring-blue-500 focus:outline-none"
+            select-class="w-full bg-black/40 border border-gray-700 rounded-lg p-3 text-m text-white"
+          />
         </div>
       </section>
 
@@ -85,15 +89,35 @@
 
         <!-- IMAGE -->
         <div class="flex flex-col gap-2">
-          <label class="text-[10px] font-bold uppercase tracking-tighter text-gray-500">Pochette (.png / .jpg)</label>
-          <div class="flex gap-2">
-            <input v-model="editData.cover_img" class="flex-1 bg-black/40 border border-gray-700 rounded-lg p-3 text-m font-mono text-white focus:ring-1 focus:ring-purple-500 focus:outline-none" />
-            <button @click="triggerCover" type="button" class="bg-gray-800 p-3 rounded-lg hover:bg-gray-700 transition-colors">
-              <ImageIcon class="w-4 h-4 text-purple-400" />
-            </button>
+          <label class="text-[10px] font-bold uppercase tracking-tighter text-gray-500">Pochette (.png / .jpg / .webp)</label>
+          <div class="flex items-center gap-4">
+            <img
+              v-if="coverPreview"
+              :src="coverPreview"
+              alt="Pochette"
+              class="w-20 h-20 rounded-xl object-cover bg-black/40 shrink-0"
+              :class="removeCover ? 'opacity-30 grayscale' : ''"
+            />
+            <div class="flex flex-col gap-2 text-xs">
+              <span v-if="newCoverFile" class="text-purple-400 italic font-bold">Nouvelle image : {{ newCoverFile.name }}</span>
+              <span v-else-if="removeCover" class="text-red-400 italic font-bold">Pochette retirée : le logo de l'organisation sera affiché</span>
+              <span v-else-if="!hasUploadedCover" class="text-gray-500 italic">Pas de pochette : logo de l'organisation</span>
+              <div class="flex gap-2">
+                <button @click="triggerCover" type="button" class="inline-flex items-center gap-1.5 bg-gray-800 px-3 py-2 rounded-lg hover:bg-gray-700 transition-colors">
+                  <ImageIcon class="w-4 h-4 text-purple-400" /> {{ hasUploadedCover || newCoverFile ? 'Remplacer' : 'Ajouter' }}
+                </button>
+                <button
+                  v-if="(hasUploadedCover && !removeCover) || newCoverFile"
+                  @click="clearCover"
+                  type="button"
+                  class="inline-flex items-center gap-1.5 text-red-400 px-3 py-2 rounded-lg hover:bg-red-500/10 transition-colors"
+                >
+                  <Trash2Icon class="w-4 h-4" /> Retirer
+                </button>
+              </div>
+            </div>
           </div>
-          <input type="file" ref="coverInput" @change="onCoverChange" accept="image/*" class="hidden" />
-          <p v-if="newCoverFile" class="text-[10px] text-purple-400 italic font-bold">Nouvelle image sélectionnée : {{ newCoverFile.name }}</p>
+          <input type="file" ref="coverInput" @change="onCoverChange" accept=".png,.jpg,.jpeg,.webp" class="hidden" />
         </div>
 
         <!-- LIEN EXT -->
@@ -149,22 +173,18 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowLeft as ArrowLeftIcon, Star as StarIcon, Save as SaveIcon, Upload as UploadIcon, Image as ImageIcon, ExternalLink as ExternalLinkIcon } from 'lucide-vue-next'
-import { apiFetch } from '@/utils/api'
-
-interface OrganisationOption {
-  id: number
-  nom: string
-}
+import { ArrowLeft as ArrowLeftIcon, Star as StarIcon, Save as SaveIcon, Upload as UploadIcon, Image as ImageIcon, ExternalLink as ExternalLinkIcon, Trash2 as Trash2Icon } from 'lucide-vue-next'
+import { apiFetch, mediaUrl } from '@/utils/api'
+import type { Organisation } from '@/types'
+import OrganisationField from '@/components/OrganisationField.vue'
 
 interface TrackFormData {
   titre: string
-  organisation_id: string
+  organisation_id: number | null
   fichier: string
   lien_ext: string
-  cover_img: string
   status: string
   liked_musiques: number
   vues: number
@@ -178,7 +198,6 @@ interface TrackApiData {
   fichier?: string
   lien_ext?: string | null
   cover?: string | null
-  cover_img?: string | null
   status?: string
   liked?: number
   liked_musiques?: number
@@ -192,15 +211,14 @@ const router = useRouter()
 const track = ref<TrackApiData | null>(null)
 const editData = ref<TrackFormData>({
   titre: '',
-  organisation_id: '',
+  organisation_id: null,
   fichier: '',
   lien_ext: '',
-  cover_img: '',
   status: 'en_attente',
   liked_musiques: 0,
   vues: 0
 })
-const organisations = ref<OrganisationOption[]>([])
+const organisations = ref<Organisation[]>([])
 const featuredTrackIds = ref<number[]>([])
 
 // Refs pour les fichiers locaux
@@ -216,10 +234,9 @@ const allTracks = ref<TrackApiData[]>([])
 function normalizeTrackData(trackData: TrackApiData): TrackFormData {
   return {
     titre: trackData.titre ?? '',
-    organisation_id: String(trackData.organisation_id ?? ''),
+    organisation_id: trackData.organisation_id == null ? null : Number(trackData.organisation_id),
     fichier: trackData.audio_url ?? trackData.fichier ?? '',
     lien_ext: trackData.lien_ext ?? '',
-    cover_img: trackData.cover ?? trackData.cover_img ?? '',
     status: trackData.status ?? 'en_attente',
     liked_musiques: trackData.liked ?? trackData.liked_musiques ?? 0,
     vues: trackData.vues ?? 0
@@ -228,7 +245,8 @@ function normalizeTrackData(trackData: TrackApiData): TrackFormData {
 
 async function fetchOrganisations() {
   try {
-    const response = await apiFetch(`/organisations/list`)
+    // Toutes les organisations, masquées comprises : un admin peut y déplacer un son
+    const response = await apiFetch(`/organisations/all-org`)
     if (!response.ok) throw new Error('Erreur réseau')
     const data = await response.json()
     organisations.value = Array.isArray(data) ? data : []
@@ -295,7 +313,27 @@ const onCoverChange = (e: Event) => {
   const file = (e.target as HTMLInputElement).files?.[0]
   if (file) {
     newCoverFile.value = file
-    editData.value.cover_img = file.name
+    removeCover.value = false
+  }
+}
+
+// Pochette envoyée (pas le logo de l'organisation affiché par défaut)
+const hasUploadedCover = computed(() => Boolean(track.value?.cover?.startsWith('media/uploads/covers/')))
+const removeCover = ref(false)
+const newCoverUrl = ref('')
+watch(newCoverFile, (file) => {
+  if (newCoverUrl.value) URL.revokeObjectURL(newCoverUrl.value)
+  newCoverUrl.value = file ? URL.createObjectURL(file) : ''
+})
+onBeforeUnmount(() => newCoverUrl.value && URL.revokeObjectURL(newCoverUrl.value))
+const coverPreview = computed(() => newCoverUrl.value || mediaUrl(track.value?.cover) || '')
+
+function clearCover() {
+  if (newCoverFile.value) {
+    newCoverFile.value = null
+    if (coverInput.value) coverInput.value.value = ''
+  } else {
+    removeCover.value = true
   }
 }
 
@@ -318,7 +356,7 @@ async function saveChanges() {
   try {
     const formData = new FormData()
     formData.append('titre', editData.value.titre)
-    formData.append('organisation_id', String(editData.value.organisation_id || 0))
+    if (editData.value.organisation_id !== null) formData.append('organisation_id', String(editData.value.organisation_id))
     formData.append('lien_ext', editData.value.lien_ext || '')
     formData.append('status', editData.value.status)
     formData.append('liked', String(editData.value.liked_musiques))
@@ -329,6 +367,8 @@ async function saveChanges() {
     }
     if (newCoverFile.value) {
       formData.append('cover_file', newCoverFile.value)
+    } else if (removeCover.value) {
+      formData.append('remove_cover', 'true')
     }
 
     const response = await apiFetch(`/sons/${track.value.id}`, {

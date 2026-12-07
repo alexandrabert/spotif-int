@@ -1,88 +1,100 @@
-import yt_dlp
-import os
-import unicodedata
+"""Conversion en MP3 des liens YouTube et SoundCloud (yt-dlp + FFmpeg)."""
+
 import re
+import unicodedata
 from pathlib import Path
+from typing import Any
 
-from services.links import is_youtube_link
+import yt_dlp
 
-# Dossier où stocker les fichiers
+from services.links import is_downloadable_link
+
 # Dossier relatif au backend (fonctionne en local comme dans le conteneur Docker /app)
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 DOWNLOAD_DIR = BACKEND_ROOT / "media" / "uploads" / "audio"
 DOWNLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
+MAX_DURATION_SECONDS = 15 * 60  # au-delà, ce n'est plus un son (live, compilation...)
+MAX_FILESIZE_BYTES = 100 * 1024 * 1024
+
+_COMMON_OPTS: dict[str, Any] = {
+    "noplaylist": True,
+    "quiet": True,
+    "no_warnings": True,
+    "noprogress": True,
+    "socket_timeout": 15,
+}
+
+
+class LinkError(ValueError):
+    """Lien refusé ; le message est affiché tel quel à l'utilisateur."""
+
 
 def slugify(text: str) -> str:
-    """
-    Transforme 'Lycan dans la Nuit' en 'lycan_dans_la_nuit'
-    """
-    text = (
-        unicodedata.normalize("NFKD", text)
-        .encode("ascii", "ignore")
-        .decode("utf-8")
-        .lower()
-        .strip()
-    )
+    """Transforme 'Lycan dans la Nuit' en 'lycan_dans_la_nuit'."""
+    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("utf-8").lower().strip()
     text = re.sub(r"[^a-z0-9]+", "_", text)
     text = re.sub(r"_+", "_", text).strip("_")
     return text or "audio"
 
 
-def download_audio_with_custom_name(first_value: str, second_value: str):
-    if is_youtube_link(first_value):
-        url = first_value
-        display_name = second_value
-    else:
-        display_name = first_value
-        url = second_value
+def _check_info(info: dict[str, Any]) -> None:
+    if info.get("_type") == "playlist" or info.get("entries"):
+        raise LinkError("Ce lien est une playlist : mets le lien d'un seul morceau")
+    if info.get("is_live") or info.get("live_status") in {"is_live", "is_upcoming"}:
+        raise LinkError("Les directs ne sont pas acceptés")
+    duration = info.get("duration")
+    if duration and duration > MAX_DURATION_SECONDS:
+        raise LinkError(f"Morceau trop long ({MAX_DURATION_SECONDS // 60} min maximum)")
 
-    if not is_youtube_link(url):
-        raise ValueError(f"Lien refusé (pas YouTube) : {url}")
 
-    file_slug = slugify(display_name)
-    output_dir = DOWNLOAD_DIR
-    output_dir.mkdir(parents=True, exist_ok=True)
+def check_link(url: str) -> None:
+    """Vérifie, sans rien télécharger, que le lien mène à un morceau convertible."""
+    if not is_downloadable_link(url):
+        raise LinkError("Seuls les liens YouTube et SoundCloud sont acceptés")
+    try:
+        with yt_dlp.YoutubeDL({**_COMMON_OPTS, "skip_download": True, "extract_flat": "in_playlist"}) as ydl:  # pyright: ignore
+            info = ydl.extract_info(url, download=False)
+    except yt_dlp.utils.DownloadError as exc:  # pyright: ignore
+        raise LinkError("Lien illisible : morceau privé, supprimé ou introuvable") from exc
+    _check_info(info or {})
 
-    output_path = output_dir / file_slug
 
+def _reject_unsuitable(info: dict[str, Any], *, incomplete: bool = False) -> str | None:
+    """match_filter de yt-dlp : renvoyer un message annule le téléchargement."""
+    try:
+        _check_info(info)
+    except LinkError as exc:
+        return str(exc)
+    return None
+
+
+def download_audio(url: str, display_name: str) -> str:
+    """Télécharge et convertit en MP3 ; renvoie le nom du fichier créé dans DOWNLOAD_DIR."""
+    if not is_downloadable_link(url):
+        raise LinkError(f"Lien refusé (ni YouTube ni SoundCloud) : {url}")
+
+    output_path = DOWNLOAD_DIR / slugify(display_name)
     ydl_opts = {
+        **_COMMON_OPTS,
         "format": "bestaudio/best",
         "outtmpl": f"{output_path}.%(ext)s",
-        "postprocessors": [
-            {
-                "key": "FFmpegExtractAudio",
-                "preferredcodec": "mp3",
-                "preferredquality": "192",
-            }
-        ],
-        "noplaylist": True,
-        "quiet": True,
-        "no_warnings": True,
+        "max_filesize": MAX_FILESIZE_BYTES,
+        # Revérifié au téléchargement : le morceau a pu changer depuis la proposition
+        "match_filter": _reject_unsuitable,
+        "postprocessors": [{"key": "FFmpegExtractAudio", "preferredcodec": "mp3", "preferredquality": "192"}],
     }
-
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:  # pyright: ignore
         ydl.download([url])
 
-    final_file = output_dir / f"{file_slug}.mp3"
-    if final_file.exists():
-        return final_file.name
-
     for extension in [".mp3", ".m4a", ".webm", ".aac", ".opus"]:
-        candidate = output_dir / f"{file_slug}{extension}"
+        candidate = output_path.with_name(output_path.name + extension)
         if candidate.exists():
             return candidate.name
+    raise LinkError(f"Aucun fichier audio obtenu pour {url}")
 
-    return f"{file_slug}.mp3"
 
-
-# --- TEST RAPIDE ---
 if __name__ == "__main__":
-    url_test = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
-    nom_entree = "Lycan dans la Nuit"
-
-    nom_entree = input("Nom de la musique à afficher : ")
-    url_test = input("URL de la vidéo YouTube : ")
-
-    nom_fichier = download_audio_with_custom_name(url_test, nom_entree)
-    print(f"✅ Fichier créé : {nom_fichier}")
+    lien = input("Lien YouTube ou SoundCloud : ")
+    check_link(lien)
+    print(f"✅ Fichier créé : {download_audio(lien, input('Nom du morceau : '))}")

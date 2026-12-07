@@ -23,7 +23,44 @@
       </div>
     </div>
 
-    <!-- SECTION 2 : TOUTES LES MUSIQUES -->
+    <!-- SECTION 2 : SONS À VALIDER -->
+    <section class="mb-10">
+      <div class="page-card-div">
+        <h2 class="page-card-title">À valider ({{ pendingTracks.length }})</h2>
+      </div>
+      <p v-if="pendingTracks.length === 0" class="text-sm text-gray-500">Aucun son en attente 🎉</p>
+      <div class="flex flex-col gap-3">
+        <div v-for="track in pendingTracks" :key="track.id" class="bg-[#1e1e1e] border border-orange-500/20 p-4 rounded-xl flex flex-col gap-3">
+          <div class="flex items-start gap-4">
+            <img v-if="track.cover" :src="mediaUrl(track.cover)" alt="" class="w-14 h-14 rounded-lg object-cover shrink-0" />
+            <div class="flex flex-col min-w-0 flex-1">
+              <span class="font-bold truncate">{{ track.titre }}</span>
+              <span class="text-sm text-gray-500">Par {{ getNomByOrgId(track.organisation_id) }} · proposé le {{ formatDate(track.date_creation) }}</span>
+              <a v-if="track.lien_ext" :href="track.lien_ext" target="_blank" rel="noopener noreferrer"
+                 class="text-xs text-blue-400 hover:underline truncate">{{ track.lien_ext }}</a>
+            </div>
+          </div>
+          <!-- Écoute avant validation (les liens YouTube seuls se vérifient via le lien) -->
+          <audio v-if="track.audio_url" :src="mediaUrl(track.audio_url)" controls preload="none" class="w-full h-10"></audio>
+          <div class="flex flex-wrap gap-2 justify-end">
+            <button @click="router.push(`/moderation/edit/${track.id}`)"
+              class="inline-flex items-center gap-1.5 bg-[#2a2a2a] hover:bg-[#333] px-3 py-2 rounded-lg text-sm text-blue-400">
+              <EditIcon class="w-4 h-4" /> Modifier
+            </button>
+            <button @click="setTrackStatus(track, StatutMusique.REFUSEE)" :disabled="busyTrackId === track.id"
+              class="inline-flex items-center gap-1.5 bg-red-500/10 hover:bg-red-500/20 px-3 py-2 rounded-lg text-sm font-bold text-red-400 disabled:opacity-50">
+              <XIcon class="w-4 h-4" /> Refuser
+            </button>
+            <button @click="setTrackStatus(track, StatutMusique.VALIDEE)" :disabled="busyTrackId === track.id"
+              class="inline-flex items-center gap-1.5 bg-green-500/15 hover:bg-green-500/25 px-3 py-2 rounded-lg text-sm font-bold text-green-400 disabled:opacity-50">
+              <CheckIcon class="w-4 h-4" /> Valider
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3 : TOUTES LES MUSIQUES -->
     <section class="mb-10">
       <div class="page-card-div">
         <h2 class="page-card-title">Catalogue complet</h2>
@@ -53,7 +90,7 @@
       </div>
     </section>
 
-    <!-- SECTION 3 : ORGANISATIONS (Clubs/Assos) -->
+    <!-- SECTION 4 : ORGANISATIONS (Clubs/Assos) -->
     <section class="mb-10">
       <div class="page-card-div flex flex-space-between align-items-center gap-4 mb-4">
         <h2 class="page-card-title">Clubs & Assos</h2>
@@ -88,8 +125,8 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { ShieldCheck as ShieldCheckIcon, Edit as EditIcon } from 'lucide-vue-next'
-import { apiFetch } from '@/utils/api'
+import { ShieldCheck as ShieldCheckIcon, Edit as EditIcon, Check as CheckIcon, X as XIcon } from 'lucide-vue-next'
+import { apiFetch, mediaUrl } from '@/utils/api'
 import { StatutMusique, StatutOrganisation, type Musique, type Organisation } from '@/types'
 
 const router = useRouter()
@@ -137,6 +174,36 @@ onMounted(async () => {
   await fetchAllTracks()
   await fetchAllOrg()
 })
+// Les plus anciennes propositions d'abord (file d'attente)
+const pendingTracks = computed(() =>
+  allTracks.value
+    .filter((t) => t.status === StatutMusique.EN_ATTENTE)
+    .sort((a, b) => String(a.date_creation).localeCompare(String(b.date_creation))),
+)
+const busyTrackId = ref<number | null>(null)
+
+function formatDate(value: string | Date | null | undefined) {
+  return value ? new Date(value).toLocaleDateString('fr-FR') : ''
+}
+
+async function setTrackStatus(track: Musique, status: StatutMusique) {
+  busyTrackId.value = track.id
+  try {
+    const form = new FormData()
+    form.append('status', status)
+    const res = await apiFetch(`/sons/${track.id}`, { method: 'PATCH', body: form })
+    if (!res.ok) throw new Error(`Erreur ${res.status}`)
+    track.status = status
+    saveStatusMessage.value =
+      status === StatutMusique.VALIDEE ? `« ${track.titre} » est en ligne.` : `« ${track.titre} » a été refusé.`
+  } catch (error) {
+    console.error(error)
+    alert('La mise à jour du statut a échoué, réessaie.')
+  } finally {
+    busyTrackId.value = null
+  }
+}
+
 const tracksEnAttente = computed(() =>
   allTracks.value.filter((t) => t.status === StatutMusique.EN_ATTENTE).length
 )

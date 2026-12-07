@@ -1,5 +1,5 @@
 """
-File de téléchargement des MP3 YouTube, exécutée en arrière-plan.
+File de téléchargement des MP3 (liens YouTube / SoundCloud), exécutée en arrière-plan.
 
 Avant : le téléchargement se faisait pendant la requête HTTP. Avec 20 personnes
 sur la page d'accueil, le même son pouvait être téléchargé 20 fois en parallèle
@@ -17,9 +17,9 @@ from concurrent.futures import ThreadPoolExecutor
 
 from sqlmodel import Session, select
 
-from models.models import Musique
-from services.audio_dowloader import download_audio_with_custom_name
-from services.links import is_youtube_link
+from models.models import Musique, StatutMusique
+from services.audio_dowloader import download_audio
+from services.links import is_downloadable_link
 
 logger = logging.getLogger(__name__)
 
@@ -37,8 +37,11 @@ LOCK_DIR.mkdir(parents=True, exist_ok=True)
 def needs_download(musique: Musique) -> bool:
     if musique.audio_url and musique.audio_url.strip():
         return False
+    # Uniquement les sons validés : un lien refusé par la modération n'occupe jamais le serveur
+    if musique.status != StatutMusique.VALIDEE:
+        return False
     # Domaine vérifié en parsant l'URL (avant : "youtube.com" n'importe où dans le texte suffisait)
-    return is_youtube_link(musique.lien_ext)
+    return is_downloadable_link(musique.lien_ext)
 
 
 def _download(musique_id: int) -> None:
@@ -56,7 +59,7 @@ def _download(musique_id: int) -> None:
             if musique is None or not needs_download(musique):
                 return
             # L'id dans le nom garantit un fichier unique par son (même titre = pas d'écrasement)
-            filename = download_audio_with_custom_name(musique.lien_ext or "", f"{musique.titre} {musique_id}")
+            filename = download_audio(musique.lien_ext or "", f"{musique.titre} {musique_id}")
             musique.audio_url = f"media/uploads/audio/{filename}"
             session.add(musique)
             session.commit()
@@ -81,12 +84,15 @@ def schedule_download(musique: Musique) -> None:
 
 
 def schedule_missing_downloads() -> None:
-    """Au démarrage : met en file tous les sons YouTube sans MP3 (sans bloquer le lancement)."""
+    """Au démarrage : met en file tous les sons validés sans MP3 (sans bloquer le lancement)."""
     from core.db import engine
 
     with Session(engine) as session:
         tracks = session.exec(
-            select(Musique).where(Musique.date_suppression == None)  # noqa: E711
+            select(Musique).where(
+                Musique.date_suppression == None,  # noqa: E711
+                Musique.status == StatutMusique.VALIDEE,
+            )
         ).all()
         for track in tracks:
             schedule_download(track)

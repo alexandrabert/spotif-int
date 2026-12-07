@@ -15,6 +15,7 @@ import os
 
 from api import (  # noqa: E402
     # admin,
+    auth,
     sons,
     organisations as org,
     playlist, 
@@ -51,7 +52,7 @@ FRONTEND_ORIGINS = [
 app.add_middleware(
     CORSMiddleware,
     allow_origins=FRONTEND_ORIGINS,
-    allow_credentials=False,  # l'auth passe par le header Authorization, pas par cookie
+    allow_credentials=False,  # site et API à la même adresse (proxy) : pas besoin de CORS avec cookies
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -73,6 +74,7 @@ app.mount("/audio", StaticFiles(directory=audio_path), name="audio")
 app.mount("/covers", StaticFiles(directory=cover_path), name="covers")
 
 
+app.include_router(auth.router)
 app.include_router(sons.router)
 app.include_router(org.router)
 app.include_router(user.router)

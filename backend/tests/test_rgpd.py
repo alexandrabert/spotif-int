@@ -36,4 +36,6 @@ def test_suppression_de_compte(client):
 
     # Se reconnecter recrée un compte vide
     nouveau = client.get("/users/current", headers=headers)
-    assert nouveau.status_code == 200 and nouveau.json()["id"] != user_id
+    assert nouveau.status_code == 200
+    assert client.get("/users/me/likes", headers=headers).json() == []
+    assert client.get("/playlists/list", headers=headers).json() == []

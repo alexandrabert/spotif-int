@@ -2,23 +2,25 @@ import logging
 from typing import List, Optional, Any, cast
 import unicodedata
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
-from sqlmodel import Session, select, col
+from sqlmodel import Session, SQLModel, select, col, func
 from core.db import get_session
-from core.auth import get_token_claims, is_admin, require_admin
-from sqlalchemy import update as sa_update
+from core.auth import get_current_user, get_token_claims, is_admin, require_admin
+from sqlalchemy import delete as sa_delete, update as sa_update
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import joinedload
 import random
 
 from services.download_queue import schedule_download, schedule_missing_downloads
+from services.audio_dowloader import LinkError, check_link
 from services.links import is_allowed_link
-from services.uploads import save_audio, save_cover
+from services.uploads import delete_cover, save_audio, save_cover
 
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
 # Import de tes modèles depuis ton fichier principal (à adapter selon l'arborescence)
-from models.models import Musique, Organisation, PlaylistMusique, User, StatutMusique, TypeOrganisation, Vedette, StatutOrganisation  # noqa: E402
+from models.models import LikedMusique, Musique, Organisation, PlaylistMusique, User, StatutMusique, TypeOrganisation, Vedette, StatutOrganisation  # noqa: E402
 
 router = APIRouter(prefix="/sons", tags=["Sons"])
 
@@ -236,6 +238,103 @@ def get_sons_par_organisation(org_id: int, session: Session = Depends(get_sessio
     result = session.exec(statement).all()
     return _apply_fallback_covers(list(result))
 
+# --- PROPOSITION D'UN SON (utilisateurs connectés) ---
+TITRE_MIN, TITRE_MAX = 2, 120
+MAX_PENDING_PER_USER = 5  # propositions en attente max par personne (anti-spam, disque)
+
+
+@router.post("", response_model=Musique, status_code=201)
+def proposer_son(
+    titre: str = Form(...),
+    organisation_id: int = Form(...),
+    lien_ext: Optional[str] = Form(None),
+    audio_file: Optional[UploadFile] = File(None),
+    cover_file: Optional[UploadFile] = File(None),
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Propose un son : il est créé « en attente » et n'apparaît qu'après validation.
+    Source obligatoire : un fichier audio, ou un lien YouTube / SoundCloud
+    (converti en MP3 après validation). Avec un fichier, le lien est juste affiché.
+    """
+    titre = " ".join(titre.split())
+    if not TITRE_MIN <= len(titre) <= TITRE_MAX:
+        raise HTTPException(status_code=400, detail=f"Le titre doit faire entre {TITRE_MIN} et {TITRE_MAX} caractères")
+
+    organisation = session.get(Organisation, organisation_id)
+    if (
+        organisation is None
+        or organisation.status != StatutOrganisation.PUBLIC
+        or organisation.date_suppression is not None
+    ):
+        raise HTTPException(status_code=400, detail="Organisation inconnue")
+
+    lien_ext = (lien_ext or "").strip() or None
+    if lien_ext and not is_allowed_link(lien_ext):
+        raise HTTPException(status_code=400, detail="Lien non accepté : seuls YouTube et SoundCloud sont autorisés")
+
+    has_audio = audio_file is not None and bool(audio_file.filename)
+    if not has_audio and not lien_ext:
+        raise HTTPException(status_code=400, detail="Ajoute un fichier audio ou un lien YouTube / SoundCloud")
+
+    pending = session.exec(
+        select(func.count())
+        .select_from(Musique)
+        .where(
+            Musique.uploader_id == current_user.id,
+            Musique.status == StatutMusique.EN_ATTENTE,
+            Musique.date_suppression == None,  # noqa: E711
+        )
+    ).one()
+    if pending >= MAX_PENDING_PER_USER:
+        raise HTTPException(
+            status_code=429,
+            detail=f"Tu as déjà {MAX_PENDING_PER_USER} sons en attente de validation : attends qu'ils soient traités",
+        )
+
+    if lien_ext and not has_audio:
+        # Le MP3 ne sera tiré du lien qu'après validation : on vérifie dès maintenant qu'il est convertible
+        try:
+            check_link(lien_ext)
+        except LinkError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+
+    # Fichiers validés (format, taille, contenu) puis enregistrés sous un nom aléatoire
+    audio_url = save_audio(audio_file) if has_audio and audio_file is not None else None
+    cover = save_cover(cover_file) if cover_file is not None and cover_file.filename else None
+
+    musique = Musique(
+        titre=titre,
+        organisation_id=organisation_id,
+        lien_ext=lien_ext,
+        audio_url=audio_url,
+        cover=cover,
+        status=StatutMusique.EN_ATTENTE,  # jamais choisi par l'utilisateur
+        uploader_id=current_user.id or 0,
+    )
+    session.add(musique)
+    session.commit()
+    session.refresh(musique)
+    logger.info("Son %s proposé par l'utilisateur %s", musique.id, current_user.id)
+    return musique
+
+
+@router.get("/mine", response_model=List[Musique])
+def mes_propositions(
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Sons proposés par l'utilisateur connecté, quel que soit leur statut."""
+    statement = (
+        select(Musique)
+        .options(joinedload(cast(Any, Musique.organisation)).joinedload(cast(Any, Organisation.parent)))
+        .where(Musique.uploader_id == current_user.id, Musique.date_suppression == None)  # noqa: E711
+        .order_by(col(Musique.date_creation).desc())
+    )
+    return _apply_fallback_covers(list(session.exec(statement).all()))
+
+
 @router.get("/admin/all", response_model=List[Musique])
 def get_all_sons_admin(
     session: Session = Depends(get_session),
@@ -292,6 +391,7 @@ def update_son(
     vues: Optional[int] = Form(None),
     audio_file: Optional[UploadFile] = File(None),
     cover_file: Optional[UploadFile] = File(None),
+    remove_cover: bool = Form(False),
     session: Session = Depends(get_session),
     _admin: User = Depends(require_admin),
 ):
@@ -314,46 +414,87 @@ def update_son(
         db_son.vues = vues
 
     coerced_status = _coerce_status(status)
+    if status is not None and coerced_status is None:
+        raise HTTPException(status_code=400, detail="Statut inconnu")
     if coerced_status is not None:
         db_son.status = coerced_status
 
     # Validation (format, taille, contenu) + nom unique ; erreur 413/415 sinon
     if audio_file is not None and audio_file.filename:
         db_son.audio_url = save_audio(audio_file)
+    # Les utilisateurs ne peuvent pas changer la cover d'un son envoyé : seuls les admins, ici
+    old_cover = db_son.cover
     if cover_file is not None and cover_file.filename:
         db_son.cover = save_cover(cover_file)
+    elif remove_cover:
+        db_son.cover = None  # le logo de l'organisation sera affiché à la place
 
     session.add(db_son)
     session.commit()
     session.refresh(db_son)
+    if old_cover != db_son.cover:
+        delete_cover(old_cover)
+    # Son validé avec seulement un lien YouTube : le MP3 est téléchargé maintenant
+    schedule_download(db_son)
     return db_son
 
 
-def _increment_likes(session: Session, son_id: int, delta: int) -> int:
-    """
-    Mise à jour atomique en SQL (liked = liked + 1) : avec plusieurs personnes
-    qui likent en même temps, aucun like n'est perdu (contrairement à lire puis écrire).
-    """
-    result = session.execute(
-        sa_update(Musique)
-        .where(col(Musique.id) == son_id)
-        .where(col(Musique.liked) + delta >= 0)
-        .values(liked=col(Musique.liked) + delta)
-    )
+class LikeState(SQLModel):
+    liked: bool
+    likes: int
+
+
+def _like_state(session: Session, son_id: int, liked: bool) -> LikeState:
     session.commit()
     db_son = session.get(Musique, son_id)
-    if not db_son:
+    return LikeState(liked=liked, likes=db_son.liked if db_son else 0)
+
+
+def _get_visible_son(session: Session, son_id: int) -> Musique:
+    db_son = session.get(Musique, son_id)
+    if not db_son or db_son.status != StatutMusique.VALIDEE or db_son.date_suppression is not None:
         raise HTTPException(status_code=404, detail="Son introuvable")
-    if result.rowcount == 0 and delta > 0:
-        raise HTTPException(status_code=409, detail="Like non enregistré")
-    return db_son.liked
+    return db_son
 
 
-@router.post("/{son_id}/like")
-def like_son(son_id: int, session: Session = Depends(get_session)):
-    return {"status": "success", "new_likes": _increment_likes(session, son_id, +1)}
+@router.put("/{son_id}/like", response_model=LikeState)
+def like_son(
+    son_id: int,
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Like (= ajout aux « Titres likés »). La clé primaire (user_id, musique_id) garantit
+    un seul like par personne : liker deux fois ne change rien, même en double-cliquant.
+    """
+    _get_visible_son(session, son_id)
+    inserted = session.execute(
+        sqlite_insert(LikedMusique)
+        .values(user_id=current_user.id, musique_id=son_id)
+        .on_conflict_do_nothing()
+    )
+    if inserted.rowcount == 1:
+        # Compteur mis à jour en SQL, dans la même transaction que le like
+        session.execute(sa_update(Musique).where(col(Musique.id) == son_id).values(liked=col(Musique.liked) + 1))
+    return _like_state(session, son_id, liked=True)
 
 
-@router.post("/{son_id}/unlike")
-def unlike_son(son_id: int, session: Session = Depends(get_session)):
-    return {"status": "success", "new_likes": _increment_likes(session, son_id, -1)}
+@router.delete("/{son_id}/like", response_model=LikeState)
+def unlike_son(
+    son_id: int,
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Retire le like (et donc le son des « Titres likés ») ; sans effet s'il n'y en avait pas."""
+    deleted = session.execute(
+        sa_delete(LikedMusique).where(
+            col(LikedMusique.user_id) == current_user.id, col(LikedMusique.musique_id) == son_id
+        )
+    )
+    if deleted.rowcount == 1:
+        session.execute(
+            sa_update(Musique)
+            .where(col(Musique.id) == son_id, col(Musique.liked) > 0)
+            .values(liked=col(Musique.liked) - 1)
+        )
+    return _like_state(session, son_id, liked=False)

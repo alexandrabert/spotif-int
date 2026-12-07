@@ -4,10 +4,13 @@ import io
 from pathlib import Path
 from typing import BinaryIO
 
-from PIL import Image
+from PIL import Image, ImageOps
 
-
-OUTPUT_SIZE = (250, 250)
+# Assez net pour le lecteur plein écran (les covers sont affichées en carré)
+OUTPUT_SIZE = (600, 600)
+BACKGROUND = (18, 18, 18)  # fond du site, sous les zones transparentes
+# Un PNG de 5 Mo peut annoncer 30 000 x 30 000 px : refusé avant de le décoder en mémoire
+MAX_PIXELS = 40_000_000
 OUTPUT_DIR = Path(__file__).resolve().parents[1] / "media" / "uploads" / "covers"
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -21,7 +24,7 @@ def _slugify(name: str) -> str:
 
 def process_image_file(file: BinaryIO, original_name: str, output_dir: Path | None = None) -> str:
     """
-    Prend un fichier image PNG/JPEG, le redimensionne en 250x250px et le sauvegarde en WebP.
+    Prend un fichier image PNG/JPEG/WebP, le recadre en carré 600x600px et le sauvegarde en WebP.
     Si l'image est un SVG, la copie telle quelle sans transformation.
     Retourne le nom du fichier enregistré (sans chemin).
     """
@@ -39,15 +42,17 @@ def process_image_file(file: BinaryIO, original_name: str, output_dir: Path | No
         return output_path.name
 
     file.seek(0)
-    image = Image.open(file)
-    image = image.convert("RGB")
-    image.thumbnail(OUTPUT_SIZE, Image.Resampling.LANCZOS)
-
-    # On centre le crop si besoin pour obtenir exactement 250x250px
-    canvas = Image.new("RGB", OUTPUT_SIZE, (255, 255, 255))
-    left = (OUTPUT_SIZE[0] - image.width) // 2
-    top = (OUTPUT_SIZE[1] - image.height) // 2
-    canvas.paste(image, (left, top))
+    with Image.open(file) as source:
+        if source.width * source.height > MAX_PIXELS:
+            raise ValueError("Image trop grande")
+        source.load()
+        image = ImageOps.exif_transpose(source)  # photos de téléphone prises de côté
+    if image.mode in ("RGBA", "LA", "P"):
+        image = image.convert("RGBA")
+        background = Image.new("RGBA", image.size, BACKGROUND + (255,))
+        image = Image.alpha_composite(background, image)
+    # Recadrage carré centré (comme l'affichage), sans bandes autour de l'image
+    canvas = ImageOps.fit(image.convert("RGB"), OUTPUT_SIZE, Image.Resampling.LANCZOS)
 
     output_path = output_root / f"{filename_base}.webp"
     buffer = io.BytesIO()

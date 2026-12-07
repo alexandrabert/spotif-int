@@ -33,6 +33,8 @@ class Organisation(SQLModel, table=True):
 
     logo: Optional[str] = Field(default=None)
     status: StatutOrganisation = Field(default=StatutOrganisation.PUBLIC)
+    # Liste de campagne qui a gagné l'élection : affichée avec le tag « Mandat »
+    elue: bool = Field(default=False)
 
     @property
     def statut(self) -> StatutOrganisation:

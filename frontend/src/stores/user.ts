@@ -2,12 +2,14 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import type { User } from '@/types'
 import { apiFetch } from '@/utils/api'
+import { musicLikeStore } from './likes'
 import {
-  keycloak,
-  isAuthenticated as hasKeycloakSession,
+  isAuthenticated as hasSession,
+  redirectToLogin,
+  endSession,
   startDevAdminSession,
   endDevAdminSession,
-} from '@/auth/keycloak'
+} from '@/auth/session'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<User | null>(null)
@@ -17,13 +19,14 @@ export const useAuthStore = defineStore('auth', () => {
 
   /** Charge le profil depuis l'API (le backend crée le compte au premier login). */
   async function fetchProfile() {
-    if (!hasKeycloakSession()) {
+    if (!hasSession()) {
       user.value = null
       return
     }
     try {
       const res = await apiFetch('/users/current')
       user.value = res.ok ? await res.json() : null
+      if (user.value) await musicLikeStore().load()
     } catch (error) {
       console.error('Impossible de charger le profil :', error)
       user.value = null
@@ -32,14 +35,10 @@ export const useAuthStore = defineStore('auth', () => {
 
   /** Redirige vers la page de connexion MiNET. */
   function login(redirectPath = '/accueil') {
-    if (!keycloak) {
-      alert("La connexion MiNET n'est pas encore configurée (frontend/.env.local).")
-      return
-    }
-    return keycloak.login({ redirectUri: `${window.location.origin}${redirectPath}` })
+    redirectToLogin(redirectPath)
   }
 
-  /** Accès admin temporaire (dev uniquement, voir auth/keycloak.ts). */
+  /** Accès admin temporaire (dev uniquement, voir auth/session.ts). */
   async function loginAsDevAdmin() {
     startDevAdminSession()
     await fetchProfile()
@@ -47,13 +46,10 @@ export const useAuthStore = defineStore('auth', () => {
     return isAuthenticated.value
   }
 
-  function logout() {
+  async function logout() {
     user.value = null
-    if (endDevAdminSession()) {
-      window.location.href = '/login'
-      return
-    }
-    return keycloak?.logout({ redirectUri: `${window.location.origin}/login` })
+    if (!endDevAdminSession()) await endSession()
+    window.location.href = '/login'
   }
 
   /** Droit à l'effacement : supprime le compte Spotif'INT et toutes ses données. */

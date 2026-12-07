@@ -1,8 +1,8 @@
 """
 Authentification via le Keycloak de MiNET (OpenID Connect).
 
-Le frontend obtient un access token (JWT) auprès de Keycloak et l'envoie
-dans le header `Authorization: Bearer <token>`. Ici on :
+Le frontend obtient un access token (JWT) via le backend (voir api/auth.py) et
+l'envoie dans le header `Authorization: Bearer <token>`. Ici on :
   1. vérifie la signature du JWT avec les clés publiques (JWKS) du realm,
   2. vérifie l'émetteur (issuer), l'expiration et le client (azp),
   3. crée / met à jour l'utilisateur local correspondant.
@@ -32,6 +32,13 @@ KEYCLOAK_REALM = os.getenv("KEYCLOAK_REALM", "")
 KEYCLOAK_CLIENT_ID = os.getenv("KEYCLOAK_CLIENT_ID", "")
 # Rôle Keycloak (realm ou client) qui donne les droits de modération
 KEYCLOAK_ADMIN_ROLE = os.getenv("KEYCLOAK_ADMIN_ROLE", "spotifint-admin")
+# Groupes MiNET qui donnent aussi les droits de modération
+# (cluster-dev = équipe dev / LDAP, cluster-prod = équipe prod)
+ADMIN_GROUPS = {
+    group.strip().strip("/")
+    for group in os.getenv("KEYCLOAK_ADMIN_GROUPS", "cluster-dev,cluster-prod").split(",")
+    if group.strip()
+}
 
 # --- ACCÈS ADMIN TEMPORAIRE (développement uniquement) ---
 # Si DEV_ADMIN_TOKEN est défini dans backend/.env, ce jeton donne les droits admin,
@@ -49,7 +56,12 @@ if DEV_ADMIN_TOKEN:
 
 ISSUER = f"{KEYCLOAK_URL}/realms/{KEYCLOAK_REALM}"
 JWKS_URL = f"{ISSUER}/protocol/openid-connect/certs"
+USERINFO_URL = f"{ISSUER}/protocol/openid-connect/userinfo"
 JWKS_CACHE_SECONDS = 3600
+GROUPS_CACHE_SECONDS = 300
+
+# Groupes lus via /userinfo quand ils ne sont pas dans le token : {sub: (groupes, date)}
+_groups_cache: dict[str, tuple[list[str], float]] = {}
 
 _jwks_cache: dict[str, Any] = {"keys": None, "fetched_at": 0.0}
 _jwks_lock = threading.Lock()  # un seul téléchargement des clés à la fois
@@ -144,9 +156,45 @@ def _token_roles(claims: dict[str, Any]) -> set[str]:
     return roles
 
 
+def _token_groups(claims: dict[str, Any]) -> set[str]:
+    """Groupes Keycloak : « /cluster-dev » (chemin complet) ou « cluster-dev »."""
+    groups = set()
+    for group in claims.get("groups") or []:
+        name = str(group).strip("/")
+        groups.add(name)
+        groups.add(name.rsplit("/", 1)[-1])  # sous-groupe : « minet/cluster-dev » → « cluster-dev »
+    return groups
+
+
 def is_admin(claims: dict[str, Any]) -> bool:
-    """Le rôle admin vient uniquement de Keycloak (retrait du rôle chez MiNET = effet immédiat)."""
-    return KEYCLOAK_ADMIN_ROLE in _token_roles(claims)
+    """
+    Admin = membre d'un groupe MiNET autorisé (cluster-dev / cluster-prod) ou rôle spotifint-admin.
+    Les droits viennent uniquement de Keycloak : un retrait chez MiNET prend effet tout de suite.
+    """
+    return KEYCLOAK_ADMIN_ROLE in _token_roles(claims) or bool(ADMIN_GROUPS & _token_groups(claims))
+
+
+def _add_groups_from_userinfo(claims: dict[str, Any], token: str) -> None:
+    """
+    Si le client Keycloak ne met pas les groupes dans le token, on les demande
+    à /userinfo (comme user_info.get("groups") côté MiNET). Mis en cache 5 min.
+    """
+    if "groups" in claims:
+        return
+    sub = claims.get("sub", "")
+    cached = _groups_cache.get(sub)
+    if cached and time.time() - cached[1] < GROUPS_CACHE_SECONDS:
+        claims["groups"] = cached[0]
+        return
+    groups: list[str] = []
+    try:
+        response = httpx.get(USERINFO_URL, headers={"Authorization": f"Bearer {token}"}, timeout=5)
+        response.raise_for_status()
+        groups = list(response.json().get("groups") or [])
+    except (httpx.HTTPError, ValueError) as exc:
+        logger.warning("Groupes Keycloak illisibles (/userinfo): %s", exc)
+    _groups_cache[sub] = (groups, time.time())
+    claims["groups"] = groups
 
 
 def _get_or_create_user(session: Session, claims: dict[str, Any]) -> User:
@@ -215,7 +263,9 @@ def get_token_claims(
     dev_claims = _dev_admin_claims(credentials.credentials, request)
     if dev_claims is not None:
         return dev_claims
-    return decode_token(credentials.credentials)
+    claims = decode_token(credentials.credentials)
+    _add_groups_from_userinfo(claims, credentials.credentials)
+    return claims
 
 
 def get_optional_user(
@@ -239,7 +289,7 @@ def require_admin(
     user: User = Depends(get_current_user),
     claims: Optional[dict[str, Any]] = Depends(get_token_claims),
 ) -> User:
-    """Exige le rôle Keycloak d'administration (modération)."""
+    """Exige les droits d'administration (groupe MiNET ou rôle Keycloak)."""
     if not claims or not is_admin(claims):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Droits administrateur requis")
     return user

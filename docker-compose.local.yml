@@ -7,12 +7,7 @@ services:
   backend:
     build: ./backend
   web:
-    build:
-      context: ./frontend
-      args:
-        VITE_KEYCLOAK_URL: ${KEYCLOAK_URL:-}
-        VITE_KEYCLOAK_REALM: ${KEYCLOAK_REALM:-}
-        VITE_KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-spotifint}
+    build: ./frontend
     ports: !override
       - "8080:80"
       - "8443:443"

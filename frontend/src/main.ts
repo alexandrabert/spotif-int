@@ -3,7 +3,7 @@ import { createPinia } from 'pinia'
 import App from './App.vue'
 import './assets/main.css' // Ton fichier contenant @tailwind base; etc.
 import router from './router'
-import { initKeycloak } from './auth/keycloak'
+import { initSession } from './auth/session'
 import { useAuthStore } from './stores/user'
 
 async function bootstrap() {
@@ -13,7 +13,7 @@ async function bootstrap() {
   // On récupère la session MiNET (si elle existe) avant d'activer le router,
   // pour que les gardes de routes connaissent déjà l'utilisateur.
   try {
-    await initKeycloak()
+    await initSession()
     await useAuthStore().fetchProfile()
   } catch (error) {
     // Quoi qu'il arrive côté connexion, on affiche l'application

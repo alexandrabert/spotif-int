@@ -32,8 +32,21 @@ def is_allowed_link(url: str) -> bool:
     return hostname is not None and _matches(hostname, ALLOWED_DOMAINS)
 
 
-def is_youtube_link(url: Optional[str]) -> bool:
+def _link_matches(url: Optional[str], domains: set[str]) -> bool:
     if not url:
         return False
     hostname = _hostname(url)
-    return hostname is not None and _matches(hostname, YOUTUBE_DOMAINS)
+    return hostname is not None and _matches(hostname, domains)
+
+
+def is_youtube_link(url: Optional[str]) -> bool:
+    return _link_matches(url, YOUTUBE_DOMAINS)
+
+
+def is_soundcloud_link(url: Optional[str]) -> bool:
+    return _link_matches(url, SOUNDCLOUD_DOMAINS)
+
+
+def is_downloadable_link(url: Optional[str]) -> bool:
+    """Liens dont le serveur sait tirer un MP3 (yt-dlp)."""
+    return is_youtube_link(url) or is_soundcloud_link(url)

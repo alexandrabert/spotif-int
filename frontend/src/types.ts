@@ -28,6 +28,7 @@ export interface Organisation {
   lien: string | null;
   logo: string | null;
   status: StatutOrganisation;
+  elue?: boolean; // liste de campagne gagnante : tag « Mandat »
   parent_id: number | null;
   date_creation: string; // Date au format ISO (ex: "2023-10-26T10:00:00")
   date_suppression: string | null;

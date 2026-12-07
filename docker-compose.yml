@@ -13,9 +13,12 @@ services:
     image: ${REGISTRY_IMAGE:-spotifint}/backend:${IMAGE_TAG:-latest}
     restart: unless-stopped
     environment:
-      KEYCLOAK_URL: ${KEYCLOAK_URL:-}
-      KEYCLOAK_REALM: ${KEYCLOAK_REALM:-}
+      KEYCLOAK_URL: ${KEYCLOAK_URL:-https://keycloak.minet.net}
+      KEYCLOAK_REALM: ${KEYCLOAK_REALM:-MiNET}
       KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-spotifint}
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?KEYCLOAK_CLIENT_SECRET manquant dans .env}
+      KEYCLOAK_CALLBACK_URI: https://${DOMAIN:-localhost}/api/auth/callback
+      KEYCLOAK_ADMIN_GROUPS: ${KEYCLOAK_ADMIN_GROUPS:-cluster-dev,cluster-prod}
       KEYCLOAK_ADMIN_ROLE: ${KEYCLOAK_ADMIN_ROLE:-spotifint-admin}
       FRONTEND_ORIGINS: https://${DOMAIN:-localhost}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}

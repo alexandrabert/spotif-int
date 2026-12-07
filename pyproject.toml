@@ -19,7 +19,7 @@ dependencies = [
     "sqlmodel>=0.0.38",
     "typescript>=0.0.12",
     "uvicorn>=0.47.0",
-    "yt-dlp>=2026.3.17",
+    "yt-dlp>=2026.12.6",
 ]
 
 [dependency-groups]

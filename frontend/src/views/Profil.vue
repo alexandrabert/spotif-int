@@ -11,10 +11,12 @@
           {{ currentUser.admin ? 'Administrateur' : 'Utilisateur.trice' }}
         </p>
         <div class="mt-3 flex justify-center gap-4 text-sm">
-          <button @click="authStore.logout()" class="text-gray-400 hover:text-white underline">
+          <button @click="authStore.logout()" class="inline-flex items-center gap-1.5 text-gray-400 hover:text-white hover:underline">
+            <LogOut class="w-4 h-4 shrink-0" aria-hidden="true" />
             Se déconnecter
           </button>
-          <button @click="confirmDeleteAccount" class="text-red-400 hover:text-red-300 underline">
+          <button @click="confirmDeleteAccount" class="inline-flex items-center gap-1.5 text-red-400 hover:text-red-300 hover:underline">
+            <Trash2 class="w-4 h-4 shrink-0" aria-hidden="true" />
             Supprimer mon compte
           </button>
         </div>
@@ -39,24 +41,25 @@
 
         <!-- Grille des playlists -->
         <div class="flex gap-6 flex-columns flex-justify-content-space-evenly">
-          <!-- On boucle sur les playlists du store -->
-          <div 
-            v-for="playlist in playlists" 
+          <!-- Titres likés : toujours présente, remplie par le bouton cœur -->
+          <div
+            class="flex flex-col items-center gap-2 cursor-pointer w-28"
+            @click="router.push(`/playlist/${LIKED_PLAYLIST_ID}`)"
+          >
+            <div class="w-full aspect-square rounded-xl bg-gradient-to-br from-[#2566EB] to-[#4FA3F3] flex items-center justify-center">
+              <HeartIcon class="w-11 h-11 md:w-14 md:h-14 text-white" />
+            </div>
+            <span class="font-semibold text-sm">Titres likés</span>
+            <span class="text-xs text-gray-500 -mt-2">{{ likeStore.likedTrackIds.size }} titre{{ likeStore.likedTrackIds.size > 1 ? 's' : '' }}</span>
+          </div>
+
+          <div
+            v-for="playlist in playlists"
             :key="playlist.id"
             class="flex flex-col items-center gap-2 cursor-pointer w-28"
             @click="router.push(`/playlist/${playlist.id}`)"
           >
-            <!-- Cas spécial pour "Titres likés" -->
-            <div 
-              v-if="getPlaylistName(playlist) === 'Titres likés'"
-              class="w-full aspect-square rounded-xl bg-gradient-to-br from-[#2566EB] to-[#4FA3F3] flex items-center justify-center"
-            >
-              <HeartIcon class="w-11 h-11 md:w-14 md:h-14 text-white" />
-            </div>
-
-            <!-- Cas général pour les autres playlists -->
-            <img 
-              v-else
+            <img
               class="w-full aspect-square rounded-xl object-cover bg-[#282828]"
             />
             
@@ -65,6 +68,29 @@
           </div>
         </div>
 
+      </section>
+
+      <!-- Section des sons proposés -->
+      <section class="mt-10">
+        <div class="page-heading">
+          <ListMusic class="page-heading__icon page-heading__icon--gradient" />
+          <h2 class="page-title page-title--section">Mes propositions :</h2>
+        </div>
+        <p v-if="propositions.length === 0" class="text-sm text-gray-500">
+          Tu n'as encore proposé aucun son.
+          <router-link to="/ajouter" class="text-blue-400 hover:underline">Proposer un son</router-link>
+        </p>
+        <ul v-else class="flex flex-col gap-2">
+          <li v-for="son in propositions" :key="son.id" class="flex items-center justify-between gap-3 bg-[#1e1e1e] rounded-lg px-4 py-3">
+            <div class="flex flex-col min-w-0">
+              <span class="font-bold truncate">{{ son.titre }}</span>
+              <span class="text-xs text-gray-500">Proposé le {{ formatDate(son.date_creation) }}</span>
+            </div>
+            <span class="shrink-0 text-xs font-bold px-2.5 py-1 rounded-full" :class="STATUS_LABELS[son.status]?.classes">
+              {{ STATUS_LABELS[son.status]?.label ?? son.status }}
+            </span>
+          </li>
+        </ul>
       </section>
     </div>
     
@@ -78,11 +104,14 @@
 
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
-import { Heart as HeartIcon, Disc3, ShieldCheck } from 'lucide-vue-next'
+import { Heart as HeartIcon, Disc3, ShieldCheck, LogOut, Trash2, ListMusic } from 'lucide-vue-next'
 import FooterInfo from '../components/FooterInfo.vue'
 import { computed, onMounted, ref } from 'vue'
 import { apiFetch } from '@/utils/api'
 import { useAuthStore } from '../stores/user'
+import { musicLikeStore } from '../stores/likes'
+import { LIKED_PLAYLIST_ID } from '@/utils/playlists'
+import { StatutMusique, type Musique } from '@/types'
 
 interface ProfilePlaylist {
   id: number
@@ -93,8 +122,30 @@ interface ProfilePlaylist {
 
 const router = useRouter()
 const authStore = useAuthStore()
+const likeStore = musicLikeStore()
 
 const playlists = ref<ProfilePlaylist[]>([])
+const propositions = ref<Musique[]>([])
+
+const STATUS_LABELS: Record<string, { label: string; classes: string }> = {
+  [StatutMusique.EN_ATTENTE]: { label: 'En attente', classes: 'bg-orange-500/15 text-orange-400' },
+  [StatutMusique.VALIDEE]: { label: 'En ligne', classes: 'bg-green-500/15 text-green-400' },
+  [StatutMusique.REFUSEE]: { label: 'Refusé', classes: 'bg-red-500/15 text-red-400' },
+  [StatutMusique.MASQUEE]: { label: 'Masqué', classes: 'bg-gray-500/15 text-gray-400' },
+}
+
+function formatDate(value: string) {
+  return new Date(value).toLocaleDateString('fr-FR')
+}
+
+async function fetchPropositions() {
+  try {
+    const res = await apiFetch('/sons/mine')
+    propositions.value = res.ok ? await res.json() : []
+  } catch (error) {
+    console.error('Impossible de charger tes propositions :', error)
+  }
+}
 // Le profil vient de Keycloak (via /users/current), chargé au démarrage de l'app
 const currentUser = computed(() => authStore.user)
 
@@ -151,5 +202,6 @@ async function fetchPlaylists() {
 
 onMounted(() => {
   fetchPlaylists()
+  fetchPropositions()
 })
 </script>

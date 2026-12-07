@@ -119,7 +119,21 @@ def get_organisations_parentes(session: Session = Depends(get_session)):
     return session.exec(statement).all()
 
 
-# ⚠️ Les routes fixes (/list, /all-org, /parents) doivent rester AVANT /{org_id}
+@router.get("/choix", response_model=List[Organisation])
+def get_organisations_pour_formulaire(session: Session = Depends(get_session)):
+    """
+    Toutes les organisations publiques (même sans son), pour le formulaire d'ajout :
+    racines (parent_id = null) dans le 1er menu, enfants (clubs, listes...) dans le 2e.
+    """
+    statement = (
+        select(Organisation)
+        .where(Organisation.status == StatutOrganisation.PUBLIC, Organisation.date_suppression == None)  # noqa: E711
+        .order_by(col(Organisation.nom).asc())
+    )
+    return session.exec(statement).all()
+
+
+# ⚠️ Les routes fixes (/list, /all-org, /parents, /choix) doivent rester AVANT /{org_id}
 @router.get("/{org_id}", response_model=Organisation) 
 def getOrganisationById(org_id: int, session: Session = Depends(get_session) # <--- LA CORRECTION EST ICI
 ):

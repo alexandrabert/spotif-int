@@ -7,16 +7,10 @@ RUN npm ci
 
 COPY . .
 
-# Variables lues par Vite AU MOMENT DU BUILD (elles sont intégrées au JavaScript).
 # L'API est servie par le même nginx sous /api → pas de CORS, pas d'URL en dur.
+# (La connexion MiNET est gérée par le backend : aucune config Keycloak ici.)
 ARG VITE_API_URL=/api
-ARG VITE_KEYCLOAK_URL=
-ARG VITE_KEYCLOAK_REALM=
-ARG VITE_KEYCLOAK_CLIENT_ID=spotifint
-ENV VITE_API_URL=$VITE_API_URL \
-    VITE_KEYCLOAK_URL=$VITE_KEYCLOAK_URL \
-    VITE_KEYCLOAK_REALM=$VITE_KEYCLOAK_REALM \
-    VITE_KEYCLOAK_CLIENT_ID=$VITE_KEYCLOAK_CLIENT_ID
+ENV VITE_API_URL=$VITE_API_URL
 
 RUN npm run build-only
 

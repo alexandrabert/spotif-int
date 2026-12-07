@@ -53,18 +53,38 @@ import Musique from '../components/MusiqueBar.vue'
 import { apiFetch } from '@/utils/api'
 import type { Musique as MusiqueType } from '@/types'
 import { musicState } from '@/stores/musics'
+import { musicLikeStore } from '@/stores/likes'
+import { LIKED_PLAYLIST_ID } from '@/utils/playlists'
 
 const router = useRouter()
 const route = useRoute()
 const musicStore = musicState()
 
+const likeStore = musicLikeStore()
+
 const searchQuery = ref('')
 const playlistName = ref('Playlist')
 const tracks = ref<MusiqueType[]>([])
 
+const isLikedPlaylist = computed(() => route.params.id === LIKED_PLAYLIST_ID)
+
+async function loadLikedTracks() {
+  playlistName.value = 'Titres likés'
+  try {
+    const res = await apiFetch('/users/me/likes')
+    if (!res.ok) throw new Error(`Erreur ${res.status}`)
+    tracks.value = await res.json()
+    musicStore.setQueue(tracks.value)
+  } catch (error) {
+    console.error('Impossible de charger les titres likés :', error)
+  }
+}
+
 async function loadPlaylist() {
-  const playlistId = Number(route.params.id)
   tracks.value = []
+  if (isLikedPlaylist.value) return loadLikedTracks()
+
+  const playlistId = Number(route.params.id)
   if (!Number.isInteger(playlistId)) return
 
   try {
@@ -90,7 +110,9 @@ watch(() => route.params.id, loadPlaylist)
 
 const filteredTracks = computed(() => {
   const search = searchQuery.value.trim().toLowerCase()
-  if (!search) return tracks.value
-  return tracks.value.filter((track) => track.titre.toLowerCase().includes(search))
+  // Un son déliké disparaît tout de suite des « Titres likés »
+  const visible = isLikedPlaylist.value ? tracks.value.filter((t) => likeStore.isLiked(t.id)) : tracks.value
+  if (!search) return visible
+  return visible.filter((track) => track.titre.toLowerCase().includes(search))
 })
 </script>

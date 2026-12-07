@@ -19,6 +19,8 @@ os.environ.update(
     KEYCLOAK_REALM="minet",
     KEYCLOAK_CLIENT_ID="spotifint",
     KEYCLOAK_ADMIN_ROLE="spotifint-admin",
+    KEYCLOAK_CLIENT_SECRET="secret-de-test",
+    KEYCLOAK_CALLBACK_URI="https://spotifint.test/api/auth/callback",
     DEV_ADMIN_TOKEN="jeton-admin-de-test",
     LOG_LEVEL="WARNING",
 )
@@ -59,6 +61,7 @@ def _database():
 @pytest.fixture(autouse=True)
 def _fake_keycloak():
     auth._jwks_cache.update(keys={"keys": [_public_jwk]}, fetched_at=time.time())
+    auth._groups_cache.clear()
     yield
 
 
@@ -70,7 +73,7 @@ def _uploads_in_tmp(tmp_path, monkeypatch):
     yield
 
 
-def make_token(sub="uuid-etudiant", username="etudiant", roles=(), **overrides) -> str:
+def make_token(sub="uuid-etudiant", username="etudiant", roles=(), groups=(), **overrides) -> str:
     claims = {
         "iss": ISSUER,
         "sub": sub,
@@ -81,6 +84,8 @@ def make_token(sub="uuid-etudiant", username="etudiant", roles=(), **overrides) 
         "exp": int(time.time()) + 300,
         "realm_access": {"roles": list(roles)},
     }
+    if groups is not None:  # groups=None : token sans claim « groups »
+        claims["groups"] = list(groups)
     claims.update(overrides)
     return jwt.encode(claims, _PRIVATE_PEM, algorithm="RS256", headers={"kid": "test-key"})
 

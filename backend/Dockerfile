@@ -1,6 +1,6 @@
 FROM python:3.15-slim
 
-# FFmpeg : conversion audio des liens YouTube (yt-dlp)
+# FFmpeg : conversion en MP3 des liens YouTube / SoundCloud (yt-dlp)
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg \
     && rm -rf /var/lib/apt/lists/*

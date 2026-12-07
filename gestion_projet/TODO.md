@@ -9,24 +9,30 @@ Légende : `[x]` fait · `[ ]` à faire · 🔴 urgent · 🟠 important · 🟡
 Utiliser le serveur Keycloak de MiNET pour l'authentification (OpenID Connect).
 
 ### Côté MiNET (à demander à Nicolas R)
-- [ ] Obtenir l'URL du Keycloak et le nom du realm
-- [ ] Faire créer un client `spotifint` : *public*, *Standard flow* + PKCE (S256)
-- [ ] Faire déclarer les *Valid redirect URIs* et *Web origins* (dev : `http://localhost:5173/*`, prod : URL du site)
-- [ ] Faire créer le rôle `spotifint-admin` et l'attribuer aux modérateur·ices
-- [ ] Vérifier que le token contient `preferred_username`, `given_name`, `family_name`, `email`
+- [x] URL du Keycloak (`https://keycloak.minet.net`) et realm (`MiNET`)
+- [x] Client `spotifint` créé (confidentiel, comme celui de portail.minet.net)
+- [x] Redirect URI prod : `https://spotifint.minet.net/api/auth/callback` (vérifié : acceptée)
+- [x] Récupérer le `CLIENT_SECRET` (à mettre dans `backend/.env`, jamais dans git)
+- [x] Faire ajouter la redirect URI de dev `http://localhost:5173/api/auth/callback`
+- [x] Admins = groupes `cluster-dev` / `cluster-prod` (plus besoin du rôle `spotifint-admin`)
+- [ ] Vérifier que le token contient `preferred_username`, `given_name`, `family_name`
 
 ### Côté code
 - [x] Backend : vérification du JWT (signature JWKS, issuer, expiration, client) — `backend/core/auth.py`
 - [x] Backend : création automatique du `User` au premier login (rattachement d'un compte existant jamais lié, par `username_minet`)
 - [x] Backend : `keycloak_id` passé en texte (UUID)
-- [x] Frontend : `keycloak-js` (login / logout / rafraîchissement du token) — `frontend/src/auth/keycloak.ts`
+- [x] Backend : connexion côté serveur (client confidentiel) — `backend/api/auth.py`
+  (`/auth/login` → Keycloak → `/auth/callback`, refresh token en cookie HttpOnly, `/auth/refresh`, `/auth/logout`)
+- [x] Backend : admin = groupe `cluster-dev` / `cluster-prod` (token ou `/userinfo`)
+- [x] Frontend : session via le backend, access token en mémoire uniquement — `frontend/src/auth/session.ts`
+- [x] Frontend : proxy Vite `/api` → backend (même adresse que le site, comme nginx en prod)
 - [x] Frontend : `apiFetch` qui ajoute le header `Authorization` — `frontend/src/utils/api.ts`
 - [x] Frontend : gardes de routes (`/profil`, `/ajouter`, `/playlist` → connecté ; `/moderation` → admin)
 - [x] Suppression du profil « Alexandra BERT » en dur et du lien « Accès rapide »
-- [ ] Remplir `backend/.env` et `frontend/.env.local` (voir les `.env.example`)
+- [x] Coller le `CLIENT_SECRET` dans `backend/.env` (le reste est déjà rempli)
 - [x] Accès admin temporaire (local uniquement, `DEV_ADMIN_TOKEN`) en attendant Keycloak
 - [ ] **Retirer l'accès admin temporaire** (`DEV_ADMIN_TOKEN` / `VITE_DEV_ADMIN_TOKEN`) une fois Keycloak en place
-- [ ] Tester un vrai login MiNET de bout en bout
+- [x] Tester un vrai login MiNET de bout en bout
 - [ ] Vérifier que la partie user fonctionne (nom, playlists, likes, etc.)
 
 ## ✅ 1 bis. Données personnelles (RGPD)
@@ -71,21 +77,43 @@ Utiliser le serveur Keycloak de MiNET pour l'authentification (OpenID Connect).
 
 ## 🟠 4. Le formulaire d'ajout
 
-- [ ] Créer la route `POST /sons` (utilisateur connecté, statut `EN_ATTENTE`, `uploader_id` = utilisateur courant)
-- [ ] Lier le formulaire à la base de données (charger les clubs / listes / mandats quand on choisit l'asso)
-- [ ] Brancher `handleSubmit` sur l'API (envoi `FormData` avec `apiFetch`)
-- [ ] Télécharger l'audio YouTube en tâche de fond (`BackgroundTasks`) pour ne pas bloquer le serveur
-- [ ] Corriger le champ année (`type="year"` n'existe pas → `type="number"`)
+- [x] Route `POST /sons` (connecté, toujours `EN_ATTENTE`, `uploader_id` = utilisateur courant, 5 propositions en attente max)
+- [x] Source obligatoire : fichier audio ou lien YouTube / SoundCloud (converti en MP3 par yt-dlp)
+- [x] Lien vérifié dès l'envoi : privé / supprimé / playlist / direct / > 15 min refusés avec un message clair
+- [x] yt-dlp mis à jour (2026.12.6) : l'ancienne version prenait un 403 de YouTube
+- [ ] 🟠 Mettre à jour yt-dlp régulièrement en prod (YouTube casse les anciennes versions tous les quelques mois)
+- [ ] Modération : signaler les sons validés dont le MP3 n'a pas pu être téléchargé (aujourd'hui : log + nouvel essai au redémarrage)
+- [x] Formulaire branché (`/organisations/choix` : toutes les organisations, même sans son ; erreurs affichées ; confirmation)
+- [x] Champs « mandat » et « année » retirés (non stockés)
+- [x] MP3 (YouTube / SoundCloud) téléchargé **seulement après validation**
+- [x] Modération : section « À valider » avec écoute, Valider / Refuser
+- [x] Profil : « Mes propositions » avec le statut (`GET /sons/mine`)
+- [x] Cover facultative à l'ajout : aperçu, retirer / changer avant l'envoi, message « non modifiable ensuite, demander à un admin »
+- [x] Covers recadrées en carré 600 px (plus de bandes blanches), photos de téléphone redressées, images géantes refusées
+- [x] Admin : remplacer ou retirer la cover d'un son (l'ancien fichier est supprimé du disque)
+- [ ] Préparer la base pour la production : séparer vraies données / fixtures, supprimer les faux comptes
+- [ ] Alembic (migrations) avant les premières vraies données
+- [x] Hiérarchie des organisations (3 niveaux max) : association › club / liste / mandat, association › club › mandat ; règles vérifiées côté backend (`services/organisations.py`)
+- [x] Tag « Mandat » sur la liste BDE gagnante (`organisation.elue`) ; Irkall ajoutée (liste BDE, mandat)
+- [x] Formulaire d'ajout et édition admin : association / club avec recherche, puis 2e champ facultatif pour le mandat ou la liste (INTv › Pinia Crewlada, BDE › Irkall)
+- [x] Mandats INTv ajoutés : Pinia Crewlada, Crewba Libre (dates à corriger dans les fixtures) ; mandats BPM à ajouter
+- [x] Page d'organisation : fil d'Ariane + sous-organisations (clubs, mandats, listes)
+- [ ] Créer des organisations depuis la modération (nouvelles listes chaque année) — appliquer `check_hierarchy`, permettre de déplacer le tag « Mandat »
+- [ ] Supprimer les fichiers des sons refusés (place disque)
 
-## 🟠 5. Les likes liés au compte
+## ✅ 5. Les likes liés au compte
 
-- [ ] `POST` / `DELETE /sons/{id}/like` protégés par `get_current_user`, enregistrés dans `LikedMusique`
-- [ ] Un seul like par utilisateur et par son ; compteur calculé depuis la table
-- [ ] Route `GET /users/me/likes` pour initialiser le store `likes.ts` au chargement
+- [x] `PUT` / `DELETE /sons/{id}/like` (connecté), enregistrés dans `LikedMusique`
+- [x] Un seul like par utilisateur et par son (clé primaire), double-clic sans effet ; compteur mis à jour dans la même transaction
+- [x] `GET /users/me/likes` = playlist « Titres likés » (`/playlist/likes`), chargée au démarrage dans le store `likes.ts`
+- [x] Non connecté : le cœur renvoie vers la connexion MiNET
+- [x] Suppression de compte : ses likes sont retirés des compteurs
+- [ ] Les compteurs des fixtures sont faux (inventés) : à remettre à 0 avec les vraies données
+- [ ] Modération : le champ « Likes » modifiable à la main contredit « 1 like par personne » (à retirer ?)
 
 ## 🟡 6. Les playlists (liées au compte)
 
-- [ ] Playlist « Titres likés » (= les `LikedMusique` de l'utilisateur)
+- [x] Playlist « Titres likés » (= les `LikedMusique` de l'utilisateur)
 - [ ] Créer / renommer / supprimer une playlist (`POST`, `PATCH`, `DELETE /playlists`)
 - [ ] Ajouter / retirer un son d'une playlist
 - [ ] Page `PlaylistDetail` branchée sur `GET /playlists/{id}/sons`

@@ -88,3 +88,13 @@ def save_cover(upload: UploadFile) -> str:
     except Exception:
         raise HTTPException(status_code=415, detail="Le fichier n'est pas une image valide")
     return f"media/uploads/covers/{saved_name}"
+
+
+def delete_cover(path: str | None) -> None:
+    """Supprime une cover envoyée (jamais les logos de public/ ni un fichier hors du dossier)."""
+    prefix = "media/uploads/covers/"
+    if not path or not path.startswith(prefix):
+        return
+    name = path[len(prefix):]
+    if name and "/" not in name and "\\" not in name and not name.startswith("."):
+        (COVER_DIR / name).unlink(missing_ok=True)

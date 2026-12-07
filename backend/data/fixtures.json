@@ -2,12 +2,12 @@
   "users": [
     {
       "id": 1,
-      "keycloak_id" : null,
+      "keycloak_id": null,
       "username_minet": "admin"
     },
     {
       "id": 2,
-      "keycloak_id" : null,
+      "keycloak_id": null,
       "username_minet": "alex"
     }
   ],
@@ -71,8 +71,7 @@
       "date_creation": "2023-10-26T10:00:00Z",
       "date_suppression": null,
       "color": "#ff0000"
-    }
-    ,
+    },
     {
       "id": 6,
       "nom": "Lycan",
@@ -96,6 +95,43 @@
       "date_creation": "2026-10-26T10:00:00Z",
       "date_suppression": null,
       "color": "#FFE357"
+    },
+    {
+      "id": 8,
+      "nom": "Irkall",
+      "type": "liste",
+      "lien": null,
+      "logo": "/logos/irkall.png",
+      "status": "public",
+      "parent_id": 1,
+      "elue": true,
+      "date_creation": "2026-10-26T10:00:00Z",
+      "date_suppression": null,
+      "color": null
+    },
+    {
+      "id": 9,
+      "nom": "Pinia Crewlada",
+      "type": "mandat",
+      "lien": null,
+      "logo": null,
+      "status": "public",
+      "parent_id": 2,
+      "date_creation": "2026-10-26T10:00:00Z",
+      "date_suppression": null,
+      "color": null
+    },
+    {
+      "id": 10,
+      "nom": "Crewba Libre",
+      "type": "mandat",
+      "lien": null,
+      "logo": null,
+      "status": "public",
+      "parent_id": 2,
+      "date_creation": "2026-10-26T10:00:00Z",
+      "date_suppression": null,
+      "color": null
     }
   ],
   "musiques": [
@@ -249,6 +285,5 @@
       "id": 2,
       "musique_id": 5
     }
-
   ]
 }

@@ -2,6 +2,7 @@
 <template>
   <div class="flex flex-col items-center justify-center h-screen gap-4">
     <h1 class="page-title page-title--section">Connexion avec MiNET</h1>
+    <p v-if="loginError" class="text-sm text-red-400 max-w-sm text-center">{{ loginError }}</p>
     <button @click="login" class="bg-blue-500 text-white px-4 py-2 rounded">Se connecter</button>
     <router-link to="/accueil" class="text-blue-500 hover:underline text-sm">
       Continuer sans compte
@@ -21,15 +22,27 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/user'
-import { isDevAdminAvailable } from '@/auth/keycloak'
+import { isDevAdminAvailable } from '@/auth/session'
 
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
 const devError = ref('')
+
+// Erreurs renvoyées par le backend après un retour de Keycloak (/login?erreur=...)
+const LOGIN_ERRORS: Record<string, string> = {
+  config: "La connexion MiNET n'est pas encore configurée sur le serveur.",
+  refus: 'Connexion annulée.',
+  expiree: 'La connexion a expiré, réessaie.',
+  echec: 'La connexion MiNET a échoué, réessaie dans un instant.',
+}
+const loginError = computed(() => {
+  const code = route.query.erreur
+  return typeof code === 'string' ? (LOGIN_ERRORS[code] ?? LOGIN_ERRORS.echec) : ''
+})
 
 function redirectTarget() {
   // Après connexion, on revient sur la page demandée (ou l'accueil)

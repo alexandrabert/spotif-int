@@ -1,15 +1,15 @@
 <template>
   <!-- La sidebar est fixe, prend toute la hauteur, avec un fond un peu plus clair que le fond principal -->
-  <aside class="w-64 h-full p-5 bg-[#181818] flex flex-col justify-between border-r border-gray-800">
+  <aside class="w-72 h-full px-6 py-5 bg-[#181818] flex flex-col justify-between border-r border-gray-800">
 
       <!-- LOGO -->
     
 
     <!-- NAVIGATION HAUT -->
-    <nav class="flex flex-col gap-2 p-2">
-      <router-link to="/accueil" class="flex items-center gap-3 mb-2">
-        <img src="/logo/SpotifINTlogo.svg" alt="Logo Spotif'INT" class="w-15 h-15" />
-        <h1 class="page-title page-title--sidebar ">Spotif<span class="text-blue-500 font-Inter">'INT</span></h1>
+    <nav class="flex flex-col gap-2">
+      <router-link to="/accueil" class="flex items-center gap-3 mb-4 px-1 pr-4 min-w-0">
+        <img src="/logo/SpotifINTlogo.svg" alt="Logo Spotif'INT" class="w-11 h-11 shrink-0" />
+        <h1 class="page-title page-title--sidebar whitespace-nowrap">Spotif<span class="text-blue-500 font-Inter">'INT</span></h1>
       </router-link>
 
       <router-link to="/accueil" class="flex items-center gap-4 p-2 rounded-lg transition-colors group" :class="route.path === '/accueil' ? 'text-white' : 'text-gray-400 hover:text-white'">

@@ -80,6 +80,60 @@ def _migrate_user_table() -> None:
         conn.commit()
 
 
+def _migrate_organisation_table() -> None:
+    """Ajoute la colonne `elue` (tag « Mandat » des listes gagnantes) aux bases existantes."""
+    with engine.connect() as conn:
+        columns = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(organisation)")}
+        if columns and "elue" not in columns:
+            logger.info("Migration : ajout de organisation.elue")
+            conn.exec_driver_sql("ALTER TABLE organisation ADD COLUMN elue BOOLEAN NOT NULL DEFAULT 0")
+            conn.commit()
+
+
+def _add_missing_fixture_organisations(session: Session, fixture_path: Path) -> None:
+    """
+    Base déjà remplie : ajoute les organisations de fixtures.json qui n'y sont pas encore
+    (repérées par leur nom). Les organisations existantes ne sont jamais modifiées.
+    """
+    import json
+    from datetime import datetime
+
+    from services.organisations import HierarchyError, check_hierarchy
+
+    fixtures = json.loads(fixture_path.read_text(encoding="utf-8")).get("organisations", [])
+    names_by_fixture_id = {o["id"]: o["nom"] for o in fixtures}
+    existing = {org.nom: org for org in session.exec(select(Organisation)).all()}
+
+    for data in fixtures:
+        if data["nom"] in existing:
+            continue
+        parent = existing.get(names_by_fixture_id.get(data.get("parent_id"), ""))
+        if data.get("parent_id") is not None and parent is None:
+            logger.warning("Organisation %s ignorée : parent introuvable", data["nom"])
+            continue
+        org = Organisation(
+            nom=data["nom"],
+            type=data["type"],
+            lien=data.get("lien"),
+            logo=data.get("logo"),
+            status=data.get("status", "public"),
+            elue=data.get("elue", False),
+            color=data.get("color"),
+            parent_id=parent.id if parent else None,
+            date_creation=datetime.fromisoformat(data["date_creation"].replace("Z", "+00:00")),
+        )
+        try:
+            check_hierarchy(org, parent)
+        except HierarchyError as exc:
+            logger.warning("Organisation %s ignorée : %s", data["nom"], exc)
+            continue
+        session.add(org)
+        session.flush()
+        existing[org.nom] = org
+        logger.info("Organisation ajoutée depuis les fixtures : %s", org.nom)
+    session.commit()
+
+
 def init_db() -> None:
     # Avec plusieurs workers uvicorn, chaque processus appelle init_db au démarrage :
     # le verrou fichier les fait passer un par un (création des tables, migration, fixtures).
@@ -91,6 +145,7 @@ def init_db() -> None:
 def _init_db_locked() -> None:
     SQLModel.metadata.create_all(engine)
     _migrate_user_table()
+    _migrate_organisation_table()
 
     with Session(engine) as session:
         version = session.exec(select(DatabaseVersion)).first()
@@ -100,9 +155,11 @@ def _init_db_locked() -> None:
 
         has_organisation = session.exec(select(Organisation)).first() is not None
         has_music = session.exec(select(Musique)).first() is not None
+        fixture_path = DATA_DIR / "fixtures.json"
 
-        if not has_organisation and not has_music:
-            fixture_path = DATA_DIR / "fixtures.json"
+        if has_organisation:
+            _add_missing_fixture_organisations(session, fixture_path)
+        elif not has_music:
             logger.info("Seeding database with fixture data...")
             try:
                 from data.import_fixures import seed_db_from_json
