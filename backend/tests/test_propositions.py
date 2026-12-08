@@ -31,9 +31,12 @@ def checked_links(monkeypatch):
 
 @pytest.fixture
 def downloads(monkeypatch):
-    """Enregistre les téléchargements demandés au lieu de les lancer."""
+    """Enregistre les téléchargements YouTube / SoundCloud demandés au lieu de les lancer
+    (la file reçoit aussi les fichiers envoyés, pour la normalisation du volume : pas comptés ici)."""
     scheduled = []
-    monkeypatch.setattr(sons_api, "schedule_download", lambda musique: scheduled.append(musique.id))
+    monkeypatch.setattr(
+        sons_api, "schedule_download", lambda musique: needs_download(musique) and scheduled.append(musique.id)
+    )
     return scheduled
 
 

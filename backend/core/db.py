@@ -80,14 +80,24 @@ def _migrate_user_table() -> None:
         conn.commit()
 
 
-def _migrate_organisation_table() -> None:
-    """Ajoute la colonne `elue` (tag « Mandat » des listes gagnantes) aux bases existantes."""
+def _add_boolean_column(table: str, column: str) -> None:
+    """Ajoute une colonne booléenne (False par défaut) à une base existante."""
     with engine.connect() as conn:
-        columns = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(organisation)")}
-        if columns and "elue" not in columns:
-            logger.info("Migration : ajout de organisation.elue")
-            conn.exec_driver_sql("ALTER TABLE organisation ADD COLUMN elue BOOLEAN NOT NULL DEFAULT 0")
+        columns = {row[1] for row in conn.exec_driver_sql(f"PRAGMA table_info({table})")}
+        if columns and column not in columns:
+            logger.info("Migration : ajout de %s.%s", table, column)
+            conn.exec_driver_sql(f"ALTER TABLE {table} ADD COLUMN {column} BOOLEAN NOT NULL DEFAULT 0")
             conn.commit()
+
+
+def _migrate_organisation_table() -> None:
+    """Colonne `elue` (tag « Mandat » des listes gagnantes)."""
+    _add_boolean_column("organisation", "elue")
+
+
+def _migrate_musique_table() -> None:
+    """Colonne `audio_normalise` : les sons existants seront normalisés au démarrage."""
+    _add_boolean_column("musique", "audio_normalise")
 
 
 def _add_missing_fixture_organisations(session: Session, fixture_path: Path) -> None:
@@ -146,6 +156,7 @@ def _init_db_locked() -> None:
     SQLModel.metadata.create_all(engine)
     _migrate_user_table()
     _migrate_organisation_table()
+    _migrate_musique_table()
 
     with Session(engine) as session:
         version = session.exec(select(DatabaseVersion)).first()

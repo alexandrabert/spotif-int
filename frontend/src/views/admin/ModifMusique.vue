@@ -168,11 +168,28 @@
           <input type="number" v-model="editData.vues" class="w-full bg-black/40 border border-gray-700 rounded-lg p-3 text-m text-white" />
         </div>
       </section>
+
+      <!-- 5. ZONE DANGEREUSE -->
+      <section class="bg-red-500/5 p-5 rounded-2xl border border-red-500/20 flex flex-col sm:flex-row sm:items-center gap-4">
+        <div class="flex-1">
+          <h2 class="font-bold text-red-300">Supprimer ce son</h2>
+          <p class="text-xs text-gray-400 mt-1">Définitif : le son, son fichier audio et sa pochette sont effacés, et il disparaît des likes et playlists. Pour le retirer temporairement, choisis plutôt le statut « Masqué ».</p>
+        </div>
+        <button
+          @click="deleteTrack"
+          :disabled="isDeleting"
+          class="inline-flex items-center justify-center gap-2 bg-red-500/15 hover:bg-red-500/25 text-red-300 font-bold px-4 py-3 rounded-xl disabled:opacity-50"
+        >
+          <Trash2Icon class="w-4 h-4" />
+          {{ isDeleting ? 'Suppression…' : 'Supprimer' }}
+        </button>
+      </section>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { apiErrorMessage } from '@/stores/playlists'
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft as ArrowLeftIcon, Star as StarIcon, Save as SaveIcon, Upload as UploadIcon, Image as ImageIcon, ExternalLink as ExternalLinkIcon, Trash2 as Trash2Icon } from 'lucide-vue-next'
@@ -257,7 +274,7 @@ async function fetchOrganisations() {
 
 async function fetchFeaturedTracks() {
   try {
-    const response = await apiFetch(`/sons/vedettes`)
+    const response = await apiFetch(`/sons/admin/vedettes`)
     if (!response.ok) throw new Error('Erreur réseau')
     const data = await response.json()
     featuredTrackIds.value = Array.isArray(data)
@@ -337,16 +354,37 @@ function clearCover() {
   }
 }
 
-function handleVedetteToggle() {
+// Enregistré tout de suite (indépendant du bouton « Enregistrer »)
+async function handleVedetteToggle() {
   if (!track.value) return
-
   const trackId = Number(track.value.id)
-  const index = featuredTrackIds.value.indexOf(trackId)
+  const wasVedette = isVedette.value
+  try {
+    const res = await apiFetch(`/sons/${trackId}/vedette`, { method: wasVedette ? 'DELETE' : 'PUT' })
+    if (!res.ok) throw new Error(await apiErrorMessage(res))
+    featuredTrackIds.value = wasVedette
+      ? featuredTrackIds.value.filter((id) => id !== trackId)
+      : [...featuredTrackIds.value, trackId]
+  } catch (error) {
+    alert((error as Error).message)
+  }
+}
 
-  if (index >= 0) {
-    featuredTrackIds.value.splice(index, 1)
-  } else {
-    featuredTrackIds.value.push(trackId)
+const isDeleting = ref(false)
+
+async function deleteTrack() {
+  if (!track.value) return
+  if (!confirm(`Supprimer définitivement « ${track.value.titre} » ?`)) return
+  isDeleting.value = true
+  try {
+    const res = await apiFetch(`/sons/${track.value.id}`, { method: 'DELETE' })
+    if (!res.ok && res.status !== 404) throw new Error(`Erreur ${res.status}`)
+    router.push('/moderation')
+  } catch (error) {
+    console.error(error)
+    alert('La suppression a échoué, réessaie plus tard.')
+  } finally {
+    isDeleting.value = false
   }
 }
 

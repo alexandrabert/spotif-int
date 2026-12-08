@@ -87,6 +87,8 @@ class Musique(SQLModel, table=True):
     organisation: Optional[Organisation] = Relationship(back_populates="musiques")
 
     audio_url: Optional[str] = None
+    # Volume ramené à -14 LUFS (services/audio_normalizer.py) : tous les sons ont le même niveau
+    audio_normalise: bool = Field(default=False)
     lien_ext: Optional[str] = None
     cover: Optional[str] = None
 
@@ -154,3 +156,13 @@ class ListenHistory(SQLModel, table=True):
 
     user: Optional[User] = Relationship(back_populates="listen_history")
     musique: Optional[Musique] = Relationship(back_populates="history_links")
+
+
+class Signalement(SQLModel, table=True):
+    """Son signalé par un utilisateur (un signalement par personne et par son)."""
+
+    user_id: int = Field(foreign_key="user.id", primary_key=True)
+    musique_id: int = Field(foreign_key="musique.id", primary_key=True)
+    motif: str
+    commentaire: Optional[str] = None
+    date: datetime = Field(default_factory=datetime.utcnow)

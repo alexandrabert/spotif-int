@@ -13,14 +13,14 @@ import random
 from services.download_queue import schedule_download, schedule_missing_downloads
 from services.audio_dowloader import LinkError, check_link
 from services.links import is_allowed_link
-from services.uploads import delete_cover, save_audio, save_cover
+from services.uploads import delete_audio, delete_cover, save_audio, save_cover
 
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
 # Import de tes modèles depuis ton fichier principal (à adapter selon l'arborescence)
-from models.models import LikedMusique, Musique, Organisation, PlaylistMusique, User, StatutMusique, TypeOrganisation, Vedette, StatutOrganisation  # noqa: E402
+from models.models import LikedMusique, ListenHistory, Musique, Signalement, Organisation, PlaylistMusique, User, StatutMusique, TypeOrganisation, Vedette, StatutOrganisation  # noqa: E402
 
 router = APIRouter(prefix="/sons", tags=["Sons"])
 
@@ -317,6 +317,7 @@ def proposer_son(
     session.commit()
     session.refresh(musique)
     logger.info("Son %s proposé par l'utilisateur %s", musique.id, current_user.id)
+    schedule_download(musique)  # fichier envoyé : volume normalisé en arrière-plan
     return musique
 
 
@@ -348,6 +349,50 @@ def get_all_sons_admin(
         .order_by(col(Musique.date_creation).desc())
     )
     return _apply_fallback_covers(list(session.exec(statement).all()))
+
+
+@router.get("/admin/vedettes", response_model=List[Musique])
+def get_vedettes_admin(
+    session: Session = Depends(get_session),
+    _admin: User = Depends(require_admin),
+):
+    """Modération : tous les sons en vedette, même masqués (pour pouvoir les retirer)."""
+    statement = (
+        select(Musique)
+        .join(Vedette)
+        .options(joinedload(cast(Any, Musique.organisation)).joinedload(cast(Any, Organisation.parent)))
+        .where(Musique.date_suppression == None)  # noqa: E711
+        .order_by(col(Vedette.id))
+    )
+    return _apply_fallback_covers(list(session.exec(statement).unique().all()))
+
+
+@router.put("/{son_id}/vedette", status_code=204)
+def add_vedette(
+    son_id: int,
+    session: Session = Depends(get_session),
+    _admin: User = Depends(require_admin),
+):
+    """Modération : met un son en vedette (sans effet s'il l'est déjà)."""
+    son = session.get(Musique, son_id)
+    if not son or son.date_suppression is not None:
+        raise HTTPException(status_code=404, detail="Son introuvable")
+    if son.status != StatutMusique.VALIDEE:
+        raise HTTPException(status_code=400, detail="Seul un son en ligne peut être mis en vedette")
+    if not session.exec(select(Vedette).where(Vedette.musique_id == son_id)).first():
+        session.add(Vedette(musique_id=son_id))
+        session.commit()
+
+
+@router.delete("/{son_id}/vedette", status_code=204)
+def remove_vedette(
+    son_id: int,
+    session: Session = Depends(get_session),
+    _admin: User = Depends(require_admin),
+):
+    """Modération : retire un son des vedettes (sans effet s'il n'y est pas)."""
+    session.execute(sa_delete(Vedette).where(col(Vedette.musique_id) == son_id))
+    session.commit()
 
 
 @router.get("/{id}", response_model=Musique)
@@ -422,6 +467,7 @@ def update_son(
     # Validation (format, taille, contenu) + nom unique ; erreur 413/415 sinon
     if audio_file is not None and audio_file.filename:
         db_son.audio_url = save_audio(audio_file)
+        db_son.audio_normalise = False  # le nouveau fichier sera normalisé
     # Les utilisateurs ne peuvent pas changer la cover d'un son envoyé : seuls les admins, ici
     old_cover = db_son.cover
     if cover_file is not None and cover_file.filename:
@@ -437,6 +483,34 @@ def update_son(
     # Son validé avec seulement un lien YouTube : le MP3 est téléchargé maintenant
     schedule_download(db_son)
     return db_son
+
+
+@router.delete("/{son_id}", status_code=204)
+def delete_son(
+    son_id: int,
+    session: Session = Depends(get_session),
+    _admin: User = Depends(require_admin),
+):
+    """
+    Modération : supprime définitivement un son (base + fichiers envoyés).
+    Il disparaît aussi des likes, playlists, historiques et vedettes.
+    """
+    db_son = session.get(Musique, son_id)
+    if not db_son:
+        raise HTTPException(status_code=404, detail="Son introuvable")
+    audio_url, cover = db_son.audio_url, db_son.cover
+
+    for link_table in (PlaylistMusique, LikedMusique, ListenHistory, Vedette, Signalement):
+        session.execute(sa_delete(link_table).where(col(link_table.musique_id) == son_id))
+    session.delete(db_son)
+    session.commit()
+
+    # Un même fichier peut servir à plusieurs sons (doublons) : on le garde dans ce cas
+    if audio_url and not session.exec(select(Musique.id).where(Musique.audio_url == audio_url)).first():
+        delete_audio(audio_url)
+    if cover and not session.exec(select(Musique.id).where(Musique.cover == cover)).first():
+        delete_cover(cover)
+    logger.info("Son %s supprimé par la modération", son_id)
 
 
 class LikeState(SQLModel):

@@ -19,6 +19,7 @@ from api import (  # noqa: E402
     sons,
     organisations as org,
     playlist, 
+    signalements,
     user
 )
 from core.db import engine  # noqa: E402
@@ -79,3 +80,4 @@ app.include_router(sons.router)
 app.include_router(org.router)
 app.include_router(user.router)
 app.include_router(playlist.router)
+app.include_router(signalements.router)

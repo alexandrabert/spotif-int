@@ -94,8 +94,12 @@ export async function getValidToken(): Promise<string | undefined> {
   return accessToken
 }
 
+/** Marque posée avant de partir vers MiNET : au retour, le logo d'accueil n'est pas rejoué. */
+export const LOGIN_RETURN_KEY = 'spotifint-retour-connexion'
+
 /** Redirige vers la page de connexion MiNET (via le backend). */
 export function redirectToLogin(redirectPath = '/accueil') {
+  sessionStorage.setItem(LOGIN_RETURN_KEY, '1')
   window.location.href = `${apihost}/auth/login?redirect=${encodeURIComponent(redirectPath)}`
 }
 

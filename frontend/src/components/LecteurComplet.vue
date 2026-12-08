@@ -1,136 +1,189 @@
-<!-- src/components/PlayerFull.vue -->
+<!-- src/components/LecteurComplet.vue : lecteur plein écran (mobile), d'après public/Player.png -->
 <template>
-  <div class="fixed inset-0 z-[100] bg-[#121212] text-white flex flex-col p-8 h-[100dvh]">
-    
-    <!-- En-tête : Flèche bas, Tag vidéo, Menu -->
-    <header class="flex items-center justify-between mt-2 mb-4">
-      <button @click="musicStore.toggleTrackButton(currentTrack)" class="p-2 -ml-2">
+  <div class="vt-player fixed inset-0 z-[100] bg-[#121212] text-white flex flex-col px-6 pt-8 pb-10 h-[100dvh] overflow-hidden">
+    <!-- En-tête : réduire + lien vers la vidéo -->
+    <header class="relative flex items-center justify-center h-12 mb-6">
+      <button
+        @click="musicStore.toggleTrackButton(currentTrack)"
+        class="absolute left-0 p-2 -ml-2"
+        aria-label="Réduire le lecteur"
+      >
         <ChevronDown class="w-8 h-8 text-white" />
       </button>
-
-      <!-- Badge "Regarder la vidéo" (présent sur la maquette 10) -->
-      <a 
+      <a
         v-if="currentTrack.lien_ext"
-        :href="currentTrack.lien_ext" 
+        :href="currentTrack.lien_ext"
         target="_blank"
-        class="flex items-center gap-2 bg-[#2A2A2A] hover:bg-[#333] transition-colors rounded-full px-2 py-1 text-[12px] font-bold w-max mx-auto mb-1"
+        rel="noopener noreferrer"
+        class="flex items-center gap-2 bg-white text-black hover:bg-gray-200 transition-colors rounded-full pl-1.5 pr-3 py-1 text-xs font-bold"
       >
-        <div class="bg-red-600 rounded-full p-1">
-          <Play class="w-3 h-3 text-white fill-current" />
-        </div>
-        Regarder la vidéo
+        <span class="bg-red-600 rounded-md px-1.5 py-0.5"><Play class="w-3 h-3 text-white fill-current" /></span>
+        {{ externalLinkLabel(currentTrack.lien_ext) }}
       </a>
-
-      <button class="p-2 -mr-2">
-        <MoreHorizontal class="w-6 h-6 text-white" />
-      </button>
     </header>
 
-    <!-- Grande Pochette -->
-    <div class="w-full aspect-square bg-[#282828] rounded-2xl overflow-hidden shadow-2xl my-4">
-      <img 
-        v-if="currentTrack" 
-        :src="mediaUrl(currentTrack?.cover) || '/logos/inconnu.png'" 
-        class="w-full h-full object-cover"
-      />
+    <!-- Pochette : glisse dans le sens du changement de son -->
+    <div class="vt-cover relative w-full aspect-square">
+      <Transition :name="direction === 'next' ? 'cover-next' : 'cover-prev'">
+        <div
+          :key="currentTrack.id"
+          class="absolute inset-0 rounded-2xl overflow-hidden transition-transform duration-500 ease-out"
+          :class="musicStore.isPlaying ? 'scale-100' : 'scale-[0.94]'"
+        >
+          <img :src="coverSrc" alt="" class="w-full h-full object-cover" />
+        </div>
+      </Transition>
     </div>
 
-    <!-- Informations du titre -->
-    <div class="flex items-center justify-between my-4 ">
-      <div class="flex flex-col gap-2">
-        <h2 class="text-xl font-bold text-white">{{ currentTrack?.titre }}</h2>
-        <p class="text-l text-gray-400">{{ orgName }}</p>
-        <!-- Vues (avec icône oeil) -->
-        <div class="flex items-center gap-2 mt-1 text-gray-500">
-          <span class="text-m">{{ currentTrack?.vues }}</span>
-          <Eye class="w-4 h-4" />
-        </div>
-        </div>
-          <HeartButton
-            :track="currentTrack"
-          />
+    <!-- Titre, auteur, vues -->
+    <Transition name="text-fade" mode="out-in">
+      <div :key="currentTrack.id" class="flex flex-col gap-1 mt-8 min-w-0">
+        <h2 class="vt-title text-2xl font-bold text-white truncate">{{ currentTrack.titre }}</h2>
+        <p class="vt-artist text-base text-gray-400 truncate">Par {{ orgName }}</p>
+        <p class="flex items-center gap-1.5 text-sm text-gray-500">
+          {{ currentTrack.vues }} <Eye class="w-4 h-4" aria-label="vues" />
+        </p>
+      </div>
+    </Transition>
+
+    <!-- Actions : répéter, liker, ajouter à une playlist, signaler -->
+    <div class="flex justify-end gap-3 mt-3">
+      <button
+        type="button"
+        class="action-btn"
+        :class="musicStore.repeatMode !== 'off' ? 'text-[#22CBEE]' : 'text-white'"
+        :aria-label="REPEAT_LABELS[musicStore.repeatMode]"
+        :title="REPEAT_LABELS[musicStore.repeatMode]"
+        @click="musicStore.cycleRepeat()"
+      >
+        <Repeat1 v-if="musicStore.repeatMode === 'one'" class="w-5 h-5" />
+        <Repeat v-else class="w-5 h-5" />
+      </button>
+      <button
+        type="button"
+        class="action-btn"
+        :aria-pressed="liked"
+        :aria-label="liked ? 'Retirer des titres likés' : 'Ajouter aux titres likés'"
+        @click="likeStore.toggleLike(currentTrack)"
+      >
+        <Heart class="w-5 h-5 transition-transform duration-200" :class="liked ? 'fill-[#22CBEE] text-[#22CBEE] scale-110' : 'text-white'" />
+      </button>
+      <TrackMenu :track="currentTrack" :icon="ListPlus" label="Ajouter à une playlist" button-class="action-btn text-white" icon-class="w-5 h-5" />
+      <ReportButton :track="currentTrack" button-class="action-btn text-white" icon-class="w-5 h-5" />
     </div>
+
+    <!-- Message si le son ne peut pas être lu -->
+    <p v-if="musicStore.playbackError" class="text-xs text-amber-400 mt-3" role="status">{{ musicStore.playbackError }}</p>
 
     <!-- Barre de progression -->
-    <div class="mb-4">
-      <AudioProgressBar 
+    <div class="mt-6">
+      <AudioProgressBar
+        variant="white"
         :currentTime="musicStore.currentTime"
         :duration="musicStore.duration"
-        :progress="(musicStore.currentTime / musicStore.duration) * 100"
+        :progress="musicStore.progress"
         @seek="musicStore.seek"
       />
     </div>
 
-    <!-- Contrôles (Précédent, Play/Pause, Suivant) -->
-    <div class="flex items-center justify-center gap-10 flex-1">
+    <!-- Contrôles -->
+    <div class="flex items-center justify-center gap-14 mt-4">
       <button
         @click="musicStore.playPreviousTrack()"
         :disabled="!musicStore.hasPreviousTrack"
-        :class="musicStore.hasPreviousTrack ? 'text-white' : 'text-gray-500'"
-        class="transition-colors"
+        :class="musicStore.hasPreviousTrack ? 'text-white' : 'text-gray-600'"
+        class="transition-all active:scale-90"
+        aria-label="Son précédent"
       >
         <SkipBack class="w-8 h-8 fill-current" />
       </button>
 
-      <!-- Gros bouton Play/Pause avec le gradient -->
-      <button 
-        @click="musicStore.togglePlayButton(musicStore.currentTrack)" 
-        class="w-16 h-16 rounded-full flex items-center justify-center bg-gradient-to-r from-[#2566EB] to-[#22CBEE] shadow-l shadow-blue-500/20"
+      <button
+        @click="musicStore.togglePlayButton(musicStore.currentTrack)"
+        class="vt-play w-16 h-16 rounded-full flex items-center justify-center bg-gradient-to-r from-[#2566EB] to-[#22CBEE] shadow-lg shadow-blue-500/20 transition-transform active:scale-90"
+        :aria-label="musicStore.isPlaying ? 'Pause' : 'Lecture'"
       >
-        <!-- On utilise l'état global isPlaying du store -->
-        <Pause v-if="musicStore.isPlaying" class="w-8 h-8 text-white fill-current" />
-        <Play v-else class="w-8 h-8 text-white fill-current ml-1" />
+        <Transition name="icon-pop" mode="out-in">
+          <Pause v-if="musicStore.isPlaying" class="w-8 h-8 text-white fill-current" />
+          <Play v-else class="w-8 h-8 text-white fill-current ml-1" />
+        </Transition>
       </button>
 
       <button
         @click="musicStore.playNextTrack()"
         :disabled="!musicStore.hasNextTrack"
-        :class="musicStore.hasNextTrack ? 'text-white' : 'text-gray-500'"
-        class="transition-colors"
+        :class="musicStore.hasNextTrack ? 'text-white' : 'text-gray-600'"
+        class="vt-next transition-all active:scale-90"
+        aria-label="Son suivant"
       >
         <SkipForward class="w-8 h-8 fill-current" />
       </button>
     </div>
-
-  </div>newTrack.audio_url
+  </div>
 </template>
 
 <script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { ChevronDown, Play, Pause, Eye, SkipBack, SkipForward, Repeat, Repeat1, Heart, ListPlus } from 'lucide-vue-next'
 import { mediaUrl } from '@/utils/api'
 import { getOrganisation } from '@/utils/organisations'
-import { computed, onMounted, ref } from 'vue'
-import { 
-  ChevronDown, 
-  MoreHorizontal, 
-  Play, 
-  Pause,
-  Eye,
-  SkipBack,
-  SkipForward,
-} from 'lucide-vue-next'
-import HeartButton from "@/components/HeartButton.vue"
+import { externalLinkLabel } from '@/utils/links'
+import { useTrackDirection } from '@/utils/trackTransition'
 import AudioProgressBar from '@/components/audioProgressBar.vue'
+import TrackMenu from '@/components/TrackMenu.vue'
+import ReportButton from '@/components/ReportButton.vue'
 import type { Musique } from '@/types'
 import { musicState } from '../stores/musics'
-const musicStore = musicState() 
+import { musicLikeStore } from '../stores/likes'
+
+const musicStore = musicState()
+const likeStore = musicLikeStore()
 
 const props = defineProps<{
-  currentTrack: Musique;
-}>();
-const orgName = ref('Inconnu') // Valeur par défaut au cas où l'API échoue
+  currentTrack: Musique
+}>()
 
-async function getOrganisationName() {
-  try {
-    const data = await getOrganisation(props.currentTrack.organisation_id)
-    orgName.value = data.nom // On met à jour la variable réactive
-  } catch (error) {
-    orgName.value = 'Inconnu'
-  }
-}
+const REPEAT_LABELS = {
+  off: 'Répéter : désactivé',
+  all: 'Répéter toute la liste',
+  one: 'Répéter ce son',
+} as const
 
+const coverSrc = computed(() => mediaUrl(props.currentTrack.cover) || '/logos/inconnu.svg')
+const liked = computed(() => likeStore.isLiked(props.currentTrack.id))
+const direction = useTrackDirection()
 
-onMounted(() => {
-  getOrganisationName()
-})
-
+// Le nom suit le son en cours
+const orgName = ref('')
+watch(
+  () => props.currentTrack.organisation_id,
+  async (orgId) => {
+    try {
+      orgName.value = (await getOrganisation(orgId)).nom
+    } catch {
+      orgName.value = 'Inconnu'
+    }
+  },
+  { immediate: true },
+)
 </script>
+
+<style scoped>
+/* Boutons carrés de la maquette (répéter, like, playlist, signaler) */
+:deep(.action-btn) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.75rem;
+  background: #2a2a2a;
+  transition: background-color 0.15s, transform 0.15s;
+}
+:deep(.action-btn:hover) {
+  background: #333;
+}
+:deep(.action-btn:active) {
+  transform: scale(0.92);
+}
+</style>

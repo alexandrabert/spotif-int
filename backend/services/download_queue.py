@@ -7,18 +7,26 @@ et toutes les pages restaient bloquées pendant ce temps.
 
 Maintenant : la requête répond tout de suite, le son est mis en file (une seule
 fois), et il devient jouable dès que le téléchargement est terminé.
+
+La même file normalise ensuite le volume de chaque son (téléchargé ou envoyé),
+pour que tous les sons aient le même niveau sonore.
 """
 
 import fcntl
 import logging
 import threading
+import time
+import uuid
 from pathlib import Path
+from typing import Optional
 from concurrent.futures import ThreadPoolExecutor
 
 from sqlmodel import Session, select
 
 from models.models import Musique, StatutMusique
-from services.audio_dowloader import download_audio
+import services.uploads as uploads
+from services.audio_dowloader import DOWNLOAD_DIR, download_audio
+from services.audio_normalizer import normalize_to_mp3
 from services.links import is_downloadable_link
 
 logger = logging.getLogger(__name__)
@@ -44,6 +52,60 @@ def needs_download(musique: Musique) -> bool:
     return is_downloadable_link(musique.lien_ext)
 
 
+def needs_normalize(musique: Musique) -> bool:
+    """Son avec un fichier local, pas encore normalisé (les sons refusés ne coûtent rien)."""
+    if musique.audio_normalise or musique.status == StatutMusique.REFUSEE:
+        return False
+    url = (musique.audio_url or "").strip()
+    return bool(url) and not url.startswith(("http://", "https://"))
+
+
+def _local_audio_path(audio_url: str) -> Optional[Path]:
+    """Chemin du fichier sur le disque, uniquement dans le dossier media/."""
+    url = audio_url.strip().lstrip("/")
+    prefix = "media/uploads/audio/"
+    if url.startswith(prefix):
+        path = uploads.AUDIO_DIR / url[len(prefix):]
+    elif url.startswith("media/"):
+        path = uploads.MEDIA_ROOT / url[len("media/"):]
+    else:
+        return None
+    allowed = (uploads.MEDIA_ROOT.resolve(), uploads.AUDIO_DIR.resolve())
+    if not any(path.resolve().is_relative_to(root) for root in allowed):  # « ../ » dans le chemin
+        return None
+    return path if path.is_file() else None
+
+
+def _normalize(session: Session, musique_id: int) -> None:
+    musique = session.get(Musique, musique_id)
+    if musique is None or not needs_normalize(musique):
+        return
+    old_url = musique.audio_url or ""
+    source = _local_audio_path(old_url)
+    if source is None:
+        logger.warning("Fichier audio introuvable pour le son %s : %s", musique_id, old_url)
+        return
+
+    # Nouveau fichier toujours dans uploads/ : les sons de démonstration (media/seeds, suivis par git) restent intacts
+    uploads.AUDIO_DIR.mkdir(parents=True, exist_ok=True)
+    destination = uploads.AUDIO_DIR / f"{uuid.uuid4().hex}.mp3"
+    changed = normalize_to_mp3(source, destination)
+
+    session.expire_all()
+    musique = session.get(Musique, musique_id)
+    if musique is None or musique.audio_url != old_url:  # supprimé ou remplacé entre-temps
+        destination.unlink(missing_ok=True)
+        return
+    if changed:
+        musique.audio_url = f"media/uploads/audio/{destination.name}"
+    musique.audio_normalise = True  # silencieux : rien à corriger, on ne réessaie pas
+    session.add(musique)
+    session.commit()
+    if changed and not session.exec(select(Musique.id).where(Musique.audio_url == old_url)).first():
+        uploads.delete_audio(old_url)
+    logger.info("Volume normalisé pour le son %s", musique_id)
+
+
 def _download(musique_id: int) -> None:
     # Import local pour éviter un import circulaire (core.db importe les modèles)
     from core.db import engine
@@ -56,25 +118,37 @@ def _download(musique_id: int) -> None:
             return  # un autre processus s'en occupe déjà
         with Session(engine) as session:
             musique = session.get(Musique, musique_id)
-            if musique is None or not needs_download(musique):
+            if musique is None:
                 return
-            # L'id dans le nom garantit un fichier unique par son (même titre = pas d'écrasement)
-            filename = download_audio(musique.lien_ext or "", f"{musique.titre} {musique_id}")
-            musique.audio_url = f"media/uploads/audio/{filename}"
-            session.add(musique)
-            session.commit()
-            logger.info("MP3 téléchargé pour le son %s", musique_id)
+            if needs_download(musique):
+                _download_step(session, musique)
+            _normalize(session, musique_id)
     except Exception as exc:
-        logger.warning("Téléchargement MP3 impossible pour %s: %s", musique_id, exc)
+        logger.warning("Traitement audio impossible pour %s: %s", musique_id, exc)
     finally:
         lock_file.close()  # libère aussi le verrou
         with _pending_lock:
             _pending.discard(musique_id)
 
 
+def _download_step(session: Session, musique: Musique) -> None:
+    musique_id = musique.id
+    # L'id dans le nom garantit un fichier unique par son (même titre = pas d'écrasement)
+    filename = download_audio(musique.lien_ext or "", f"{musique.titre} {musique_id}")
+    session.expire_all()
+    current = session.get(Musique, musique_id)
+    if current is None:  # son supprimé par la modération pendant le téléchargement
+        (DOWNLOAD_DIR / filename).unlink(missing_ok=True)
+        return
+    current.audio_url = f"media/uploads/audio/{filename}"
+    session.add(current)
+    session.commit()
+    logger.info("MP3 téléchargé pour le son %s", musique_id)
+
+
 def schedule_download(musique: Musique) -> None:
-    """Met le son en file de téléchargement s'il n'a pas encore de MP3 (sans doublon)."""
-    if musique.id is None or not needs_download(musique):
+    """Met le son en file (téléchargement du MP3 et/ou normalisation du volume), sans doublon."""
+    if musique.id is None or not (needs_download(musique) or needs_normalize(musique)):
         return
     with _pending_lock:
         if musique.id in _pending:
@@ -83,15 +157,31 @@ def schedule_download(musique: Musique) -> None:
     _executor.submit(_download, musique.id)
 
 
+STALE_PART_SECONDS = 10 * 60
+
+
+def remove_stale_partial_files() -> None:
+    """Fichiers « .part » abandonnés (serveur arrêté pendant une normalisation) : supprimés."""
+    now = time.time()
+    for part in uploads.AUDIO_DIR.glob(".*.part"):
+        try:
+            if now - part.stat().st_mtime > STALE_PART_SECONDS:  # un autre worker peut être en train d'écrire
+                part.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
 def schedule_missing_downloads() -> None:
-    """Au démarrage : met en file tous les sons validés sans MP3 (sans bloquer le lancement)."""
+    """Au démarrage : met en file les sons sans MP3 ou pas encore normalisés (sans bloquer le lancement)."""
     from core.db import engine
+
+    remove_stale_partial_files()
 
     with Session(engine) as session:
         tracks = session.exec(
             select(Musique).where(
                 Musique.date_suppression == None,  # noqa: E711
-                Musique.status == StatutMusique.VALIDEE,
+                Musique.status != StatutMusique.REFUSEE,
             )
         ).all()
         for track in tracks:

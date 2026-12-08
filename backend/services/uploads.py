@@ -90,11 +90,20 @@ def save_cover(upload: UploadFile) -> str:
     return f"media/uploads/covers/{saved_name}"
 
 
-def delete_cover(path: str | None) -> None:
-    """Supprime une cover envoyée (jamais les logos de public/ ni un fichier hors du dossier)."""
-    prefix = "media/uploads/covers/"
+def _delete_upload(path: str | None, prefix: str, directory: Path) -> None:
+    """Supprime un fichier envoyé, uniquement s'il est directement dans `directory`."""
     if not path or not path.startswith(prefix):
         return
     name = path[len(prefix):]
     if name and "/" not in name and "\\" not in name and not name.startswith("."):
-        (COVER_DIR / name).unlink(missing_ok=True)
+        (directory / name).unlink(missing_ok=True)
+
+
+def delete_cover(path: str | None) -> None:
+    """Supprime une cover envoyée (jamais les logos de public/ ni un fichier hors du dossier)."""
+    _delete_upload(path, "media/uploads/covers/", COVER_DIR)
+
+
+def delete_audio(path: str | None) -> None:
+    """Supprime un audio envoyé ou téléchargé (jamais les sons de démonstration de media/seeds)."""
+    _delete_upload(path, "media/uploads/audio/", AUDIO_DIR)

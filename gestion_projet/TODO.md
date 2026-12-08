@@ -74,6 +74,9 @@ Utiliser le serveur Keycloak de MiNET pour l'authentification (OpenID Connect).
 - [x] Réparer les tests backend (imports `backend.xxx` vs `core.xxx`) → 33 tests pytest, `npm test`
 - [x] Route `/sons/admin/all` pour que la modération voie aussi les sons en attente
 - [ ] Supprimer les anciens SVG déjà présents dans `backend/media/uploads/covers/`
+- [ ] Ajouter les sons mp3 telechargés depuis yt
+- [x] Volume normalisé (FFmpeg loudnorm, -14 LUFS, MP3 192k) : au démarrage, après un envoi, un téléchargement ou un remplacement du fichier ; les seeds ne sont jamais modifiés (copie dans uploads) ; `.part` abandonnés nettoyés au démarrage
+- [x] Lecteur : un son illisible ou manquant passe au suivant au lieu de bloquer la file
 
 ## 🟠 4. Le formulaire d'ajout
 
@@ -99,7 +102,8 @@ Utiliser le serveur Keycloak de MiNET pour l'authentification (OpenID Connect).
 - [x] Mandats INTv ajoutés : Pinia Crewlada, Crewba Libre (dates à corriger dans les fixtures) ; mandats BPM à ajouter
 - [x] Page d'organisation : fil d'Ariane + sous-organisations (clubs, mandats, listes)
 - [ ] Créer des organisations depuis la modération (nouvelles listes chaque année) — appliquer `check_hierarchy`, permettre de déplacer le tag « Mandat »
-- [ ] Supprimer les fichiers des sons refusés (place disque)
+- [x] Modération : supprimer définitivement un son (catalogue, sons à valider, page « Modifier ») : base, fichiers envoyés, likes, playlists, vedettes
+- [ ] Supprimer les fichiers des sons refusés (place disque) — possible à la main avec « Supprimer », pas encore automatique
 
 ## ✅ 5. Les likes liés au compte
 
@@ -111,12 +115,17 @@ Utiliser le serveur Keycloak de MiNET pour l'authentification (OpenID Connect).
 - [ ] Les compteurs des fixtures sont faux (inventés) : à remettre à 0 avec les vraies données
 - [ ] Modération : le champ « Likes » modifiable à la main contredit « 1 like par personne » (à retirer ?)
 
-## 🟡 6. Les playlists (liées au compte)
+## ✅ 6. Les playlists (liées au compte)
 
 - [x] Playlist « Titres likés » (= les `LikedMusique` de l'utilisateur)
-- [ ] Créer / renommer / supprimer une playlist (`POST`, `PATCH`, `DELETE /playlists`)
-- [ ] Ajouter / retirer un son d'une playlist
-- [ ] Page `PlaylistDetail` branchée sur `GET /playlists/{id}/sons`
+- [x] Créer / renommer / supprimer une playlist (`POST`, `PATCH`, `DELETE /playlists`) ; nom personnalisé, unique par personne, 60 caractères max
+- [x] Ajouter / retirer un son via « ... » (lecteur plein écran sur mobile, mini-lecteur sur ordinateur) ; création d'une playlist depuis ce menu
+- [x] Page `PlaylistDetail` branchée sur `GET /playlists/{id}/sons` (titre, nombre de sons, renommer / supprimer) ; carte « Nouvelle playlist » dans le profil
+- [x] Chaque liste a sa propre file de lecture (Aléatoire, Accueil, organisation, playlist...) : changer de page ne la remplace plus
+- [x] Bug corrigé : un son déjà en cours relancé depuis une playlist gardait l'ancienne file (« suivant » sautait ailleurs)
+- [x] Lecteur plein écran refait d'après `Player.png` (répéter, like, ajouter à une playlist, signaler)
+- [x] Signalements : motif + précisions, un par personne et par son ; section « Signalés » dans la modération (Supprimer / Modifier / Masquer / Rien à signaler)
+- [ ] Ajouter le menu « ... » directement sur chaque ligne de son (pas seulement dans le lecteur)
 
 ## 🟡 7. Les vues
 

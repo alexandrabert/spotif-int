@@ -65,6 +65,8 @@
             v-for="track in filteredTracks" 
             :key="track.id" 
             :track="track" 
+            :queue="filteredTracks"
+            :source="organisation?.nom"
           />
 
           <!-- Message si aucun résultat de recherche -->
@@ -111,10 +113,8 @@ import SearchBar from '../components/SearchBar.vue'
 import Musique from '../components/MusiqueBar.vue' // Utilise ton composant Musique standard
 import type { Musique as MusiqueType, Organisation } from '@/types'
 import {apihost} from '@/utils/api'
-import { musicState } from '@/stores/musics'
 
 const router = useRouter()
-const musicStore = musicState()
 const route = useRoute()
 
 const organisation = ref<Organisation | null>(null)
@@ -148,7 +148,6 @@ async function loadData() {
     // 2. Récupère les sons via l'endpoint qui filtre déjà Parent + Mandats/Listes
     const sonsRes = await fetch(`${apihost}/sons/organisation/${orgId}`)
     tracks.value = await sonsRes.json()
-    musicStore.setQueue(tracks.value)
     console.log("Sons chargés pour l'organisation :", tracks.value)
   } catch (error) {
     console.error("Erreur de chargement CategorieDetail:", error)

@@ -73,6 +73,17 @@ def _uploads_in_tmp(tmp_path, monkeypatch):
     yield
 
 
+@pytest.fixture(autouse=True)
+def _no_background_audio_jobs(monkeypatch):
+    """Pas de téléchargement ni de normalisation en arrière-plan pendant les tests (testés directement)."""
+    import services.download_queue as download_queue
+
+    submitted: list = []
+    monkeypatch.setattr(download_queue._executor, "submit", lambda fn, *args: submitted.append(args))
+    monkeypatch.setattr(download_queue, "_pending", set())
+    yield submitted
+
+
 def make_token(sub="uuid-etudiant", username="etudiant", roles=(), groups=(), **overrides) -> str:
     claims = {
         "iss": ISSUER,

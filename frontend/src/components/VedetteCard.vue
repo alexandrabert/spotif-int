@@ -1,6 +1,6 @@
 <template>
   <div 
-    @click="store.openAndPlayTrack(track as any)"
+    @click="store.toggleTrackButton(track, queue, 'À la une')"
     class="relative w-full max-w-[290px] aspect-square rounded-[1.5rem] lg:rounded-[2rem] overflow-hidden bg-[#1a1a1a] border border-gray-800 cursor-pointer group shadow-2xl transition-all active:scale-95 hover:border-gray-600"
     
     >
@@ -39,6 +39,7 @@ import type { Musique } from '@/types'
 
 const props = defineProps<{
   track: Musique
+  queue?: Musique[]
 }>()
 
 const org = ref() // Valeur par défaut au cas où l'API échoue
@@ -55,7 +56,6 @@ async function getOrganisation() {
 onMounted(() => {
   getOrganisation()
 })
-console.log("Données de la vedette :", props.track)
 
 const store = musicState()
 </script>

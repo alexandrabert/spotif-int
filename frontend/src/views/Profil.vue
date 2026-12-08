@@ -54,47 +54,57 @@
           </div>
 
           <div
-            v-for="playlist in playlists"
+            v-for="playlist in playlistStore.playlists"
             :key="playlist.id"
-            class="flex flex-col items-center gap-2 cursor-pointer w-28"
+            class="flex flex-col items-center gap-2 cursor-pointer w-28 group"
             @click="router.push(`/playlist/${playlist.id}`)"
           >
-            <img
-              class="w-full aspect-square rounded-xl object-cover bg-[#282828]"
-            />
-            
-            <!-- Nom de la playlist -->
-            <span class="font-semibold text-sm">{{ getPlaylistName(playlist) }}</span>
-          </div>
-        </div>
-
-      </section>
-
-      <!-- Section des sons proposés -->
-      <section class="mt-10">
-        <div class="page-heading">
-          <ListMusic class="page-heading__icon page-heading__icon--gradient" />
-          <h2 class="page-title page-title--section">Mes propositions :</h2>
-        </div>
-        <p v-if="propositions.length === 0" class="text-sm text-gray-500">
-          Tu n'as encore proposé aucun son.
-          <router-link to="/ajouter" class="text-blue-400 hover:underline">Proposer un son</router-link>
-        </p>
-        <ul v-else class="flex flex-col gap-2">
-          <li v-for="son in propositions" :key="son.id" class="flex items-center justify-between gap-3 bg-[#1e1e1e] rounded-lg px-4 py-3">
-            <div class="flex flex-col min-w-0">
-              <span class="font-bold truncate">{{ son.titre }}</span>
-              <span class="text-xs text-gray-500">Proposé le {{ formatDate(son.date_creation) }}</span>
+            <div class="w-full aspect-square rounded-xl overflow-hidden bg-[#282828] flex items-center justify-center transition-transform duration-200 group-hover:scale-[1.03] group-active:scale-95">
+              <img v-if="playlist.cover" :src="mediaUrl(playlist.cover)" alt="" class="w-full h-full object-cover" />
+              <ListMusic v-else class="w-10 h-10 text-gray-500" />
             </div>
-            <span class="shrink-0 text-xs font-bold px-2.5 py-1 rounded-full" :class="STATUS_LABELS[son.status]?.classes">
-              {{ STATUS_LABELS[son.status]?.label ?? son.status }}
+            <span class="font-semibold text-sm text-center line-clamp-2 break-words w-full">{{ playlist.nom }}</span>
+            <span class="text-xs text-gray-500 -mt-2">{{ playlist.nb_sons }} titre{{ playlist.nb_sons > 1 ? 's' : '' }}</span>
+          </div>
+
+          <!-- Nouvelle playlist (nom personnalisé) -->
+          <form v-if="isCreating" class="flex flex-col gap-2 w-40" @submit.prevent="createPlaylist">
+            <input
+              ref="newNameInput"
+              v-model="newName"
+              :maxlength="PLAYLIST_NAME_MAX"
+              placeholder="Nom de la playlist"
+              aria-label="Nom de la nouvelle playlist"
+              class="bg-[#242424] rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              @keydown.esc="isCreating = false"
+            />
+            <div class="flex gap-2">
+              <button type="submit" :disabled="!newName.trim()" class="flex-1 rounded-lg bg-gradient-to-r from-[#2566EB] to-[#22CBEE] text-sm font-bold py-1.5 disabled:opacity-40">Créer</button>
+              <button type="button" class="rounded-lg bg-[#242424] px-2 text-sm" @click="isCreating = false">Annuler</button>
+            </div>
+            <p v-if="createError" class="text-xs text-red-400" role="alert">{{ createError }}</p>
+          </form>
+          <button
+            v-else
+            type="button"
+            class="flex flex-col items-center gap-2 w-28 group"
+            @click="startCreate"
+          >
+            <span class="w-full aspect-square rounded-xl border-2 border-dashed border-white/15 flex items-center justify-center text-gray-500 transition-colors group-hover:border-white/40 group-hover:text-white">
+              <Plus class="w-10 h-10" />
             </span>
-          </li>
-        </ul>
+            <span class="font-semibold text-sm text-gray-400 group-hover:text-white">Nouvelle playlist</span>
+          </button>
+        </div>
+
       </section>
     </div>
     
     <div class=" flex-1 mt-15 mb:mt-30">
+      <p class="text-center text-xs text-gray-500 mb-4">
+        Réalisé par <span class="font-bold text-gray-300">Alexandra</span>, avec
+        <span class="font-bold bg-gradient-to-r from-[#2566EB] to-[#22CBEE] bg-clip-text text-transparent">Claude</span> ^^
+      </p>
       <FooterInfo />
     </div>
     
@@ -104,48 +114,21 @@
 
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
-import { Heart as HeartIcon, Disc3, ShieldCheck, LogOut, Trash2, ListMusic } from 'lucide-vue-next'
+import { Heart as HeartIcon, Disc3, ShieldCheck, LogOut, Trash2, ListMusic, Plus } from 'lucide-vue-next'
 import FooterInfo from '../components/FooterInfo.vue'
-import { computed, onMounted, ref } from 'vue'
-import { apiFetch } from '@/utils/api'
+import { computed, nextTick, onMounted, ref } from 'vue'
+import { mediaUrl } from '@/utils/api'
+import { PLAYLIST_NAME_MAX, usePlaylistStore } from '../stores/playlists'
 import { useAuthStore } from '../stores/user'
 import { musicLikeStore } from '../stores/likes'
 import { LIKED_PLAYLIST_ID } from '@/utils/playlists'
-import { StatutMusique, type Musique } from '@/types'
-
-interface ProfilePlaylist {
-  id: number
-  nom?: string
-  name?: string
-  cover?: string
-}
 
 const router = useRouter()
 const authStore = useAuthStore()
 const likeStore = musicLikeStore()
 
-const playlists = ref<ProfilePlaylist[]>([])
-const propositions = ref<Musique[]>([])
+const playlistStore = usePlaylistStore()
 
-const STATUS_LABELS: Record<string, { label: string; classes: string }> = {
-  [StatutMusique.EN_ATTENTE]: { label: 'En attente', classes: 'bg-orange-500/15 text-orange-400' },
-  [StatutMusique.VALIDEE]: { label: 'En ligne', classes: 'bg-green-500/15 text-green-400' },
-  [StatutMusique.REFUSEE]: { label: 'Refusé', classes: 'bg-red-500/15 text-red-400' },
-  [StatutMusique.MASQUEE]: { label: 'Masqué', classes: 'bg-gray-500/15 text-gray-400' },
-}
-
-function formatDate(value: string) {
-  return new Date(value).toLocaleDateString('fr-FR')
-}
-
-async function fetchPropositions() {
-  try {
-    const res = await apiFetch('/sons/mine')
-    propositions.value = res.ok ? await res.json() : []
-  } catch (error) {
-    console.error('Impossible de charger tes propositions :', error)
-  }
-}
 // Le profil vient de Keycloak (via /users/current), chargé au démarrage de l'app
 const currentUser = computed(() => authStore.user)
 
@@ -172,36 +155,38 @@ async function confirmDeleteAccount() {
   }
 }
 
-function getPlaylistName(playlist: ProfilePlaylist) {
-  return playlist.nom || playlist.name || 'Playlist'
-}
-
 async function fetchPlaylists() {
-  const fallbackPlaylists: ProfilePlaylist[] = []
-  playlists.value = fallbackPlaylists
-
   try {
-    const response = await apiFetch('/playlists/list')
-    if (!response.ok) throw new Error('Erreur réseau')
-
-    const data = await response.json()
-    const normalized = Array.isArray(data) ? data : (data.playlists ?? data.items ?? [])
-
-    if (normalized.length > 0) {
-      playlists.value = normalized.map((playlist: any) => ({
-        id: playlist.id,
-        nom: playlist.nom || playlist.name,
-        name: playlist.name || playlist.nom,
-        cover: playlist.cover,
-      }))
-    }
+    await playlistStore.load()
   } catch (error) {
     console.error('Impossible de charger les playlists :', error)
   }
 }
 
+// --- Nouvelle playlist ---
+const isCreating = ref(false)
+const newName = ref('')
+const createError = ref('')
+const newNameInput = ref<HTMLInputElement | null>(null)
+
+async function startCreate() {
+  newName.value = ''
+  createError.value = ''
+  isCreating.value = true
+  await nextTick()
+  newNameInput.value?.focus()
+}
+
+async function createPlaylist() {
+  try {
+    await playlistStore.create(newName.value.trim())
+    isCreating.value = false
+  } catch (error) {
+    createError.value = (error as Error).message
+  }
+}
+
 onMounted(() => {
   fetchPlaylists()
-  fetchPropositions()
 })
 </script>

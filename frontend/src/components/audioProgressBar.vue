@@ -8,13 +8,20 @@
         :max="duration"
         :value="currentTime"
         @input="onInput"
-        class="absolute w-full h-1.5 bg-gray-600 rounded-lg appearance-none cursor-pointer accent-[#22CBEE] z-10 opacity-0 group-hover:opacity-100 transition-opacity"
+        aria-label="Position dans le son"
+        class="absolute w-full h-1.5 bg-gray-600 rounded-lg appearance-none cursor-pointer accent-[#22CBEE] z-10 opacity-0 transition-opacity"
+        :class="variant === 'white' ? 'h-4 -top-1.5' : 'group-hover:opacity-100'"
       />
       <!-- Fond de la barre (custom) -->
-      <div class="w-full h-1.5 bg-gray-700 rounded-lg overflow-hidden">
-        <div class="bg-blue-400 h-full" :style="{ width: progress + '%' }"></div>
-
+      <div class="w-full rounded-lg overflow-hidden" :class="variant === 'white' ? 'h-1 bg-white/15' : 'h-1.5 bg-gray-700'">
+        <div class="h-full" :class="variant === 'white' ? 'bg-white' : 'bg-blue-400'" :style="{ width: safeProgress + '%' }"></div>
       </div>
+      <!-- Pastille de position, toujours visible dans le lecteur plein écran -->
+      <div
+        v-if="variant === 'white'"
+        class="pointer-events-none absolute top-1/2 w-3 h-3 -mt-1.5 -ml-1.5 rounded-full bg-white shadow"
+        :style="{ left: safeProgress + '%' }"
+      />
     </div>
 
     <!-- Temps (MM:SS) -->
@@ -26,11 +33,17 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{
-  currentTime: number
-  duration: number
-  progress: number
-}>()
+import { computed } from 'vue'
+const props = withDefaults(
+  defineProps<{
+    currentTime: number
+    duration: number
+    progress: number
+    variant?: 'blue' | 'white'
+  }>(),
+  { variant: 'blue' },
+)
+const safeProgress = computed(() => (Number.isFinite(props.progress) ? Math.min(100, Math.max(0, props.progress)) : 0))
 
 const emit = defineEmits(['seek'])
 

@@ -9,7 +9,7 @@
     <nav class="flex flex-col gap-2">
       <router-link to="/accueil" class="flex items-center gap-3 mb-4 px-1 pr-4 min-w-0">
         <img src="/logo/SpotifINTlogo.svg" alt="Logo Spotif'INT" class="w-11 h-11 shrink-0" />
-        <h1 class="page-title page-title--sidebar whitespace-nowrap">Spotif<span class="text-blue-500 font-Inter">'INT</span></h1>
+        <h1 class="min-w-0"><img src="/logo/TexteLogoBlanc.svg" alt="Spotif'INT" class="h-6 w-auto max-w-full" /></h1>
       </router-link>
 
       <router-link to="/accueil" class="flex items-center gap-4 p-2 rounded-lg transition-colors group" :class="route.path === '/accueil' ? 'text-white' : 'text-gray-400 hover:text-white'">

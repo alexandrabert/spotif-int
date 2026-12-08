@@ -4,7 +4,7 @@
       <!-- Logo Custom Spotif'INT v2.0 -->
       <div class="flex items-end gap-1 mb-6">
         <img src="/logo/SpotifINTlogo.svg" alt="Logo Spotif'INT" class="w-9 h-9 object-contain -mb-1" />
-        <span class="text-xl font-bold tracking-widest text-white">Spotif<span class="font-rez font-bold text-blue-500">'INT</span></span>
+        <img src="/logo/TexteLogoBlanc.svg" alt="Spotif'INT" class="h-5 w-auto" />
         <span class="text-[10px] text-gray-500 font-mono mb-1 ml-1">v2.0</span>
       </div>
 

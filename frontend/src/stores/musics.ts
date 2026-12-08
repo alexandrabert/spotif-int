@@ -10,6 +10,13 @@ export const musicState = defineStore('musicstate', () => {
     const currentTrack = ref<Musique>()
     const queue = ref<Musique[]>([])
     const queueIndex = ref<number>(-1)
+    // D'où vient la file en cours (« Aléatoire », « Titres likés », nom d'une asso...) :
+    // chaque liste a sa propre file, ouvrir une autre page ne la remplace pas.
+    const queueSource = ref<string | null>(null)
+    // Répétition : désactivée, toute la file en boucle, ou le son en cours
+    const repeatMode = ref<'off' | 'all' | 'one'>('off')
+    // Son illisible (fichier absent, format refusé...) : message court affiché par les lecteurs
+    const playbackError = ref('')
     
     // États pour la barre de progression
     const currentTime = ref(0)
@@ -19,20 +26,75 @@ export const musicState = defineStore('musicstate', () => {
     // --- ÉTAT UI (Tes noms d'origine) ---
     const trackBottomPlayerOn = ref<boolean>(false)
     const trackFullPlayerOn = ref<boolean>(false)
-    const hasNextTrack = computed(() => queueIndex.value >= 0 && queueIndex.value < queue.value.length - 1)
+    const hasNextTrack = computed(
+        () =>
+            queueIndex.value >= 0 &&
+            (queueIndex.value < queue.value.length - 1 || (repeatMode.value === 'all' && queue.value.length > 1)),
+    )
     const hasPreviousTrack = computed(() => queueIndex.value > 0)
 
     // --- LOGIQUE INTERNE AUDIO ---
-    audio.ontimeupdate = () => {
+    const syncTime = () => {
         currentTime.value = audio.currentTime
         if (audio.duration) {
             progress.value = (audio.currentTime / audio.duration) * 100
         }
     }
+    // timeupdate n'arrive que ~4 fois par seconde (barre saccadée) : pendant la lecture,
+    // on suit plutôt l'audio à chaque image affichée.
+    let frame = 0
+    const followPlayback = () => {
+        syncTime()
+        frame = requestAnimationFrame(followPlayback)
+    }
+    audio.ontimeupdate = () => {
+        if (!frame) syncTime()
+    }
+    audio.onplaying = () => {
+        isPlaying.value = true
+        failuresInARow = 0
+        cancelAnimationFrame(frame)
+        frame = requestAnimationFrame(followPlayback)
+    }
+    audio.onpause = () => {
+        cancelAnimationFrame(frame)
+        frame = 0
+        syncTime()
+    }
+    // Lecture refusée par le navigateur (pas encore d'interaction) ou fichier illisible
+    const safePlay = () => {
+        audio.play().catch(() => {
+            isPlaying.value = false
+        })
+    }
+
+    // Fichier illisible : avant, la file restait bloquée sur ce son (pas d'« ended »).
+    // Maintenant on le signale et on passe au suivant.
+    let skipTimer: ReturnType<typeof setTimeout> | undefined
+    let failuresInARow = 0 // évite de tourner en rond si toute la file est illisible
+    const skipUnplayable = (message: string) => {
+        playbackError.value = message
+        isPlaying.value = false
+        clearTimeout(skipTimer)
+        failuresInARow += 1
+        if (failuresInARow > queue.value.length) return
+        skipTimer = setTimeout(() => {
+            if (hasNextTrack.value) playNextTrack()
+        }, 1500)
+    }
+    audio.onerror = () => {
+        if (!audio.getAttribute('src')) return // src vidé volontairement
+        skipUnplayable('Ce son est illisible, passage au suivant.')
+    }
     audio.onloadedmetadata = () => {
         duration.value = audio.duration
     }
     audio.onended = () => {
+        if (repeatMode.value === 'one') {
+            audio.currentTime = 0
+            safePlay()
+            return
+        }
         if (hasNextTrack.value) {
             playNextTrack(trackFullPlayerOn.value)
             return
@@ -81,9 +143,10 @@ export const musicState = defineStore('musicstate', () => {
         audio.src = ''
     }
 
-    const setQueue = (tracks: Musique[], startTrack?: Musique) => {
+    const setQueue = (tracks: Musique[], startTrack?: Musique, source: string | null = null) => {
         const sanitized = tracks.filter((track) => Boolean(track?.id))
         queue.value = sanitized
+        queueSource.value = source
 
         if (!startTrack) {
             queueIndex.value = sanitized.length ? 0 : -1
@@ -97,7 +160,7 @@ export const musicState = defineStore('musicstate', () => {
     const playNextTrack = (openFull = false) => {
         if (!hasNextTrack.value) return false
 
-        queueIndex.value += 1
+        queueIndex.value = (queueIndex.value + 1) % queue.value.length // boucle si « répéter tout »
         const nextTrack = queue.value[queueIndex.value]
         if (!nextTrack) return false
 
@@ -121,8 +184,23 @@ export const musicState = defineStore('musicstate', () => {
      */
     const isMobileScreen = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
 
-    const toggleTrackButton = (newTrack: Musique) => {
+    /**
+     * Le son en cours est relancé depuis une autre liste (ex. il jouait depuis Aléatoire et
+     * on appuie dessus dans une playlist) : la file devient cette liste, sans couper le son.
+     * Avant, la file restait l'ancienne et « suivant » partait ailleurs.
+     */
+    const adoptList = (track: Musique, list?: Musique[], source: string | null = null) => {
+        if (!list || currentTrack.value?.id !== track.id) return
+        const sameList =
+            queueSource.value === source &&
+            queue.value.length === list.length &&
+            queue.value.every((t, i) => t.id === list[i]?.id)
+        if (!sameList) setQueue(list, track, source)
+    }
+
+    const toggleTrackButton = (newTrack: Musique, list?: Musique[], source: string | null = null) => {
         const isSameTrack = currentTrack.value?.id === newTrack.id
+        adoptList(newTrack, list, source)
 
         if (isSameTrack) {
             if (trackFullPlayerOn.value) {
@@ -137,15 +215,16 @@ export const musicState = defineStore('musicstate', () => {
             }
         }
 
-        const queueMatch = queue.value.findIndex((track) => track.id === newTrack.id)
-        if (queueMatch >= 0) {
-            queueIndex.value = queueMatch
-        } else if (!queue.value.length) {
-            queue.value = [newTrack]
-            queueIndex.value = 0
+        if (list) {
+            // Lancé depuis une liste : la file devient cette liste, et seulement elle
+            setQueue(list, newTrack, source)
         } else {
-            queue.value = [newTrack, ...queue.value]
-            queueIndex.value = 0
+            const queueMatch = queue.value.findIndex((track) => track.id === newTrack.id)
+            if (queueMatch >= 0) {
+                queueIndex.value = queueMatch
+            } else {
+                setQueue([newTrack], newTrack, null) // son isolé : il ne se mélange pas à la file en cours
+            }
         }
 
         const shouldOpenFull = !trackFullPlayerOn.value || isSameTrack === false
@@ -155,7 +234,7 @@ export const musicState = defineStore('musicstate', () => {
     /**
      * togglePlayButton : Gère uniquement la Lecture / Pause
      */
-    const togglePlayButton = (newTrack?: Musique) => {
+    const togglePlayButton = (newTrack?: Musique, list?: Musique[], source: string | null = null) => {
         // Si on ne passe pas de track (cas du bouton central du lecteur complet)
         // on utilise la musique actuellement chargée
         const target = newTrack || currentTrack.value;
@@ -163,34 +242,56 @@ export const musicState = defineStore('musicstate', () => {
         if (!target) return; // Si rien n'est chargé, on ne fait rien
 
         if (currentTrack.value?.id === target.id) {
+            adoptList(target, list, source)
             // C'est la même musique : on agit uniquement sur le son
             if (isPlaying.value) {
                 audio.pause();
             } else {
-                audio.play();
+                safePlay();
             }
             isPlaying.value = !isPlaying.value;
         } else {
             // C'est une autre musique : on appelle la fonction de changement
-            toggleTrackButton(target);
+            toggleTrackButton(target, list, source);
         }
     }
 
     const openAndPlayTrack = (track: Musique, openFull = true) => {
+        clearTimeout(skipTimer)
+        playbackError.value = ''
         const audioPath = buildAudioSource(track)
         if (!audioPath) {
             currentTrack.value = track
             resetPlayerState()
+            // Lien YouTube / SoundCloud pas encore converti en MP3
+            skipUnplayable("Ce son n'est pas encore disponible, passage au suivant.")
+            trackFullPlayerOn.value = openFull && isMobileScreen()
+            trackBottomPlayerOn.value = !trackFullPlayerOn.value
             return
         }
 
         currentTrack.value = track
         audio.src = audioPath
-        audio.play()
+        safePlay()
         isPlaying.value = true
 
         trackFullPlayerOn.value = openFull && isMobileScreen()
         trackBottomPlayerOn.value = !trackFullPlayerOn.value
+    }
+
+    /**
+     * Remplace la suite de la file sans couper le son en cours
+     * (ex. « Mélanger » dans Aléatoire pendant qu'un son aléatoire joue).
+     */
+    const refreshQueue = (tracks: Musique[], source: string) => {
+        const current = currentTrack.value
+        if (queueSource.value !== source || !current) return
+        queue.value = [current, ...tracks.filter((track) => track.id !== current.id)]
+        queueIndex.value = 0
+    }
+
+    const cycleRepeat = () => {
+        repeatMode.value = repeatMode.value === 'off' ? 'all' : repeatMode.value === 'all' ? 'one' : 'off'
     }
 
     const seek = (time: number) => {
@@ -214,6 +315,9 @@ export const musicState = defineStore('musicstate', () => {
         progress,
         queue,
         queueIndex,
+        queueSource,
+        repeatMode,
+        playbackError,
         hasNextTrack,
         hasPreviousTrack,
         // Méthodes
@@ -222,6 +326,8 @@ export const musicState = defineStore('musicstate', () => {
         toggleTrackButton,
         openAndPlayTrack,
         setQueue,
+        refreshQueue,
+        cycleRepeat,
         playNextTrack,
         playPreviousTrack,
         seek,

@@ -33,6 +33,8 @@
             v-for="track in recentTracks" 
             :key="track.id" 
             :track="track"
+            :queue="recentTracks"
+            source="Derniers ajouts"
           />
           <!-- Petit message si rien n'est chargé -->
           <p v-if="recentTracks.length === 0" class="text-gray-500">Chargement des titres...</p>
@@ -57,6 +59,7 @@
             v-for="v in vedettes" 
             :key="v.id" 
             :track="v" 
+            :queue="vedettes"
           />
 
           <!-- Optionnel : Squelette de chargement si vide -->
@@ -81,11 +84,9 @@ import SearchResults from '../components/SearchResults.vue'
 import VedetteCard from '../components/VedetteCard.vue'
 import type { Musique, Vedette } from '@/types'
 import {apihost} from '@/utils/api'
-import { musicState } from '@/stores/musics'
 
 const router = useRouter()
 const searchQuery = ref('')
-const musicStore = musicState()
 
 const recentTracks = ref<Musique[]>([])
 
@@ -97,7 +98,6 @@ async function fetchRecentTracks() {
     
     const data = await response.json()
     recentTracks.value = data // On remplit notre variable
-    musicStore.setQueue(data)
   } catch (error) {
     console.error("Impossible de charger les musiques :", error)
   }

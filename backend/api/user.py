@@ -8,7 +8,7 @@ from sqlmodel import Session, SQLModel, col, select
 from api.sons import _apply_fallback_covers
 from core.auth import get_current_user, get_token_claims, is_admin, require_admin
 from core.db import get_session
-from models.models import LikedMusique, ListenHistory, Musique, Playlist, PlaylistMusique, StatutMusique, User
+from models.models import LikedMusique, ListenHistory, Musique, Playlist, PlaylistMusique, Signalement, StatutMusique, User
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/users", tags=["Users"])
@@ -99,6 +99,7 @@ def delete_my_account(
     )
     session.execute(delete(LikedMusique).where(LikedMusique.user_id == user_id))
     session.execute(delete(ListenHistory).where(ListenHistory.user_id == user_id))
+    session.execute(delete(Signalement).where(Signalement.user_id == user_id))
     session.execute(update(Musique).where(Musique.uploader_id == user_id).values(uploader_id=placeholder.id))
     session.execute(delete(User).where(User.id == user_id))
     session.commit()
