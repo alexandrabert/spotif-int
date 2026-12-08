@@ -22,8 +22,8 @@
     "vue-router": "^5.0.4"
   },
   "devDependencies": {
-    "@tsconfig/node26": "^26.0.0",
-    "@types/node": "^24.12.0",
+    "@tsconfig/node24": "^26.0.0",
+    "@types/node": "^26.0.0",
     "@vitejs/plugin-vue": "^6.0.5",
     "@vue/eslint-config-typescript": "^14.7.0",
     "@vue/tsconfig": "^0.9.1",
@@ -33,7 +33,7 @@
     "eslint-plugin-oxlint": "~1.57.0",
     "eslint-plugin-vue": "~10.8.0",
     "jiti": "^2.6.1",
-    "npm-run-all2": "^8.0.4",
+    "npm-run-all2": "^9.0.0",
     "oxfmt": "^0.42.0",
     "oxlint": "~1.57.0",
     "typescript": "~6.0.0",
