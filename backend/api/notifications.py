@@ -1,14 +1,13 @@
 """Notifications des administrateurs (rappels annuels, voir services/notifications.py)."""
 
 from datetime import datetime
-from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import Session, SQLModel, col, select
 
 from core.auth import require_admin
 from core.db import get_session
-from models.models import Notification, User
+from models.models import Notification, User, utc_now
 from services import notifications as service
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
@@ -18,19 +17,20 @@ class NotificationPublic(SQLModel):
     id: int
     titre: str
     message: str
-    action_libelle: Optional[str]
+    action_libelle: str | None
     date_creation: datetime
     traitee: bool
 
 
 def _public(n: Notification) -> NotificationPublic:
+    assert n.id is not None  # lu depuis la base
     return NotificationPublic(
         id=n.id, titre=n.titre, message=n.message, action_libelle=n.action_libelle if n.action else None,
         date_creation=n.date_creation, traitee=n.date_traitement is not None,
     )
 
 
-@router.get("", response_model=List[NotificationPublic])
+@router.get("", response_model=list[NotificationPublic])
 def list_notifications(
     session: Session = Depends(get_session),
     _admin: User = Depends(require_admin),
@@ -38,7 +38,7 @@ def list_notifications(
     """Notifications à traiter (les plus récentes d'abord)."""
     rows = session.exec(
         select(Notification)
-        .where(Notification.date_traitement == None)  # noqa: E711
+        .where(col(Notification.date_traitement).is_(None))
         .order_by(col(Notification.date_creation).desc())
     ).all()
     return [_public(n) for n in rows]
@@ -59,7 +59,7 @@ def mark_done(
 ):
     """Marque la notification comme traitée (elle disparaît pour tous les admins)."""
     notification = _get(session, notification_id)
-    notification.date_traitement = notification.date_traitement or datetime.utcnow()
+    notification.date_traitement = notification.date_traitement or utc_now()
     session.add(notification)
     session.commit()
     return _public(notification)
@@ -77,7 +77,7 @@ def run_action(
         service.apply_action(session, notification)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    notification.date_traitement = datetime.utcnow()
+    notification.date_traitement = utc_now()
     session.add(notification)
     session.commit()
     return _public(notification)

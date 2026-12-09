@@ -3,27 +3,22 @@ name = "spotifint2-0"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.15"
 dependencies = [
-    "authlib>=1.7.2",
-    "datetime>=6.0",
-    "dotenv>=0.9.9",
     "fastapi>=0.136.1",
     "httpx>=0.28.1",
-    "passlib>=1.7.4",
-    "pillow>=12.2.0",
-    "pyright>=1.1.409",
-    "python-jose>=3.5.0",
+    "pillow>=13.0.0",
+    "python-dotenv>=1.1.0",
+    "python-jose[cryptography]>=3.5.0",
     "python-multipart>=0.0.28",
-    "requests>=2.34.2",
     "sqlmodel>=0.0.38",
-    "typescript>=0.0.12",
     "uvicorn>=0.47.0",
     "yt-dlp>=2026.12.6",
 ]
 
 [dependency-groups]
 dev = [
+    "httpx2>=2.18.1",
     "pyright>=1.1.409",
     "pytest>=9.2.0",
     "ruff>=0.15.13",
@@ -33,3 +28,31 @@ dev = [
 # Le code du backend importe "core", "api"... depuis le dossier backend/
 pythonpath = ["backend"]
 testpaths = ["backend/tests"]
+
+[tool.ruff]
+# Le code importe « api », « core »... depuis backend/ : même tri des imports quel que soit le dossier
+src = ["backend"]
+
+[tool.ruff.lint]
+# B008 : Depends(...) en valeur par défaut, c'est la façon normale d'écrire FastAPI
+ignore = ["B008"]
+
+[tool.ruff.lint.per-file-ignores]
+# Relations SQLModel : les annotations doivent rester des chaînes ("Organisation"), sinon SQLAlchemy ne les trouve pas
+"backend/models/models.py" = ["UP006", "UP007", "UP035", "UP037", "UP045"]
+
+[tool.pyright]
+extraPaths = ["backend"]
+
+[[tool.pyright.executionEnvironments]]
+# Dans les tests, lire un objet qui peut être None est voulu : s'il l'est, le test échoue
+root = "backend/tests"
+extraPaths = ["backend"]
+reportOptionalMemberAccess = false
+reportOptionalSubscript = false
+reportOptionalIterable = false
+reportArgumentType = false
+reportReturnType = false
+
+[[tool.pyright.executionEnvironments]]
+root = "backend"

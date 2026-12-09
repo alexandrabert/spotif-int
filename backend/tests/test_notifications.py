@@ -3,9 +3,9 @@
 from datetime import date
 
 import pytest
+from conftest import bearer, make_token
 from sqlmodel import Session, delete, select
 
-from conftest import bearer, make_token
 from core.db import engine
 from models.models import Notification, Organisation, StatutOrganisation
 from services.notifications import run_scheduled

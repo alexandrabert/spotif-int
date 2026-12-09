@@ -2,6 +2,7 @@
 
 import io
 from pathlib import Path
+from typing import cast
 
 import pytest
 from PIL import Image
@@ -69,7 +70,7 @@ def test_audio_mauvais_format_refuse(client, admin_headers):
 
 
 def test_audio_trop_lourd_refuse(client, admin_headers, monkeypatch):
-    import services.uploads as uploads
+    from services import uploads
 
     monkeypatch.setattr(uploads, "MAX_AUDIO_BYTES", 10)
     response = client.patch("/sons/1", files={"audio_file": ("son.mp3", b"x" * 100, "audio/mpeg")}, headers=admin_headers)
@@ -92,7 +93,7 @@ def _image_bytes(size, color=(200, 30, 30)) -> bytes:
 
 
 def _saved_cover(response) -> Image.Image:
-    import services.uploads as uploads
+    from services import uploads
 
     assert response.status_code == 200, response.text
     return Image.open(uploads.COVER_DIR / Path(response.json()["cover"]).name)
@@ -104,7 +105,7 @@ def test_cover_recadree_en_carre_sans_bandes(client, admin_headers):
     cover = _saved_cover(client.patch("/sons/2", files={"cover_file": ("large.png", png, "image/png")}, headers=admin_headers))
     assert cover.size == (600, 600)
     for pixel in [(300, 2), (300, 597), (2, 300)]:
-        r, g, b = cover.getpixel(pixel)[:3]
+        r, g, b = cast(tuple[int, int, int], cover.getpixel(pixel))[:3]
         assert r > 150 and g < 80 and b < 80, pixel
 
 
@@ -120,12 +121,12 @@ def test_photo_de_telephone_remise_droite(client, admin_headers):
     cover = _saved_cover(
         client.patch("/sons/2", files={"cover_file": ("photo.jpg", buffer.getvalue(), "image/jpeg")}, headers=admin_headers)
     )
-    r, g, b = cover.getpixel((300, 20))
+    r, _g, b = cast(tuple[int, int, int], cover.getpixel((300, 20)))
     assert b > 150 and r < 100
 
 
 def test_image_geante_refusee(client, admin_headers, monkeypatch):
-    import services.image_processor as image_processor
+    from services import image_processor
 
     monkeypatch.setattr(image_processor, "MAX_PIXELS", 1000)
     png = _image_bytes((100, 100))
@@ -134,7 +135,7 @@ def test_image_geante_refusee(client, admin_headers, monkeypatch):
 
 
 def test_admin_remplace_puis_retire_la_cover(client, admin_headers):
-    import services.uploads as uploads
+    from services import uploads
 
     first = client.patch("/sons/3", files={"cover_file": ("a.png", _png_bytes(), "image/png")}, headers=admin_headers)
     first_file = uploads.COVER_DIR / Path(first.json()["cover"]).name
@@ -152,7 +153,7 @@ def test_admin_remplace_puis_retire_la_cover(client, admin_headers):
 
 
 def test_suppression_limitee_aux_covers_envoyees():
-    import services.uploads as uploads
+    from services import uploads
 
     uploads.COVER_DIR.mkdir(parents=True, exist_ok=True)
     voisin = uploads.COVER_DIR.parent / "audio-a-garder.mp3"

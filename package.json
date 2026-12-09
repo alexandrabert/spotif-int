@@ -7,7 +7,7 @@
     "dev:front": "npm --prefix frontend run dev",
     "test": "npm run test:back && npm run test:front",
     "test:back": "uv run pytest",
-    "test:front": "npm --prefix frontend run type-check"
+    "test:front": "npm --prefix frontend run type-check && npm --prefix frontend run test:unit"
   },
   "devDependencies": {
     "autoprefixer": "^10.4.27",

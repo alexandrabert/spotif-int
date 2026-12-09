@@ -85,7 +85,7 @@ def save_cover(upload: UploadFile) -> str:
 
     try:
         saved_name = process_image_file(upload.file, f"{uuid.uuid4().hex}{ext}", COVER_DIR)
-    except Exception:
+    except Exception:  # noqa: BLE001 (Pillow lève des erreurs variées sur un faux fichier)
         raise HTTPException(status_code=415, detail="Le fichier n'est pas une image valide")
     return f"media/uploads/covers/{saved_name}"
 

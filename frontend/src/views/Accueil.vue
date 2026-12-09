@@ -8,6 +8,25 @@
     </SearchBar>
 
     <div class="flex flex-col lg:grid lg:grid-cols-[2fr_1fr] gap-10 lg:gap-16">
+      <!-- En vedette : côte à côte sur mobile, l'une sous l'autre sur ordinateur.
+           En premier dans le HTML : sur mobile, l'ordre du clavier suit l'affichage. -->
+      <section class="order-1 lg:order-2 flex flex-col items-center lg:items-start">
+        <div class="page-heading w-full">
+          <StarIcon class="page-heading__icon page-heading__icon--gradient" />
+          <h2 class="page-title page-title--section">En vedette&nbsp;:</h2>
+        </div>
+        <Skeletons
+          v-if="loadingVedettes"
+          variant="vedette"
+          :count="2"
+          grid-class="flex flex-row lg:flex-col gap-3 lg:gap-6 w-full justify-center lg:justify-start"
+        />
+        <EmptyState v-else-if="vedettes.length === 0" :icon="StarIcon" title="Aucune musique en vedette" />
+        <div v-else class="flex flex-row lg:flex-col gap-3 lg:gap-6 w-full justify-center lg:justify-start">
+          <VedetteCard v-for="v in vedettes" :key="v.id" :track="v" :queue="vedetteQueue(v, vedettes, recentTracks)" />
+        </div>
+      </section>
+
       <!-- Derniers ajouts -->
       <section class="order-2 lg:order-1">
         <div class="page-heading">
@@ -26,24 +45,6 @@
           />
         </div>
       </section>
-
-      <!-- En vedette : côte à côte sur mobile, l'une sous l'autre sur ordinateur -->
-      <section class="order-1 lg:order-2 flex flex-col items-center lg:items-start">
-        <div class="page-heading w-full">
-          <StarIcon class="page-heading__icon page-heading__icon--gradient" />
-          <h2 class="page-title page-title--section">En vedette&nbsp;:</h2>
-        </div>
-        <Skeletons
-          v-if="loadingVedettes"
-          variant="vedette"
-          :count="2"
-          grid-class="flex flex-row lg:flex-col gap-3 lg:gap-6 w-full justify-center lg:justify-start"
-        />
-        <EmptyState v-else-if="vedettes.length === 0" :icon="StarIcon" title="Aucune musique en vedette" />
-        <div v-else class="flex flex-row lg:flex-col gap-3 lg:gap-6 w-full justify-center lg:justify-start">
-          <VedetteCard v-for="v in vedettes" :key="v.id" :track="v" :queue="vedetteQueue(v)" />
-        </div>
-      </section>
     </div>
   </div>
 </template>
@@ -60,18 +61,13 @@ import Skeletons from '../components/ui/Skeletons.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
 import type { Musique } from '@/types'
 import { apihost } from '@/utils/api'
+import { vedetteQueue } from '@/utils/queues'
 
 const searchQuery = ref('')
 const recentTracks = ref<Musique[]>([])
 const vedettes = ref<Musique[]>([])
 const loadingRecent = ref(true)
 const loadingVedettes = ref(true)
-
-// Lancée depuis une vedette : cette vedette, l'autre, puis les derniers ajouts
-function vedetteQueue(start: Musique): Musique[] {
-  const ids = new Set(vedettes.value.map((track) => track.id))
-  return [start, ...vedettes.value.filter((track) => track.id !== start.id), ...recentTracks.value.filter((track) => !ids.has(track.id))]
-}
 
 async function fetchList(path: string): Promise<Musique[]> {
   const response = await fetch(`${apihost}${path}`)

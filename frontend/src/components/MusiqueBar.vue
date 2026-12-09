@@ -10,9 +10,9 @@
     <template #cover>
       <!-- Musique en cours : petit égaliseur animé (figé en pause) -->
       <Transition name="crossfade">
-        <div v-if="isCurrent" class="absolute inset-0 rounded-xl bg-black/50 flex items-end justify-center gap-[3px] pb-3" aria-hidden="true">
+        <span v-if="isCurrent" class="absolute inset-0 rounded-xl bg-black/50 flex items-end justify-center gap-[3px] pb-3" aria-hidden="true">
           <span v-for="bar in 3" :key="bar" class="eq-bar" :class="{ 'eq-bar--paused': !storemusic.isPlaying }" :style="{ animationDelay: `${bar * -0.25}s` }" />
-        </div>
+        </span>
       </Transition>
     </template>
 

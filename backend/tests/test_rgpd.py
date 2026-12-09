@@ -1,9 +1,9 @@
 """Droit à l'effacement : DELETE /users/me."""
 
+from conftest import bearer, make_token
 from sqlmodel import Session, select
 
-import core.db as db
-from conftest import bearer, make_token
+from core import db
 from models.models import LikedMusique, Musique, Playlist, PlaylistMusique, User
 
 

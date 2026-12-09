@@ -1,5 +1,5 @@
 import logging
-from typing import Any, List, Optional
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import delete, literal_column, update
@@ -8,7 +8,16 @@ from sqlmodel import Session, SQLModel, col, select
 from api.sons import _apply_fallback_covers
 from core.auth import get_current_user, get_token_claims, is_admin, require_admin
 from core.db import get_session
-from models.models import LikedMusique, ListenHistory, Musique, Playlist, PlaylistMusique, Signalement, StatutMusique, User
+from models.models import (
+    LikedMusique,
+    ListenHistory,
+    Musique,
+    Playlist,
+    PlaylistMusique,
+    Signalement,
+    StatutMusique,
+    User,
+)
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/users", tags=["Users"])
@@ -24,15 +33,15 @@ class UserPublic(SQLModel):
 
     id: int
     username_minet: str
-    prenom: Optional[str] = None
-    nom: Optional[str] = None
+    prenom: str | None = None
+    nom: str | None = None
     admin: bool = False
 
 
 @router.get("/current", response_model=UserPublic)
 def read_user_current(
     current_user: User = Depends(get_current_user),
-    claims: Optional[dict[str, Any]] = Depends(get_token_claims),
+    claims: dict[str, Any] | None = Depends(get_token_claims),
 ):
     """Profil de l'utilisateur connecté (compte créé automatiquement au premier login)."""
     claims = claims or {}
@@ -45,7 +54,7 @@ def read_user_current(
     )
 
 
-@router.get("/me/likes", response_model=List[Musique])
+@router.get("/me/likes", response_model=list[Musique])
 def my_liked_songs(
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
@@ -57,7 +66,7 @@ def my_liked_songs(
         .where(
             LikedMusique.user_id == current_user.id,
             Musique.status == StatutMusique.VALIDEE,
-            Musique.date_suppression == None,  # noqa: E711
+            col(Musique.date_suppression).is_(None),
         )
         # rowid SQLite = ordre d'insertion, donc ordre des likes
         .order_by(literal_column("likedmusique.rowid").desc())
@@ -88,20 +97,20 @@ def delete_my_account(
     user_id = current_user.id
     placeholder = _get_deleted_placeholder(session)
 
-    playlist_ids = select(Playlist.id).where(Playlist.user_id == user_id)
+    playlist_ids = select(Playlist.id).where(col(Playlist.user_id) == user_id)
     session.execute(delete(PlaylistMusique).where(col(PlaylistMusique.playlist_id).in_(playlist_ids)))
-    session.execute(delete(Playlist).where(Playlist.user_id == user_id))
-    liked_ids = select(LikedMusique.musique_id).where(LikedMusique.user_id == user_id)
+    session.execute(delete(Playlist).where(col(Playlist.user_id) == user_id))
+    liked_ids = select(LikedMusique.musique_id).where(col(LikedMusique.user_id) == user_id)
     session.execute(
         update(Musique)
         .where(col(Musique.id).in_(liked_ids), col(Musique.liked) > 0)
         .values(liked=col(Musique.liked) - 1)
     )
-    session.execute(delete(LikedMusique).where(LikedMusique.user_id == user_id))
-    session.execute(delete(ListenHistory).where(ListenHistory.user_id == user_id))
-    session.execute(delete(Signalement).where(Signalement.user_id == user_id))
-    session.execute(update(Musique).where(Musique.uploader_id == user_id).values(uploader_id=placeholder.id))
-    session.execute(delete(User).where(User.id == user_id))
+    session.execute(delete(LikedMusique).where(col(LikedMusique.user_id) == user_id))
+    session.execute(delete(ListenHistory).where(col(ListenHistory.user_id) == user_id))
+    session.execute(delete(Signalement).where(col(Signalement.user_id) == user_id))
+    session.execute(update(Musique).where(col(Musique.uploader_id) == user_id).values(uploader_id=placeholder.id))
+    session.execute(delete(User).where(col(User.id) == user_id))
     session.commit()
     logger.info("Compte %s supprimé à la demande de l'utilisateur", user_id)
 

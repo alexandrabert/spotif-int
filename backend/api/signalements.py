@@ -3,7 +3,7 @@
 import logging
 from collections import defaultdict
 from datetime import datetime
-from typing import Any, List, Optional, cast
+from typing import Any, cast
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import field_validator
@@ -15,7 +15,7 @@ from sqlmodel import Session, SQLModel, col, select
 from api.sons import _apply_fallback_covers, _get_visible_son
 from core.auth import get_current_user, require_admin
 from core.db import get_session
-from models.models import Musique, Organisation, Signalement, User
+from models.models import Musique, Organisation, Signalement, User, utc_now
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/sons", tags=["Signalements"])
@@ -31,7 +31,7 @@ COMMENTAIRE_MAX = 300
 
 class SignalementIn(SQLModel):
     motif: str
-    commentaire: Optional[str] = None
+    commentaire: str | None = None
 
     @field_validator("motif")
     @classmethod
@@ -42,7 +42,7 @@ class SignalementIn(SQLModel):
 
     @field_validator("commentaire")
     @classmethod
-    def _clean(cls, value: Optional[str]) -> Optional[str]:
+    def _clean(cls, value: str | None) -> str | None:
         value = " ".join((value or "").split())
         if len(value) > COMMENTAIRE_MAX:
             raise ValueError(f"Commentaire trop long ({COMMENTAIRE_MAX} caractères maximum)")
@@ -52,14 +52,14 @@ class SignalementIn(SQLModel):
 class SignalementDetail(SQLModel):
     motif: str
     libelle: str
-    commentaire: Optional[str] = None
+    commentaire: str | None = None
     date: datetime
 
 
 class SonSignale(SQLModel):
     musique: Musique
     nb: int
-    signalements: List[SignalementDetail]
+    signalements: list[SignalementDetail]
 
 
 @router.get("/signalements/motifs")
@@ -76,8 +76,8 @@ def signaler(
 ):
     """Signale un son en ligne. Signaler à nouveau remplace son propre signalement (pas de doublon)."""
     _get_visible_son(session, son_id)
-    values = dict(user_id=current_user.id, musique_id=son_id, motif=payload.motif,
-                  commentaire=payload.commentaire, date=datetime.utcnow())
+    values = {"user_id": current_user.id, "musique_id": son_id, "motif": payload.motif,
+                  "commentaire": payload.commentaire, "date": utc_now()}
     statement = sqlite_insert(Signalement).values(**values)
     session.execute(statement.on_conflict_do_update(
         index_elements=["user_id", "musique_id"],
@@ -89,7 +89,7 @@ def signaler(
     return Response(status_code=204)
 
 
-@router.get("/admin/signalements", response_model=List[SonSignale])
+@router.get("/admin/signalements", response_model=list[SonSignale])
 def sons_signales(
     session: Session = Depends(get_session),
     _admin: User = Depends(require_admin),

@@ -8,14 +8,13 @@
     club                         (club indépendant, ex. BPM)
 """
 
-from typing import Optional
 
 from models.models import Organisation, TypeOrganisation
 
 T = TypeOrganisation
 
 # Types de parent autorisés pour chaque type ; None = pas de parent (organisation racine)
-ALLOWED_PARENTS: dict[TypeOrganisation, set[Optional[TypeOrganisation]]] = {
+ALLOWED_PARENTS: dict[TypeOrganisation, set[TypeOrganisation | None]] = {
     T.association: {None},
     T.club: {None, T.association},
     T.liste: {T.association},
@@ -27,7 +26,7 @@ class HierarchyError(ValueError):
     """Rattachement impossible ; le message est affichable tel quel."""
 
 
-def check_hierarchy(org: Organisation, parent: Optional[Organisation]) -> None:
+def check_hierarchy(org: Organisation, parent: Organisation | None) -> None:
     """Vérifie que `org` peut être rattachée à `parent` (None = organisation racine)."""
     parent_type = parent.type if parent else None
     if parent_type not in ALLOWED_PARENTS[org.type]:

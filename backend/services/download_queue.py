@@ -17,14 +17,13 @@ import logging
 import threading
 import time
 import uuid
-from pathlib import Path
-from typing import Optional
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from models.models import Musique, StatutMusique
-import services.uploads as uploads
+from services import uploads
 from services.audio_dowloader import DOWNLOAD_DIR, download_audio
 from services.audio_normalizer import normalize_to_mp3
 from services.links import is_downloadable_link
@@ -60,7 +59,7 @@ def needs_normalize(musique: Musique) -> bool:
     return bool(url) and not url.startswith(("http://", "https://"))
 
 
-def _local_audio_path(audio_url: str) -> Optional[Path]:
+def _local_audio_path(audio_url: str) -> Path | None:
     """Chemin du fichier sur le disque, uniquement dans le dossier media/."""
     url = audio_url.strip().lstrip("/")
     prefix = "media/uploads/audio/"
@@ -123,7 +122,7 @@ def _download(musique_id: int) -> None:
             if needs_download(musique):
                 _download_step(session, musique)
             _normalize(session, musique_id)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 (une erreur ne doit jamais arrêter la file)
         logger.warning("Traitement audio impossible pour %s: %s", musique_id, exc)
     finally:
         lock_file.close()  # libère aussi le verrou
@@ -180,7 +179,7 @@ def schedule_missing_downloads() -> None:
     with Session(engine) as session:
         tracks = session.exec(
             select(Musique).where(
-                Musique.date_suppression == None,  # noqa: E711
+                col(Musique.date_suppression).is_(None),
                 Musique.status != StatutMusique.REFUSEE,
             )
         ).all()

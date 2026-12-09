@@ -1,14 +1,14 @@
-from collections.abc import Generator
-from logging import getLogger
 import fcntl
 import os
-
+from collections.abc import Generator
+from logging import getLogger
 from pathlib import Path
+
 from sqlalchemy import event
 from sqlmodel import Session, SQLModel, create_engine, select
 
 # Import models so they are registered in metadata
-from models import DatabaseVersion  # noqa: F401
+from models import DatabaseVersion
 from models.models import Musique, Organisation
 
 logger = getLogger(__name__)
@@ -106,8 +106,8 @@ def _add_missing_fixture_organisations(session: Session, fixture_path: Path) -> 
     (repérées par leur nom). Les organisations existantes ne sont jamais modifiées.
     """
     import json
-    from datetime import datetime
 
+    from models.models import parse_utc
     from services.organisations import HierarchyError, check_hierarchy
 
     fixtures = json.loads(fixture_path.read_text(encoding="utf-8")).get("organisations", [])
@@ -130,7 +130,7 @@ def _add_missing_fixture_organisations(session: Session, fixture_path: Path) -> 
             elue=data.get("elue", False),
             color=data.get("color"),
             parent_id=parent.id if parent else None,
-            date_creation=datetime.fromisoformat(data["date_creation"].replace("Z", "+00:00")),
+            date_creation=parse_utc(data["date_creation"]),
         )
         try:
             check_hierarchy(org, parent)
@@ -176,8 +176,8 @@ def _init_db_locked() -> None:
                 from data.import_fixures import seed_db_from_json
                 seed_db_from_json(engine, str(fixture_path))
                 logger.info("Fixture data loaded successfully!")
-            except Exception as e:
-                logger.error(f"Error seeding database with fixtures: {e}", exc_info=True)
+            except Exception:
+                logger.exception("Error seeding database with fixtures")
 
         logger.debug(
             "Database loaded with version: %s | organisations=%s | musiques=%s",
@@ -186,6 +186,6 @@ def _init_db_locked() -> None:
             has_music,
         )
 
-def get_session() -> Generator[Session, None, None]:
+def get_session() -> Generator[Session]:
     with Session(engine) as session:
         yield session

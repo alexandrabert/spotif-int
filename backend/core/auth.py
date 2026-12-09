@@ -13,14 +13,14 @@ import os
 import secrets
 import threading
 import time
-from typing import Any, Optional
+from typing import Any, cast
 
 import httpx
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from core.db import get_session
 from models.models import User
@@ -86,15 +86,15 @@ def _get_jwks(force_refresh: bool = False) -> dict[str, Any]:
         )
 
     if not force_refresh and cache_is_fresh():
-        return _jwks_cache["keys"]
+        return cast(dict[str, Any], _jwks_cache["keys"])
     # Rafraîchissement forcé limité à 1/min (évite qu'un faux token spamme Keycloak)
     if force_refresh and _jwks_cache["keys"] is not None and time.time() - _jwks_cache["fetched_at"] < 60:
-        return _jwks_cache["keys"]
+        return cast(dict[str, Any], _jwks_cache["keys"])
 
     with _jwks_lock:
         # Un autre thread a peut-être déjà rafraîchi le cache pendant qu'on attendait
         if not force_refresh and cache_is_fresh():
-            return _jwks_cache["keys"]
+            return cast(dict[str, Any], _jwks_cache["keys"])
         return _download_jwks()
 
 
@@ -112,7 +112,7 @@ def _download_jwks() -> dict[str, Any]:
 
     _jwks_cache["keys"] = response.json()
     _jwks_cache["fetched_at"] = time.time()
-    return _jwks_cache["keys"]
+    return cast(dict[str, Any], _jwks_cache["keys"])
 
 
 def _find_signing_key(token: str) -> dict[str, Any]:
@@ -215,7 +215,7 @@ def _get_or_create_user(session: Session, claims: dict[str, Any]) -> User:
     if user is None:
         # Premier login : on rattache un compte pré-existant jamais lié (ex: auteur des fixtures)
         user = session.exec(
-            select(User).where(User.username_minet == username, User.keycloak_id == None)  # noqa: E711
+            select(User).where(User.username_minet == username, col(User.keycloak_id).is_(None))
         ).first()
     if user is None:
         user = User(username_minet=username)
@@ -236,7 +236,7 @@ def _get_or_create_user(session: Session, claims: dict[str, Any]) -> User:
     return user
 
 
-def _dev_admin_claims(token: str, request: Request) -> Optional[dict[str, Any]]:
+def _dev_admin_claims(token: str, request: Request) -> dict[str, Any] | None:
     """Claims factices pour l'accès admin temporaire (local uniquement)."""
     if not DEV_ADMIN_TOKEN or not secrets.compare_digest(token, DEV_ADMIN_TOKEN):
         return None
@@ -255,8 +255,8 @@ def _dev_admin_claims(token: str, request: Request) -> Optional[dict[str, Any]]:
 
 def get_token_claims(
     request: Request,
-    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
-) -> Optional[dict[str, Any]]:
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+) -> dict[str, Any] | None:
     """Claims du token vérifié, ou None si pas de token (FastAPI ne l'évalue qu'une fois par requête)."""
     if credentials is None:
         return None
@@ -269,16 +269,16 @@ def get_token_claims(
 
 
 def get_optional_user(
-    claims: Optional[dict[str, Any]] = Depends(get_token_claims),
+    claims: dict[str, Any] | None = Depends(get_token_claims),
     session: Session = Depends(get_session),
-) -> Optional[User]:
+) -> User | None:
     """Utilisateur connecté s'il y a un token, sinon None (routes publiques)."""
     if claims is None:
         return None
     return _get_or_create_user(session, claims)
 
 
-def get_current_user(user: Optional[User] = Depends(get_optional_user)) -> User:
+def get_current_user(user: User | None = Depends(get_optional_user)) -> User:
     """Exige un utilisateur connecté."""
     if user is None:
         raise _unauthorized()
@@ -287,7 +287,7 @@ def get_current_user(user: Optional[User] = Depends(get_optional_user)) -> User:
 
 def require_admin(
     user: User = Depends(get_current_user),
-    claims: Optional[dict[str, Any]] = Depends(get_token_claims),
+    claims: dict[str, Any] | None = Depends(get_token_claims),
 ) -> User:
     """Exige les droits d'administration (groupe MiNET ou rôle Keycloak)."""
     if not claims or not is_admin(claims):

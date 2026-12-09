@@ -1,27 +1,33 @@
 import logging
-from typing import List, Optional, Any, cast
-from fastapi import APIRouter, Depends, Query, HTTPException
-from sqlmodel import Session, select, col, SQLModel
-from core.db import get_session
-from core.auth import require_admin
-from sqlalchemy.orm import joinedload, selectinload
+from typing import Any, cast
 
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.orm import joinedload, selectinload
+from sqlmodel import Session, SQLModel, col, select
+
+from core.auth import require_admin
+from core.db import get_session
 
 # Import de tes modèles
-from models.models import Musique, Organisation, User, TypeOrganisation, StatutOrganisation
+from models.models import (
+    Organisation,
+    StatutOrganisation,
+    TypeOrganisation,
+    User,
+)
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/organisations", tags=["Organisations"])
 
 # --- FONCTION UTILITAIRE ---
 
-def get_org_and_children_ids(session: Session, org_id: int) -> List[int]:
+def get_org_and_children_ids(session: Session, org_id: int) -> list[int]:
     """Récupère récursivement l'ID d'une organisation et de tous ses enfants."""
     org = session.get(Organisation, org_id)
     if not org:
         return []
 
-    ids: List[int] = []
+    ids: list[int] = []
     queue = [org]
 
     while queue:
@@ -29,12 +35,11 @@ def get_org_and_children_ids(session: Session, org_id: int) -> List[int]:
         if current.id is not None:
             ids.append(current.id)
 
-        for enfant in current.enfants:
-            queue.append(enfant)
+        queue.extend(current.enfants)
     return ids
 
 # --- LOGIQUE INTERNE ---
-def _fetch_organisations_avec_musique(session: Session) -> List[Organisation]:
+def _fetch_organisations_avec_musique(session: Session) -> list[Organisation]:
     """
     Retourne les Assos/Clubs racines avec leurs enfants (mandats/listes) 
     chargés, s'ils ont au moins une musique.
@@ -50,7 +55,7 @@ def _fetch_organisations_avec_musique(session: Session) -> List[Organisation]:
         .where(
             # On ne prend que les parents racines (BDE, ASINT, etc.)
             col(Organisation.type).in_([TypeOrganisation.association, TypeOrganisation.club]),
-            Organisation.date_suppression == None,
+            col(Organisation.date_suppression).is_(None),
             Organisation.status == StatutOrganisation.PUBLIC
         )
     )
@@ -71,11 +76,11 @@ def _fetch_organisations_avec_musique(session: Session) -> List[Organisation]:
 
 
 class OrganisationStatusUpdate(SQLModel):
-    status: Optional[StatutOrganisation] = None
+    status: StatutOrganisation | None = None
 
 
 # --- ROUTES ---
-@router.get("/list", response_model=List[Organisation])
+@router.get("/list", response_model=list[Organisation])
 def lister_categories(session: Session = Depends(get_session)):
     """
     Liste les Assos et Clubs publics ayant au moins un titre.
@@ -85,7 +90,7 @@ def lister_categories(session: Session = Depends(get_session)):
 
 
 
-@router.get("/all-org", response_model=List[Organisation])
+@router.get("/all-org", response_model=list[Organisation])
 def get_all_organisations(
     session: Session = Depends(get_session),
     _admin: User = Depends(require_admin),
@@ -99,27 +104,27 @@ def get_all_organisations(
         .options(
             joinedload(cast(Any, Organisation.parent))
         )
-        .where(Organisation.date_suppression == None)
+        .where(col(Organisation.date_suppression).is_(None))
         .order_by(col(Organisation.nom).asc())
     )
     return session.exec(statement).all()
 
-@router.get("/parents", response_model=List[Organisation])
+@router.get("/parents", response_model=list[Organisation])
 def get_organisations_parentes(session: Session = Depends(get_session)):
     """
     Liste les organisations racines (sans parents) de type Association.
     Utilisé pour le premier champ du formulaire d'ajout.
     """
     statement = select(Organisation).where(
-        Organisation.parent_id == None,
+        col(Organisation.parent_id).is_(None),
         col(Organisation.type) == TypeOrganisation.association,
         Organisation.status == StatutOrganisation.PUBLIC,
-        Organisation.date_suppression == None
+        col(Organisation.date_suppression).is_(None)
     )
     return session.exec(statement).all()
 
 
-@router.get("/choix", response_model=List[Organisation])
+@router.get("/choix", response_model=list[Organisation])
 def get_organisations_pour_formulaire(session: Session = Depends(get_session)):
     """
     Toutes les organisations publiques (même sans son), pour le formulaire d'ajout :
@@ -127,7 +132,7 @@ def get_organisations_pour_formulaire(session: Session = Depends(get_session)):
     """
     statement = (
         select(Organisation)
-        .where(Organisation.status == StatutOrganisation.PUBLIC, Organisation.date_suppression == None)  # noqa: E711
+        .where(Organisation.status == StatutOrganisation.PUBLIC, col(Organisation.date_suppression).is_(None))
         .order_by(col(Organisation.nom).asc())
     )
     return session.exec(statement).all()
@@ -169,10 +174,10 @@ def update_organisation_status(
     session.refresh(organisation)
     return organisation
 
-@router.get("/{parent_id}/enfants", response_model=List[Organisation])
+@router.get("/{parent_id}/enfants", response_model=list[Organisation])
 def get_enfants_par_type(
     parent_id: int, 
-    type_filtre: Optional[TypeOrganisation] = Query(None, description="Filtrer par club, mandat ou liste"),
+    type_filtre: TypeOrganisation | None = Query(None, description="Filtrer par club, mandat ou liste"),
     session: Session = Depends(get_session)
 ):
     """
@@ -182,7 +187,7 @@ def get_enfants_par_type(
     statement = select(Organisation).where(
         Organisation.parent_id == parent_id,
         Organisation.status == StatutOrganisation.PUBLIC,
-        Organisation.date_suppression == None
+        col(Organisation.date_suppression).is_(None)
     )
     
     if type_filtre:

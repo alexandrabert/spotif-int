@@ -3,7 +3,7 @@
 import pytest
 from sqlmodel import Session, select
 
-import core.db as db
+from core import db
 from models.models import Musique, StatutMusique, User
 
 

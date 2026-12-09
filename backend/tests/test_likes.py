@@ -1,9 +1,9 @@
 """Likes liés au compte : un seul like par personne et par son, playlist « Titres likés »."""
 
+from conftest import bearer, make_token
 from sqlmodel import Session
 
-import core.db as db
-from conftest import bearer, make_token
+from core import db
 from models.models import Musique, StatutMusique
 
 

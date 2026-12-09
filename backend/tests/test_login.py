@@ -5,10 +5,10 @@ import json
 from urllib.parse import parse_qs, urlparse
 
 import pytest
-
-import api.auth as login_api
 from conftest import make_token
 from fastapi.testclient import TestClient
+
+import api.auth as login_api
 from main import app
 
 

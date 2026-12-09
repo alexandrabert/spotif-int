@@ -265,7 +265,6 @@ async function fetchAllTracks() {
 
     const data = await response.json()
     allTracks.value = Array.isArray(data) ? data : []
-    console.log('Toutes les musiques chargées :', allTracks.value)
   } catch (error) {
     console.error('Impossible de charger les musiques :', error)
   }

@@ -1,7 +1,7 @@
 """Playlists personnelles : création, renommage, suppression, ajout / retrait de sons."""
 
 import logging
-from typing import Any, List, Optional, cast
+from typing import Any, cast
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import field_validator
@@ -13,7 +13,15 @@ from sqlmodel import Session, SQLModel, col, select
 from api.sons import _apply_fallback_covers
 from core.auth import get_current_user
 from core.db import get_session
-from models.models import Musique, Organisation, Playlist, PlaylistMusique, StatutMusique, StatutOrganisation, User
+from models.models import (
+    Musique,
+    Organisation,
+    Playlist,
+    PlaylistMusique,
+    StatutMusique,
+    StatutOrganisation,
+    User,
+)
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/playlists", tags=["Playlists"])
@@ -41,10 +49,10 @@ class PlaylistPublic(SQLModel):
     id: int
     nom: str
     nb_sons: int
-    cover: Optional[str] = None  # cover du dernier son ajouté
+    cover: str | None = None  # cover du dernier son ajouté
     # Pochettes des 4 premières musiques (ordre de la page playlist) : mosaïque 2x2 dans le profil
-    covers: List[str] = []
-    contient: Optional[bool] = None  # renseigné si ?son_id=... (menu « Ajouter à une playlist »)
+    covers: list[str] = []
+    contient: bool | None = None  # renseigné si ?son_id=... (menu « Ajouter à une playlist »)
 
 
 def _visible_songs():
@@ -55,7 +63,7 @@ def _visible_songs():
         .join(Organisation)
         .where(
             Musique.status == StatutMusique.VALIDEE,
-            Musique.date_suppression == None,  # noqa: E711
+            col(Musique.date_suppression).is_(None),
             Organisation.status == StatutOrganisation.PUBLIC,
         )
     )
@@ -69,7 +77,7 @@ def _get_own_playlist(session: Session, playlist_id: int, user: User) -> Playlis
     return playlist
 
 
-def _check_unique_name(session: Session, user: User, nom: str, exclude_id: Optional[int] = None) -> None:
+def _check_unique_name(session: Session, user: User, nom: str, exclude_id: int | None = None) -> None:
     statement = select(Playlist.id).where(Playlist.user_id == user.id, func.lower(Playlist.nom) == nom.lower())
     if exclude_id is not None:
         statement = statement.where(Playlist.id != exclude_id)
@@ -77,7 +85,7 @@ def _check_unique_name(session: Session, user: User, nom: str, exclude_id: Optio
         raise HTTPException(status_code=409, detail="Tu as déjà une playlist avec ce nom")
 
 
-def _to_public(session: Session, playlist: Playlist, son_id: Optional[int] = None) -> PlaylistPublic:
+def _to_public(session: Session, playlist: Playlist, son_id: int | None = None) -> PlaylistPublic:
     songs = list(
         session.exec(
             _visible_songs()
@@ -107,9 +115,9 @@ def _to_public(session: Session, playlist: Playlist, son_id: Optional[int] = Non
     )
 
 
-@router.get("/list", response_model=List[PlaylistPublic])
+@router.get("/list", response_model=list[PlaylistPublic])
 def get_my_playlists(
-    son_id: Optional[int] = Query(None, description="Indique pour chaque playlist si elle contient ce son"),
+    son_id: int | None = Query(None, description="Indique pour chaque playlist si elle contient ce son"),
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
@@ -175,7 +183,7 @@ def get_playlist(
     return _to_public(session, _get_own_playlist(session, playlist_id, current_user))
 
 
-@router.get("/{playlist_id}/sons", response_model=List[Musique])
+@router.get("/{playlist_id}/sons", response_model=list[Musique])
 def get_playlist_songs(
     playlist_id: int,
     session: Session = Depends(get_session),

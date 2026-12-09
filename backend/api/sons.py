@@ -1,26 +1,40 @@
 import logging
-from typing import List, Optional, Any, cast
-import unicodedata
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
-from sqlmodel import Session, SQLModel, select, col, func
-from core.db import get_session
-from core.auth import get_current_user, get_token_claims, is_admin, require_admin
-from sqlalchemy import delete as sa_delete, update as sa_update
-from sqlalchemy.dialects.sqlite import insert as sqlite_insert
-from sqlalchemy.orm import joinedload
 import random
+import unicodedata
+from typing import Any, cast
 
-from services.download_queue import schedule_download, schedule_missing_downloads
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
+from sqlalchemy import delete as sa_delete
+from sqlalchemy import update as sa_update
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+from sqlalchemy.engine import CursorResult
+from sqlalchemy.orm import joinedload
+from sqlmodel import Session, SQLModel, col, func, select
+
+from core.auth import get_current_user, get_token_claims, is_admin, require_admin
+from core.db import get_session
 from services.audio_dowloader import LinkError, check_link
+from services.download_queue import schedule_download, schedule_missing_downloads
 from services.links import is_allowed_link
 from services.uploads import delete_audio, delete_cover, save_audio, save_cover
-
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
 # Import de tes modèles depuis ton fichier principal (à adapter selon l'arborescence)
-from models.models import LikedMusique, ListenHistory, Musique, Signalement, Organisation, PlaylistMusique, User, StatutMusique, TypeOrganisation, Vedette, StatutOrganisation  # noqa: E402
+from models.models import (
+    LikedMusique,
+    ListenHistory,
+    Musique,
+    Organisation,
+    PlaylistMusique,
+    Signalement,
+    StatutMusique,
+    StatutOrganisation,
+    TypeOrganisation,
+    User,
+    Vedette,
+)
 
 router = APIRouter(prefix="/sons", tags=["Sons"])
 
@@ -34,7 +48,7 @@ def normalize_text(text: str) -> str:
     return ''.join([c for c in nfkd_form if not unicodedata.combining(c)]).lower()
 
 
-def _coerce_status(value: Optional[str]) -> Optional[StatutMusique]:
+def _coerce_status(value: str | None) -> StatutMusique | None:
     if value is None:
         return None
 
@@ -47,23 +61,22 @@ def _coerce_status(value: Optional[str]) -> Optional[StatutMusique]:
     return mapping.get(value.lower(), None)
 
 
-def _apply_fallback_covers(musiques: List[Musique]):
+def _apply_fallback_covers(musiques: list[Musique]):
     """
     Applique la règle : Cover Musique > Logo Organisation > Logo Parent.
     Modifie les objets en place avant l'envoi au frontend.
     """
     for m in musiques:
-        if not m.cover: # Si pas de cover sur la musique
-            if m.organisation:
-                if m.organisation.logo:
-                    m.cover = m.organisation.logo
-                elif m.organisation.parent and m.organisation.parent.logo:
-                    m.cover = m.organisation.parent.logo
+        if not m.cover and m.organisation:  # pas de cover sur la musique
+            if m.organisation.logo:
+                m.cover = m.organisation.logo
+            elif m.organisation.parent and m.organisation.parent.logo:
+                m.cover = m.organisation.parent.logo
     return musiques
 
 
 # Fonction utilitaire pour récupérer un ID d'organisation et tous les IDs de ses enfants
-def get_filtered_org_children_ids(session: Session, parent_id: int) -> List[int]:
+def get_filtered_org_children_ids(session: Session, parent_id: int) -> list[int]:
     # On utilise select pour forcer le chargement des enfants si besoin
     parent = session.exec(
         select(Organisation)
@@ -74,7 +87,7 @@ def get_filtered_org_children_ids(session: Session, parent_id: int) -> List[int]
     if not parent or parent.id is None:
         return []
 
-    ids: List[int] = [parent.id]
+    ids: list[int] = [parent.id]
     for enfant in parent.enfants:
         if enfant.id is not None and enfant.type in [TypeOrganisation.mandat, TypeOrganisation.liste]:
             ids.append(enfant.id)
@@ -95,9 +108,9 @@ def sync_missing_youtube_mp3s(session: Session) -> None:
 
 def _fetch_musiques(
     session: Session,
-    org_id: Optional[int] = None,
-    playlist_id: Optional[int] = None,
-    titre: Optional[str] = None,
+    org_id: int | None = None,
+    playlist_id: int | None = None,
+    titre: str | None = None,
     limit: int = 50,
     sort_recent: bool = False
 ):
@@ -109,7 +122,7 @@ def _fetch_musiques(
                 joinedload(cast(Any, Musique.organisation))
                 .joinedload(cast(Any, Organisation.parent)))
         .where(
-            Musique.date_suppression == None,
+            col(Musique.date_suppression).is_(None),
             Musique.status == StatutMusique.VALIDEE,
             Organisation.status == StatutOrganisation.PUBLIC
         )
@@ -137,12 +150,12 @@ def _fetch_musiques(
 
 
 # --- ROUTES DÉDIÉES AUX PAGES ---
-@router.get("/recent", response_model=List[Musique])
+@router.get("/recent", response_model=list[Musique])
 def get_derniers_titres(session: Session = Depends(get_session)):
     """Utilisé par la Home Page (Top 7)"""
     return _fetch_musiques(session, limit=7, sort_recent=True)
 
-@router.get("/recherche", response_model=List[Musique])
+@router.get("/recherche", response_model=list[Musique])
 def rechercher_titres(
     q: str = Query(..., min_length=2), 
     session: Session = Depends(get_session)
@@ -157,7 +170,7 @@ def rechercher_titres(
             .joinedload(cast(Any, Organisation.parent))
         )
         .where(
-            Musique.date_suppression == None,
+            col(Musique.date_suppression).is_(None),
             Musique.status == StatutMusique.VALIDEE,
             Organisation.status == StatutOrganisation.PUBLIC
         )
@@ -176,20 +189,20 @@ def rechercher_titres(
     
     return _apply_fallback_covers(filtered)
 
-@router.get("/all", response_model=List[Musique])
-def get_all_sons(session: Session = Depends(get_session)) -> List[Musique]:
+@router.get("/all", response_model=list[Musique])
+def get_all_sons(session: Session = Depends(get_session)) -> list[Musique]:
     """Récupère tous les sons validés"""
     return _fetch_musiques(session)
 
-@router.get("/aleatoire", response_model=List[Musique])
-def get_musiques_aleatoires(tracks: List[Musique] = Depends(get_all_sons)):
+@router.get("/aleatoire", response_model=list[Musique])
+def get_musiques_aleatoires(tracks: list[Musique] = Depends(get_all_sons)):
     """Récupère tous les sons validés et les retourne dans un ordre aléatoire"""
     tracks_list = list(tracks)
     random.shuffle(tracks_list)
     return tracks_list # Renvoyer tous les sons triés aléatoirement
 
 
-@router.get("/vedettes", response_model=List[Musique])
+@router.get("/vedettes", response_model=list[Musique])
 def get_vedettes(session: Session = Depends(get_session)):
     """Récupère les musiques marquées 'en vedette'"""
     # On rejoint la table Musique avec la table Vedette Pour récupérer musique_id de Vedette
@@ -202,7 +215,7 @@ def get_vedettes(session: Session = Depends(get_session)):
             .joinedload(cast(Any, Organisation.parent))
         )
         .where(
-            Musique.date_suppression == None,
+            col(Musique.date_suppression).is_(None),
             Musique.status == StatutMusique.VALIDEE,
             Organisation.status == StatutOrganisation.PUBLIC
         )
@@ -211,7 +224,7 @@ def get_vedettes(session: Session = Depends(get_session)):
     result = session.exec(statement).all()
     return _apply_fallback_covers(list(result))
 
-@router.get("/organisation/{org_id}", response_model=List[Musique])
+@router.get("/organisation/{org_id}", response_model=list[Musique])
 def get_sons_par_organisation(org_id: int, session: Session = Depends(get_session)):
     """
     Affiche les titres d'une asso, incluant ses mandats/listes 
@@ -229,7 +242,7 @@ def get_sons_par_organisation(org_id: int, session: Session = Depends(get_sessio
         )
         .where(
             col(Musique.organisation_id).in_(allowed_ids),
-            Musique.date_suppression == None,
+            col(Musique.date_suppression).is_(None),
             Musique.status == StatutMusique.VALIDEE,
             Organisation.status == StatutOrganisation.PUBLIC
         )
@@ -247,9 +260,9 @@ MAX_PENDING_PER_USER = 5  # propositions en attente max par personne (anti-spam,
 def proposer_son(
     titre: str = Form(...),
     organisation_id: int = Form(...),
-    lien_ext: Optional[str] = Form(None),
-    audio_file: Optional[UploadFile] = File(None),
-    cover_file: Optional[UploadFile] = File(None),
+    lien_ext: str | None = Form(None),
+    audio_file: UploadFile | None = File(None),
+    cover_file: UploadFile | None = File(None),
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
@@ -284,7 +297,7 @@ def proposer_son(
         .where(
             Musique.uploader_id == current_user.id,
             Musique.status == StatutMusique.EN_ATTENTE,
-            Musique.date_suppression == None,  # noqa: E711
+            col(Musique.date_suppression).is_(None),
         )
     ).one()
     if pending >= MAX_PENDING_PER_USER:
@@ -321,7 +334,7 @@ def proposer_son(
     return musique
 
 
-@router.get("/mine", response_model=List[Musique])
+@router.get("/mine", response_model=list[Musique])
 def mes_propositions(
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
@@ -330,13 +343,13 @@ def mes_propositions(
     statement = (
         select(Musique)
         .options(joinedload(cast(Any, Musique.organisation)).joinedload(cast(Any, Organisation.parent)))
-        .where(Musique.uploader_id == current_user.id, Musique.date_suppression == None)  # noqa: E711
+        .where(Musique.uploader_id == current_user.id, col(Musique.date_suppression).is_(None))
         .order_by(col(Musique.date_creation).desc())
     )
     return _apply_fallback_covers(list(session.exec(statement).all()))
 
 
-@router.get("/admin/all", response_model=List[Musique])
+@router.get("/admin/all", response_model=list[Musique])
 def get_all_sons_admin(
     session: Session = Depends(get_session),
     _admin: User = Depends(require_admin),
@@ -345,13 +358,13 @@ def get_all_sons_admin(
     statement = (
         select(Musique)
         .options(joinedload(cast(Any, Musique.organisation)).joinedload(cast(Any, Organisation.parent)))
-        .where(Musique.date_suppression == None)  # noqa: E711
+        .where(col(Musique.date_suppression).is_(None))
         .order_by(col(Musique.date_creation).desc())
     )
     return _apply_fallback_covers(list(session.exec(statement).all()))
 
 
-@router.get("/admin/vedettes", response_model=List[Musique])
+@router.get("/admin/vedettes", response_model=list[Musique])
 def get_vedettes_admin(
     session: Session = Depends(get_session),
     _admin: User = Depends(require_admin),
@@ -361,7 +374,7 @@ def get_vedettes_admin(
         select(Musique)
         .join(Vedette)
         .options(joinedload(cast(Any, Musique.organisation)).joinedload(cast(Any, Organisation.parent)))
-        .where(Musique.date_suppression == None)  # noqa: E711
+        .where(col(Musique.date_suppression).is_(None))
         .order_by(col(Vedette.id))
     )
     return _apply_fallback_covers(list(session.exec(statement).unique().all()))
@@ -399,7 +412,7 @@ def remove_vedette(
 def get_musique_par_id(
     id: int,
     session: Session = Depends(get_session),
-    claims: Optional[dict] = Depends(get_token_claims),
+    claims: dict | None = Depends(get_token_claims),
 ):
     """Récupère une musique par son ID (validée uniquement, sauf pour les admins)."""
     statement = (
@@ -409,7 +422,7 @@ def get_musique_par_id(
             joinedload(cast(Any, Musique.organisation))
             .joinedload(cast(Any, Organisation.parent))
         )
-        .where(Musique.id == id, Musique.date_suppression == None)  # noqa: E711
+        .where(Musique.id == id, col(Musique.date_suppression).is_(None))
     )
     if not (claims and is_admin(claims)):
         statement = statement.where(
@@ -428,14 +441,14 @@ def get_musique_par_id(
 @router.patch("/{son_id}", response_model=Musique)
 def update_son(
     son_id: int,
-    titre: Optional[str] = Form(None),
-    organisation_id: Optional[int] = Form(None),
-    lien_ext: Optional[str] = Form(None),
-    status: Optional[str] = Form(None),
-    liked: Optional[int] = Form(None),
-    vues: Optional[int] = Form(None),
-    audio_file: Optional[UploadFile] = File(None),
-    cover_file: Optional[UploadFile] = File(None),
+    titre: str | None = Form(None),
+    organisation_id: int | None = Form(None),
+    lien_ext: str | None = Form(None),
+    status: str | None = Form(None),
+    liked: int | None = Form(None),
+    vues: int | None = Form(None),
+    audio_file: UploadFile | None = File(None),
+    cover_file: UploadFile | None = File(None),
     remove_cover: bool = Form(False),
     session: Session = Depends(get_session),
     _admin: User = Depends(require_admin),
@@ -547,7 +560,7 @@ def like_son(
         .values(user_id=current_user.id, musique_id=son_id)
         .on_conflict_do_nothing()
     )
-    if inserted.rowcount == 1:
+    if cast(CursorResult, inserted).rowcount == 1:
         # Compteur mis à jour en SQL, dans la même transaction que le like
         session.execute(sa_update(Musique).where(col(Musique.id) == son_id).values(liked=col(Musique.liked) + 1))
     return _like_state(session, son_id, liked=True)
@@ -565,7 +578,7 @@ def unlike_son(
             col(LikedMusique.user_id) == current_user.id, col(LikedMusique.musique_id) == son_id
         )
     )
-    if deleted.rowcount == 1:
+    if cast(CursorResult, deleted).rowcount == 1:
         session.execute(
             sa_update(Musique)
             .where(col(Musique.id) == son_id, col(Musique.liked) > 0)

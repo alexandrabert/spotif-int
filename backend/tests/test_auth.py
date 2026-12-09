@@ -69,7 +69,7 @@ def test_autre_groupe_pas_admin(client):
 
 
 def test_groupes_lus_via_userinfo_si_absents_du_token(client, monkeypatch):
-    import core.auth as auth
+    from core import auth
 
     calls = []
 

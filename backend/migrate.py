@@ -1,15 +1,16 @@
 from sqlmodel import Session, select
-from core.db import init_db, engine
 
+from core.db import engine, init_db
+from data.seed_data import CATEGORIES_DATA, MUSIQUES_PAR_CATEGORIE
 from models.models import (
-    Organisation,
-    User,
     Musique,
+    Organisation,
     StatutMusique,
     StatutOrganisation,
     TypeOrganisation,
+    User,
 )
-from data.seed_data import CATEGORIES_DATA, MUSIQUES_PAR_CATEGORIE
+
 
 def migrate_database():
     init_db()

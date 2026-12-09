@@ -1,11 +1,11 @@
 """Playlists personnelles et suppression d'un son par la modération."""
 
+from conftest import bearer, make_token
 from sqlmodel import Session, select
 
-import core.db as db
-import services.uploads as uploads
-from conftest import bearer, make_token
+from core import db
 from models.models import LikedMusique, Musique, PlaylistMusique, StatutMusique, Vedette
+from services import uploads
 
 
 def headers_for(name: str) -> dict:

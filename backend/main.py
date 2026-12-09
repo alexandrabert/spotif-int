@@ -1,48 +1,48 @@
 from dotenv import load_dotenv
 
-
 load_dotenv()
-import logging  # noqa: E402
-from collections.abc import AsyncGenerator  # noqa: E402
-from contextlib import asynccontextmanager  # noqa: E402
-
-from fastapi import FastAPI  # noqa: E402
-from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
-from fastapi.staticfiles import StaticFiles 
-from sqlmodel import Session  # noqa: E402
+import logging
 import os
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
 
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from sqlmodel import Session
 
-from api import (  # noqa: E402
-    # admin,
-    auth,
-    sons,
-    organisations as org,
-    notifications,
-    playlist, 
-    signalements,
-    user
+from api import auth, notifications, playlist, signalements, sons, user
+from api import organisations as org
+from core.db import (
+    engine,
+    init_db,
 )
-from core.db import engine  # noqa: E402
-from core.db import init_db  # noqa: E402
-from core.logger import setup_logging  # noqa: E402
-from services import download_queue  # noqa: E402
-from services import notifications as admin_notifications  # noqa: E402
+from core.logger import setup_logging
+from services import (
+    background_leader,
+    download_queue,
+)
+from services import notifications as admin_notifications
 
 logger = logging.getLogger(__name__)    
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI) -> AsyncGenerator[None, None]:
+async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
     setup_logging()
     logger.info("Starting up application...")
     init_db()
-    with Session(engine) as session:
-        sons.sync_missing_youtube_mp3s(session)
-    admin_notifications.start()  # rappels annuels des admins (juin, septembre, novembre)
+    # Avec plusieurs workers, un seul fait les tâches de fond
+    background = background_leader.acquire()
+    if background:
+        with Session(engine) as session:
+            sons.sync_missing_youtube_mp3s(session)
+        admin_notifications.start()  # rappels annuels des admins (juin, septembre, novembre)
     yield
     logger.info("Shutting down application...")
-    admin_notifications.stop()
+    if background:
+        admin_notifications.stop()
+        background_leader.release()
     download_queue.shutdown()
 
 
@@ -74,9 +74,8 @@ os.makedirs(cover_path, exist_ok=True)
 os.makedirs(seeds_audio_path, exist_ok=True)
 os.makedirs(seeds_cover_path, exist_ok=True)
 
+# En production, nginx sert directement media/uploads ; ceci sert le dev et les sons de démo
 app.mount("/media", StaticFiles(directory=media_path), name="media")
-app.mount("/audio", StaticFiles(directory=audio_path), name="audio")
-app.mount("/covers", StaticFiles(directory=cover_path), name="covers")
 
 
 app.include_router(auth.router)

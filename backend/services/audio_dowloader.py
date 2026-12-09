@@ -3,7 +3,7 @@
 import re
 import unicodedata
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import yt_dlp
 
@@ -57,7 +57,7 @@ def check_link(url: str) -> None:
             info = ydl.extract_info(url, download=False)
     except yt_dlp.utils.DownloadError as exc:  # pyright: ignore
         raise LinkError("Lien illisible : musique privée, supprimée ou introuvable") from exc
-    _check_info(info or {})
+    _check_info(cast(dict[str, Any], info or {}))
 
 
 def _reject_unsuitable(info: dict[str, Any], *, incomplete: bool = False) -> str | None:

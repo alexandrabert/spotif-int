@@ -2,7 +2,12 @@
 
 import pytest
 
-from services.audio_dowloader import MAX_DURATION_SECONDS, LinkError, _check_info, check_link
+from services.audio_dowloader import (
+    MAX_DURATION_SECONDS,
+    LinkError,
+    _check_info,
+    check_link,
+)
 
 
 @pytest.mark.parametrize(

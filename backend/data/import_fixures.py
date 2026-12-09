@@ -1,13 +1,14 @@
 import json
 import os
 import sys
-from datetime import datetime
 
 # Ajout du dossier parent au path pour trouver 'models'
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
-from sqlmodel import Session, create_engine, SQLModel
-from models.models import User, Organisation, Musique, Vedette
+from sqlmodel import Session, SQLModel, create_engine
+
+from models.models import Musique, Organisation, User, Vedette, parse_utc
+
 
 def create_db_and_tables(engine):
     """Crée le fichier SQLite et les tables si elles n'existent pas"""
@@ -29,7 +30,7 @@ def seed_db_from_json(engine, json_filepath):
         if not date_str:
             return None
         # Remplace le 'Z' par '+00:00' pour Python
-        return datetime.fromisoformat(date_str.replace("Z", "+00:00"))
+        return parse_utc(date_str)
 
     with Session(engine) as session:
         # 1. Importation des Utilisateurs

@@ -1,7 +1,19 @@
-from sqlmodel import SQLModel, Field, Relationship, create_engine
-from datetime import datetime
-from typing import Optional, List
+from datetime import UTC, datetime
 from enum import Enum
+from typing import List, Optional
+
+from sqlmodel import Field, Relationship, SQLModel
+
+
+def utc_now() -> datetime:
+    """Date et heure actuelles en UTC, avec fuseau (exigé par SQLModel)."""
+    return datetime.now(UTC)
+
+
+def parse_utc(value: str) -> datetime:
+    """Date ISO des fixtures ; sans fuseau, elle est considérée comme UTC."""
+    parsed = datetime.fromisoformat(value)  # accepte aussi le suffixe « Z »
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
 
 
 # --- ENUMS --- #
@@ -26,12 +38,12 @@ class StatutOrganisation(str, Enum):
 
 
 class Organisation(SQLModel, table=True):
-    id: Optional[int] = Field(default=None, primary_key=True)
+    id: int | None = Field(default=None, primary_key=True)
     nom: str = Field(index=True, unique=True)
     type: TypeOrganisation = Field(default=TypeOrganisation.association)
-    lien: Optional[str] = Field(default=None)
+    lien: str | None = Field(default=None)
 
-    logo: Optional[str] = Field(default=None)
+    logo: str | None = Field(default=None)
     status: StatutOrganisation = Field(default=StatutOrganisation.PUBLIC)
     # Liste de campagne qui a gagné l'élection : affichée avec le tag « Mandat »
     elue: bool = Field(default=False)
@@ -45,20 +57,20 @@ class Organisation(SQLModel, table=True):
         self.status = value
 
     # Relations Hiérarchiques
-    parent_id: Optional[int] = Field(default=None, foreign_key="organisation.id")
+    parent_id: int | None = Field(default=None, foreign_key="organisation.id")
     parent: Optional["Organisation"] = Relationship(
         back_populates="enfants",
-        sa_relationship_kwargs=dict(remote_side="Organisation.id"),
+        sa_relationship_kwargs={"remote_side": "Organisation.id"},
     )
     enfants: List["Organisation"] = Relationship(back_populates="parent")
 
     # Relation avec Musique
     musiques: List["Musique"] = Relationship(back_populates="organisation")
 
-    date_creation: datetime = Field(default_factory=datetime.utcnow)
-    date_suppression: Optional[datetime] = None
+    date_creation: datetime = Field(default_factory=utc_now)
+    date_suppression: datetime | None = None
 
-    color: Optional[str] = None  
+    color: str | None = None  
 
 
 class User(SQLModel, table=True):
@@ -67,9 +79,9 @@ class User(SQLModel, table=True):
     reste chez MiNET et est lue depuis le token Keycloak à chaque requête.
     """
 
-    id: Optional[int] = Field(default=None, primary_key=True)
+    id: int | None = Field(default=None, primary_key=True)
     # "sub" du token Keycloak (UUID). None = compte pas encore rattaché.
-    keycloak_id: Optional[str] = Field(default=None, unique=True, index=True)
+    keycloak_id: str | None = Field(default=None, unique=True, index=True)
     username_minet: str = Field(index=True, unique=True)
 
     # Relations
@@ -80,17 +92,17 @@ class User(SQLModel, table=True):
 
 
 class Musique(SQLModel, table=True):
-    id: Optional[int] = Field(default=None, primary_key=True)
+    id: int | None = Field(default=None, primary_key=True)
     titre: str
 
     organisation_id: int = Field(foreign_key="organisation.id")
     organisation: Optional[Organisation] = Relationship(back_populates="musiques")
 
-    audio_url: Optional[str] = None
+    audio_url: str | None = None
     # Volume ramené à -14 LUFS (services/audio_normalizer.py) : tous les sons ont le même niveau
     audio_normalise: bool = Field(default=False)
-    lien_ext: Optional[str] = None
-    cover: Optional[str] = None
+    lien_ext: str | None = None
+    cover: str | None = None
 
     status: StatutMusique = Field(default=StatutMusique.EN_ATTENTE)
 
@@ -100,8 +112,8 @@ class Musique(SQLModel, table=True):
     liked: int = Field(default=0)
     vues: int = Field(default=0)
 
-    date_creation: datetime = Field(default_factory=datetime.utcnow)
-    date_suppression: Optional[datetime] = None
+    date_creation: datetime = Field(default_factory=utc_now)
+    date_suppression: datetime | None = None
 
     playlist_links: List["PlaylistMusique"] = Relationship(back_populates="musique")
     liked_links: List["LikedMusique"] = Relationship(back_populates="musique")
@@ -111,7 +123,7 @@ class Musique(SQLModel, table=True):
 
 
 class Vedette(SQLModel, table=True):
-    id: Optional[int] = Field(default=None, primary_key=True)
+    id: int | None = Field(default=None, primary_key=True)
     musique_id: int = Field(foreign_key="musique.id")
 
     musique: Optional[Musique] = Relationship(back_populates="vedette_link")
@@ -122,15 +134,15 @@ class Notification(SQLModel, table=True):
     Rappel pour les comptes administrateurs (visible dans la modération).
     `cle` est unique : une même notification n'est créée qu'une fois (ex. « intv-desactivation-2027 »).
     """
-    id: Optional[int] = Field(default=None, primary_key=True)
+    id: int | None = Field(default=None, primary_key=True)
     cle: str = Field(index=True, unique=True)
     titre: str
     message: str
     # Action proposée par un bouton (ex. « reactiver-org:2 ») ; None = simple rappel
-    action: Optional[str] = Field(default=None)
-    action_libelle: Optional[str] = Field(default=None)
-    date_creation: datetime = Field(default_factory=datetime.utcnow)
-    date_traitement: Optional[datetime] = Field(default=None)
+    action: str | None = Field(default=None)
+    action_libelle: str | None = Field(default=None)
+    date_creation: datetime = Field(default_factory=utc_now)
+    date_traitement: datetime | None = Field(default=None)
 
 
 # --- TABLES DE LIAISON (Relations Many-to-Many) ---
@@ -145,7 +157,7 @@ class PlaylistMusique(SQLModel, table=True):
 
 
 class Playlist(SQLModel, table=True):
-    id: Optional[int] = Field(default=None, primary_key=True)
+    id: int | None = Field(default=None, primary_key=True)
     nom: str
 
     user_id: int = Field(foreign_key="user.id")
@@ -165,10 +177,10 @@ class LikedMusique(SQLModel, table=True):
 
 
 class ListenHistory(SQLModel, table=True):
-    id: Optional[int] = Field(default=None, primary_key=True)
+    id: int | None = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="user.id")
     musique_id: int = Field(foreign_key="musique.id")
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    timestamp: datetime = Field(default_factory=utc_now)
 
     user: Optional[User] = Relationship(back_populates="listen_history")
     musique: Optional[Musique] = Relationship(back_populates="history_links")
@@ -180,5 +192,5 @@ class Signalement(SQLModel, table=True):
     user_id: int = Field(foreign_key="user.id", primary_key=True)
     musique_id: int = Field(foreign_key="musique.id", primary_key=True)
     motif: str
-    commentaire: Optional[str] = None
-    date: datetime = Field(default_factory=datetime.utcnow)
+    commentaire: str | None = None
+    date: datetime = Field(default_factory=utc_now)

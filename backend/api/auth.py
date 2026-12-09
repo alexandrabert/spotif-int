@@ -21,14 +21,20 @@ import json
 import logging
 import os
 import secrets
-from typing import Any, Optional
+from typing import Any
 from urllib.parse import urlencode, urlparse
 
 import httpx
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
 
-from core.auth import ISSUER, KEYCLOAK_CLIENT_ID, KEYCLOAK_REALM, KEYCLOAK_URL, decode_token
+from core.auth import (
+    ISSUER,
+    KEYCLOAK_CLIENT_ID,
+    KEYCLOAK_REALM,
+    KEYCLOAK_URL,
+    decode_token,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -58,7 +64,7 @@ def _is_configured() -> bool:
     return bool(KEYCLOAK_URL and KEYCLOAK_REALM and KEYCLOAK_CLIENT_ID and KEYCLOAK_CLIENT_SECRET)
 
 
-def _safe_redirect(path: Optional[str]) -> str:
+def _safe_redirect(path: str | None) -> str:
     """Uniquement un chemin interne (« //site.fr » enverrait vers un autre site)."""
     if path and path.startswith("/") and not path.startswith("//") and "\\" not in path:
         return path
@@ -71,7 +77,7 @@ def _login_error(code: str) -> RedirectResponse:
     return response
 
 
-def _set_cookie(response: Response, name: str, value: str, max_age: Optional[int]) -> None:
+def _set_cookie(response: Response, name: str, value: str, max_age: int | None) -> None:
     response.set_cookie(
         name,
         value,
@@ -117,7 +123,7 @@ def _pkce_pair() -> tuple[str, str]:
 
 
 @router.get("/login")
-def login(redirect: Optional[str] = None):
+def login(redirect: str | None = None):
     """Redirige vers la page de connexion MiNET (équivalent de keycloak_openid.auth_url)."""
     if not _is_configured():
         logger.error("Connexion MiNET non configurée (KEYCLOAK_* dans backend/.env)")
@@ -142,7 +148,7 @@ def login(redirect: Optional[str] = None):
 
 
 @router.get("/callback")
-def callback(request: Request, code: Optional[str] = None, state: Optional[str] = None, error: Optional[str] = None):
+def callback(request: Request, code: str | None = None, state: str | None = None, error: str | None = None):
     """Retour de Keycloak : échange du code contre les tokens, puis retour sur le site."""
     if error:
         logger.info("Connexion MiNET annulée ou refusée: %s", error)

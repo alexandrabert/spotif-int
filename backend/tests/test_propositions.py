@@ -1,9 +1,9 @@
 """Proposition de sons par les utilisateurs, puis modération."""
 
 import pytest
+from conftest import bearer, make_token
 
 import api.sons as sons_api
-from conftest import bearer, make_token
 from models.models import Musique, StatutMusique
 from services.audio_dowloader import LinkError
 from services.download_queue import needs_download

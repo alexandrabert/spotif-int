@@ -6,9 +6,9 @@ from pathlib import Path
 import pytest
 from sqlmodel import Session
 
-import core.db as db
-import services.uploads as uploads
+from core import db
 from models.models import Musique, StatutMusique
+from services import uploads
 from services.audio_normalizer import TARGET_I, measure
 from services.download_queue import _local_audio_path, _normalize, needs_normalize
 

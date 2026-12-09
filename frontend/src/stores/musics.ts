@@ -115,25 +115,10 @@ export const musicState = defineStore('musicstate', () => {
 
     const buildAudioSource = (track: Musique): string => {
         const rawPath = (track.audio_url ?? '').trim()
-        if (!rawPath) {
-            console.debug('[musicState] buildAudioSource: empty audio_url', { trackId: track.id, titre: track.titre })
-            return ''
-        }
-
+        if (!rawPath) return '' // lien pas encore converti en MP3
+        if (/^https?:\/\//i.test(rawPath)) return rawPath
         const normalizedPath = rawPath.replace(/^\/+/, '').replace(/^media\//, '')
-        const isRemote = /^https?:\/\//i.test(rawPath)
-        const finalPath = isRemote ? rawPath : `${apihost}/media/${normalizedPath}`
-
-        console.debug('[musicState] buildAudioSource', {
-            trackId: track.id,
-            titre: track.titre,
-            rawPath,
-            normalizedPath,
-            isRemote,
-            finalPath,
-        })
-
-        return finalPath
+        return `${apihost}/media/${normalizedPath}`
     }
 
     const resetPlayerState = () => {

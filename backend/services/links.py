@@ -1,6 +1,5 @@
 """Validation des liens externes (YouTube / SoundCloud uniquement)."""
 
-from typing import Optional
 from urllib.parse import urlparse
 
 YOUTUBE_DOMAINS = {"youtube.com", "youtu.be", "youtube-nocookie.com"}
@@ -10,7 +9,7 @@ ALLOWED_DOMAINS = YOUTUBE_DOMAINS | SOUNDCLOUD_DOMAINS
 MAX_URL_LENGTH = 500
 
 
-def _hostname(url: str) -> Optional[str]:
+def _hostname(url: str) -> str | None:
     try:
         parsed = urlparse(url.strip())
     except ValueError:
@@ -32,21 +31,21 @@ def is_allowed_link(url: str) -> bool:
     return hostname is not None and _matches(hostname, ALLOWED_DOMAINS)
 
 
-def _link_matches(url: Optional[str], domains: set[str]) -> bool:
+def _link_matches(url: str | None, domains: set[str]) -> bool:
     if not url:
         return False
     hostname = _hostname(url)
     return hostname is not None and _matches(hostname, domains)
 
 
-def is_youtube_link(url: Optional[str]) -> bool:
+def is_youtube_link(url: str | None) -> bool:
     return _link_matches(url, YOUTUBE_DOMAINS)
 
 
-def is_soundcloud_link(url: Optional[str]) -> bool:
+def is_soundcloud_link(url: str | None) -> bool:
     return _link_matches(url, SOUNDCLOUD_DOMAINS)
 
 
-def is_downloadable_link(url: Optional[str]) -> bool:
+def is_downloadable_link(url: str | None) -> bool:
     """Liens dont le serveur sait tirer un MP3 (yt-dlp)."""
     return is_youtube_link(url) or is_soundcloud_link(url)

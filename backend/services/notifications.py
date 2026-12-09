@@ -12,7 +12,6 @@ serveur redémarre souvent ou tourne avec plusieurs workers.
 import logging
 import threading
 from datetime import date
-from typing import Optional
 
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, func, select
@@ -25,10 +24,10 @@ INTV_NOM = "INTv"
 CHECK_INTERVAL_S = 6 * 3600  # vérification toutes les 6 h (le mois peut changer sans redémarrage)
 
 _stop = threading.Event()
-_thread: Optional[threading.Thread] = None
+_thread: threading.Thread | None = None
 
 
-def _find_org(session: Session, nom: str) -> Optional[Organisation]:
+def _find_org(session: Session, nom: str) -> Organisation | None:
     return session.exec(select(Organisation).where(func.lower(Organisation.nom) == nom.lower())).first()
 
 
@@ -46,7 +45,7 @@ def _create(session: Session, notification: Notification) -> bool:
     return True
 
 
-def run_scheduled(session: Session, today: Optional[date] = None) -> None:
+def run_scheduled(session: Session, today: date | None = None) -> None:
     """Crée les rappels du mois en cours (sans effet s'ils existent déjà)."""
     today = today or date.today()
     year = today.year

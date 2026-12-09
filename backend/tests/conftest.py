@@ -25,16 +25,18 @@ os.environ.update(
     LOG_LEVEL="WARNING",
 )
 
-import pytest  # noqa: E402
-from cryptography.hazmat.primitives import serialization  # noqa: E402
-from cryptography.hazmat.primitives.asymmetric import rsa  # noqa: E402
-from fastapi.testclient import TestClient  # noqa: E402
-from jose import jwk, jwt  # noqa: E402
+import pytest
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi.testclient import TestClient
+from jose import jwk, jwt
 
-import core.auth as auth  # noqa: E402
-import core.db as db  # noqa: E402
-import services.uploads as uploads  # noqa: E402
-from main import app  # noqa: E402
+from core import (
+    auth,
+    db,
+)
+from main import app
+from services import uploads
 
 ISSUER = "https://keycloak.test/realms/minet"
 
@@ -76,7 +78,7 @@ def _uploads_in_tmp(tmp_path, monkeypatch):
 @pytest.fixture(autouse=True)
 def _no_background_audio_jobs(monkeypatch):
     """Pas de téléchargement ni de normalisation en arrière-plan pendant les tests (testés directement)."""
-    import services.download_queue as download_queue
+    from services import download_queue
 
     submitted: list = []
     monkeypatch.setattr(download_queue._executor, "submit", lambda fn, *args: submitted.append(args))

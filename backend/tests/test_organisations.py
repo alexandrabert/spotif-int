@@ -6,8 +6,9 @@ import pytest
 from sqlalchemy import create_engine
 from sqlmodel import Session, select
 
-import core.db as db
-from models.models import Organisation, TypeOrganisation as T
+from core import db
+from models.models import Organisation
+from models.models import TypeOrganisation as T
 from services.organisations import HierarchyError, check_hierarchy
 
 
