@@ -42,6 +42,8 @@ class PlaylistPublic(SQLModel):
     nom: str
     nb_sons: int
     cover: Optional[str] = None  # cover du dernier son ajouté
+    # Pochettes des 4 premières musiques (ordre de la page playlist) : mosaïque 2x2 dans le profil
+    covers: List[str] = []
     contient: Optional[bool] = None  # renseigné si ?son_id=... (menu « Ajouter à une playlist »)
 
 
@@ -100,6 +102,7 @@ def _to_public(session: Session, playlist: Playlist, son_id: Optional[int] = Non
         nom=playlist.nom,
         nb_sons=len(songs),
         cover=songs[0].cover if songs else None,
+        covers=[song.cover for song in songs[:4] if song.cover],
         contient=contient,
     )
 
@@ -200,12 +203,12 @@ def add_song(
     playlist = _get_own_playlist(session, playlist_id, current_user)
     son = session.get(Musique, son_id)
     if not son or son.status != StatutMusique.VALIDEE or son.date_suppression is not None:
-        raise HTTPException(status_code=404, detail="Son introuvable")
+        raise HTTPException(status_code=404, detail="Musique introuvable")
     count = session.exec(
         select(func.count()).select_from(PlaylistMusique).where(PlaylistMusique.playlist_id == playlist.id)
     ).one()
     if count >= MAX_SONS_PER_PLAYLIST:
-        raise HTTPException(status_code=429, detail=f"{MAX_SONS_PER_PLAYLIST} sons maximum par playlist")
+        raise HTTPException(status_code=429, detail=f"{MAX_SONS_PER_PLAYLIST} musiques maximum par playlist")
     session.execute(
         sqlite_insert(PlaylistMusique).values(playlist_id=playlist.id, musique_id=son_id).on_conflict_do_nothing()
     )

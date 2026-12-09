@@ -76,6 +76,7 @@ def test_ajouter_et_retirer_des_sons(client):
 
     listed = client.get("/playlists/list?son_id=3", headers=headers).json()
     assert listed[0]["contient"] is True and listed[0]["nb_sons"] == 2 and listed[0]["cover"]
+    assert len(listed[0]["covers"]) == 2 and listed[0]["covers"][0] == listed[0]["cover"]  # mosaïque du profil
     assert client.get("/playlists/list?son_id=4", headers=headers).json()[0]["contient"] is False
 
     removed = client.delete(f"/playlists/{pid}/sons/1", headers=headers).json()

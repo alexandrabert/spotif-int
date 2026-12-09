@@ -290,7 +290,7 @@ def proposer_son(
     if pending >= MAX_PENDING_PER_USER:
         raise HTTPException(
             status_code=429,
-            detail=f"Tu as déjà {MAX_PENDING_PER_USER} sons en attente de validation : attends qu'ils soient traités",
+            detail=f"Tu as déjà {MAX_PENDING_PER_USER} musiques en attente de validation : attends qu'elles soient traitées",
         )
 
     if lien_ext and not has_audio:
@@ -376,9 +376,9 @@ def add_vedette(
     """Modération : met un son en vedette (sans effet s'il l'est déjà)."""
     son = session.get(Musique, son_id)
     if not son or son.date_suppression is not None:
-        raise HTTPException(status_code=404, detail="Son introuvable")
+        raise HTTPException(status_code=404, detail="Musique introuvable")
     if son.status != StatutMusique.VALIDEE:
-        raise HTTPException(status_code=400, detail="Seul un son en ligne peut être mis en vedette")
+        raise HTTPException(status_code=400, detail="Seule une musique en ligne peut être mise en vedette")
     if not session.exec(select(Vedette).where(Vedette.musique_id == son_id)).first():
         session.add(Vedette(musique_id=son_id))
         session.commit()
@@ -419,7 +419,7 @@ def get_musique_par_id(
 
     result = session.exec(statement).first()
     if not result:
-        raise HTTPException(status_code=404, detail="Musique non trouvée")
+        raise HTTPException(status_code=404, detail="Musique introuvable")
 
     result = _ensure_mp3_for_youtube_track(result, session)
     return _apply_fallback_covers([result])[0]
@@ -442,7 +442,7 @@ def update_son(
 ):
     db_son = session.get(Musique, son_id)
     if not db_son:
-        raise HTTPException(status_code=404, detail="Son introuvable")
+        raise HTTPException(status_code=404, detail="Musique introuvable")
 
     if titre is not None:
         db_son.titre = titre
@@ -497,7 +497,7 @@ def delete_son(
     """
     db_son = session.get(Musique, son_id)
     if not db_son:
-        raise HTTPException(status_code=404, detail="Son introuvable")
+        raise HTTPException(status_code=404, detail="Musique introuvable")
     audio_url, cover = db_son.audio_url, db_son.cover
 
     for link_table in (PlaylistMusique, LikedMusique, ListenHistory, Vedette, Signalement):
@@ -527,7 +527,7 @@ def _like_state(session: Session, son_id: int, liked: bool) -> LikeState:
 def _get_visible_son(session: Session, son_id: int) -> Musique:
     db_son = session.get(Musique, son_id)
     if not db_son or db_son.status != StatutMusique.VALIDEE or db_son.date_suppression is not None:
-        raise HTTPException(status_code=404, detail="Son introuvable")
+        raise HTTPException(status_code=404, detail="Musique introuvable")
     return db_son
 
 

@@ -8,13 +8,13 @@
         :max="duration"
         :value="currentTime"
         @input="onInput"
-        aria-label="Position dans le son"
-        class="absolute w-full h-1.5 bg-gray-600 rounded-lg appearance-none cursor-pointer accent-[#22CBEE] z-10 opacity-0 transition-opacity"
-        :class="variant === 'white' ? 'h-4 -top-1.5' : 'group-hover:opacity-100'"
+        aria-label="Position dans la musique"
+        class="absolute w-full h-1.5 bg-gris-fonce rounded-xl appearance-none cursor-pointer accent-bleu-clair z-10 opacity-0 transition-opacity"
+        :class="variant === 'white' ? 'h-4 -top-1.5' : ''"
       />
       <!-- Fond de la barre (custom) -->
-      <div class="w-full rounded-lg overflow-hidden" :class="variant === 'white' ? 'h-1 bg-white/15' : 'h-1.5 bg-gray-700'">
-        <div class="h-full" :class="variant === 'white' ? 'bg-white' : 'bg-blue-400'" :style="{ width: safeProgress + '%' }"></div>
+      <div class="w-full rounded-xl overflow-hidden" :class="variant === 'white' ? 'h-1 bg-white/15' : 'h-1.5 bg-gris-fonce'">
+        <div class="h-full" :class="variant === 'white' ? 'bg-white' : 'bg-bleu-clair'" :style="{ width: safeProgress + '%' }"></div>
       </div>
       <!-- Pastille de position, toujours visible dans le lecteur plein écran -->
       <div
@@ -25,7 +25,7 @@
     </div>
 
     <!-- Temps (MM:SS) -->
-    <div class="flex justify-between text-[10px] text-gray-400 font-medium">
+    <div class="flex justify-between txt-xs text-gris-clair ">
       <span>{{ formatTime(currentTime) }}</span>
       <span>{{ formatTime(duration) }}</span>
     </div>

@@ -1,12 +1,12 @@
 <template>
-  <div class="h-screen w-full bg-[#121212] text-white flex font-sans overflow-hidden">
+  <div class="h-screen w-full bg-fond text-white flex font-sans overflow-hidden">
     
     <!-- 1. Gradient Global (Indispensable ici pour être partagé par tous les composants) -->
     <svg width="0" height="0" class="absolute w-0 h-0 pointer-events-none">
       <defs>
         <linearGradient id="spotifint-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="24" y2="0">
-          <stop offset="0%" stop-color="#2566EB" />
-          <stop offset="100%" stop-color="#22CBEE" />
+          <stop offset="0%" stop-color="#3366ff" />
+          <stop offset="100%" stop-color="#33ccff" />
         </linearGradient>
       </defs>
     </svg>
@@ -15,8 +15,13 @@
     <Sidebar class="hidden md:flex shrink-0 z-50" />
 
     <!-- 3. ZONE CENTRALE (Scrollable) -->
-    <main class="flex-1 h-full overflow-y-auto lg:pb-1 pb-18  relative">
-      <router-view />
+    <main ref="mainEl" class="flex-1 h-full overflow-y-auto relative md:pb-0" :class="mobileBottomSpace">
+      <router-view v-slot="{ Component, route: current }">
+        <!-- Fondu léger entre les pages ; on revient en haut de la nouvelle page -->
+        <Transition name="page" mode="out-in" @after-leave="scrollToTop">
+          <component :is="Component" :key="pageKey(current)" />
+        </Transition>
+      </router-view>
     </main>
 
     <!-- 4. NAVIGATION BASSE (Mobile) -->
@@ -43,20 +48,37 @@
     <!-- 7. LOGO À L'OUVERTURE -->
     <SplashScreen />
 
+    <!-- 8. FENÊTRE DE CONFIRMATION / D'ERREUR COMMUNE -->
+    <ConfirmDialog />
+
   </div>
 </template>
 
 <script setup lang="ts">
-import { nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { musicState } from './stores/musics' 
 import Sidebar from './components/SideBar.vue'
 import BottomNav from './components/BottomBar.vue'
 import LecteurComplet from './components/LecteurComplet.vue'
 import MiniPlayerMobile from './components/MiniPlayerMobile.vue'
 import SplashScreen from './components/SplashScreen.vue'
+import ConfirmDialog from './components/ui/ConfirmDialog.vue'
+import type { RouteLocationNormalizedLoaded } from 'vue-router'
 const musicStore = musicState()
 
 const isMobile = ref(false)
+
+// --- Pages ---
+const mainEl = ref<HTMLElement | null>(null)
+function scrollToTop() {
+  mainEl.value?.scrollTo({ top: 0 })
+}
+// Une sous-route « calque » (ex. /profil/moderation) garde la page du dessous : même clé
+function pageKey(route: RouteLocationNormalizedLoaded) {
+  return `${route.matched[0]?.path ?? route.path}|${JSON.stringify(route.params)}`
+}
+// Sur mobile, place libre en bas : barre de navigation, plus le mini-lecteur s'il est affiché
+const mobileBottomSpace = computed(() => (musicStore.currentTrack ? 'pb-[10rem]' : 'pb-[5rem]'))
 
 function updateIsMobile() {
   isMobile.value = window.matchMedia('(max-width: 767px)').matches
@@ -153,6 +175,16 @@ onBeforeUnmount(() => {
 }
 @keyframes vt-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes vt-fade-out { from { opacity: 1; } to { opacity: 0; } }
+
+/* --- CHANGEMENT DE PAGE : fondu de 0,15 s --- */
+.page-enter-active,
+.page-leave-active {
+  transition: opacity 0.15s ease;
+}
+.page-enter-from,
+.page-leave-to {
+  opacity: 0;
+}
 
 /* --- TRANSITION LECTEUR PLEIN ÉCRAN --- */
 .slide-up-enter-active {
@@ -265,26 +297,6 @@ onBeforeUnmount(() => {
 }
 
 /* --- PANNEAUX (menu playlist, signalement) --- */
-.btn-gradient {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  border-radius: 0.75rem;
-  padding: 0.75rem 1rem;
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: white;
-  background-image: linear-gradient(to right, #2566eb, #22cbee);
-  transition: filter 0.15s, opacity 0.15s;
-}
-.btn-gradient:hover:not(:disabled) {
-  filter: brightness(1.1);
-}
-.btn-gradient:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
 /* Fond assombri */
 .sheet-fade-enter-active,
 .sheet-fade-leave-active {

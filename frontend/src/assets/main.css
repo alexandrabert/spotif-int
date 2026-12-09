@@ -1,6 +1,28 @@
 @import "tailwindcss";
 @import "./common.css";
 
+/*
+ * Charte graphique Spotif'INT : couleurs utilisables en classes Tailwind
+ * (bg-bleu, text-gris-clair, border-gris-fonce, from-bleu to-bleu-clair...).
+ */
+@theme {
+  --font-sans: Inter, Arial, sans-serif;
+
+  --color-bleu: #3366ff;
+  --color-bleu-clair: #33ccff;
+  --color-gris-fonce: #333333;
+  --color-gris: #666666;
+  --color-gris-clair: #999999;
+  --color-rouge: #cc0000;
+  --color-orange: #ff6600;
+  --color-violet: #660066;
+  --color-vert: #006600;
+
+  /* Fonds de l'interface sombre (hors charte : les gris de la charte sont trop clairs pour un fond) */
+  --color-fond: #121212;
+  --color-surface: #1e1e1e;
+}
+
 /* Police Quadrillion */
 @font-face {
   font-family: 'Quadrillion';

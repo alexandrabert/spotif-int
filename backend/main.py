@@ -18,6 +18,7 @@ from api import (  # noqa: E402
     auth,
     sons,
     organisations as org,
+    notifications,
     playlist, 
     signalements,
     user
@@ -26,6 +27,7 @@ from core.db import engine  # noqa: E402
 from core.db import init_db  # noqa: E402
 from core.logger import setup_logging  # noqa: E402
 from services import download_queue  # noqa: E402
+from services import notifications as admin_notifications  # noqa: E402
 
 logger = logging.getLogger(__name__)    
 
@@ -37,8 +39,10 @@ async def lifespan(_: FastAPI) -> AsyncGenerator[None, None]:
     init_db()
     with Session(engine) as session:
         sons.sync_missing_youtube_mp3s(session)
+    admin_notifications.start()  # rappels annuels des admins (juin, septembre, novembre)
     yield
     logger.info("Shutting down application...")
+    admin_notifications.stop()
     download_queue.shutdown()
 
 
@@ -81,3 +85,4 @@ app.include_router(org.router)
 app.include_router(user.router)
 app.include_router(playlist.router)
 app.include_router(signalements.router)
+app.include_router(notifications.router)

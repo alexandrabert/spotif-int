@@ -1,92 +1,156 @@
 :root {
-  --spotifint-gradient: linear-gradient(90deg, #2566EB 0%, #22CBEE 100%);
-  --spotifint-gradient-start: #2566EB;
-  --spotifint-gradient-end: #22CBEE;
+  --spotifint-gradient: linear-gradient(90deg, #3366ff 0%, #33ccff 100%);
+  --spotifint-gradient-start: #3366ff;
+  --spotifint-gradient-end: #33ccff;
+
+  /*
+   * Tailles de texte : XL, L, M, S, XS (mobile, puis ordinateur à partir de 768 px).
+   * Modifier ces valeurs change toute l'application.
+   */
+  --txt-xl: 1.75rem;
+  --txt-l: 1.25rem;
+  --txt-m: 0.9375rem;
+  --txt-s: 0.8125rem;
+  --txt-xs: 0.6875rem;
+
+  /* Arrondi unique ; un bloc avec un padding prend « arrondi + padding » (coins concentriques) */
+  --radius: 0.75rem;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --txt-xl: 2.25rem;
+    --txt-l: 1.5rem;
+    --txt-m: 1rem;
+    --txt-s: 0.875rem;
+    --txt-xs: 0.75rem;
+  }
+}
+
+@layer base {
+  html,
+  body {
+    font-family: Inter, Arial, sans-serif;
+    font-weight: 400;
+    background: var(--color-fond);
+  }
+
+  /*
+   * Survol : +20 % de luminosité ; clic : -20 %. Pour tous les éléments cliquables.
+   * (.no-hover-fx pour s'en passer, ex. zones très grandes)
+   */
+  :is(button, a, select, [role='button'], .interactive):not(:disabled):not(.no-hover-fx) {
+    transition: filter 0.15s ease;
+  }
+  :is(button, a, select, [role='button'], .interactive):not(:disabled):not(.no-hover-fx):hover {
+    filter: brightness(1.2);
+  }
+  :is(button, a, select, [role='button'], .interactive):not(:disabled):not(.no-hover-fx):active {
+    filter: brightness(0.8);
+  }
 }
 
 @layer components {
+  /* --- Tailles de texte --- */
+  .txt-xl { font-size: var(--txt-xl); line-height: 1.15; }
+  .txt-l { font-size: var(--txt-l); line-height: 1.25; }
+  .txt-m { font-size: var(--txt-m); line-height: 1.45; }
+  .txt-s { font-size: var(--txt-s); line-height: 1.45; }
+  .txt-xs { font-size: var(--txt-xs); line-height: 1.4; }
+
+  /* --- Titres --- */
   .page-heading {
     @apply flex items-center gap-3 my-5;
-    
   }
-
   .page-heading__icon {
     @apply w-7 h-7 shrink-0;
-    color: #22CBEE;
+    color: var(--color-bleu-clair);
   }
-
   .page-heading__icon--sm {
     @apply w-8 h-8;
   }
-
   .page-heading__icon--lg {
     @apply w-8 h-8;
   }
-
   .page-heading__icon--gradient {
     stroke: url(#spotifint-gradient);
   }
-
   .bottom-bar__icon {
     @apply w-7 h-7;
   }
-
   .bottom-bar__link {
     @apply p-0;
   }
-
   .page-title {
-    @apply text-white leading-tight;
+    @apply text-white font-bold;
   }
-
-  .page-title--hero {
-    @apply text-3xl md:text-4xl font-black tracking-tighter;
-  }
-
+  /* Titre de page */
   .page-title--section {
-    @apply text-2xl font-bold;
+    font-size: var(--txt-xl);
+    line-height: 1.15;
   }
-
+  /* Titre secondaire (sections d'une page) */
   .page-title--subsection {
-    @apply text-xl font-semibold;
-  }
-
-  .page-title--sidebar {
-    @apply text-xl font-bold;
+    font-size: var(--txt-l);
+    line-height: 1.25;
   }
   .page-card-div {
     @apply mb-4;
   }
-  .page-card-title {
-    @apply text-lg font-bold;
+
+  /* --- Squelette de chargement : gris, avec un reflet qui traverse --- */
+  .skeleton {
+    position: relative;
+    overflow: hidden;
+    background: var(--color-gris-fonce);
+    border-radius: var(--radius);
+  }
+  .skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.08), transparent);
+    animation: skeleton-shine 1.4s ease-in-out infinite;
   }
 }
 
-h1,
-h2,
-h3 {
-  @apply text-white leading-tight;
+/* --- Boutons et champs (utilisables aussi avec @apply) --- */
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-bold disabled:opacity-40 disabled:cursor-not-allowed;
+  font-size: var(--txt-s);
+}
+@utility btn-primary {
+  @apply btn text-white bg-gradient-to-r from-bleu to-bleu-clair;
+}
+@utility btn-secondary {
+  @apply btn text-white bg-gris-fonce;
+}
+@utility btn-danger {
+  @apply btn text-white bg-rouge;
+}
+@utility btn-success {
+  @apply btn text-white bg-vert;
+}
+@utility btn-ghost {
+  @apply btn text-gris-clair bg-transparent;
+}
+@utility btn-icon {
+  @apply inline-flex items-center justify-center rounded-xl p-2 text-white bg-gris-fonce disabled:opacity-40;
+}
+/* Ancien nom, gardé pour les composants existants */
+@utility btn-gradient {
+  @apply btn-primary;
+}
+@utility field {
+  @apply w-full bg-gris-fonce rounded-xl px-4 py-3 text-white placeholder:text-gris-clair focus:outline-none focus:ring-2 focus:ring-bleu;
+  font-size: var(--txt-m);
 }
 
-h1 {
-  @apply text-3xl md:text-4xl font-black tracking-tighter;
+@keyframes skeleton-shine {
+  to { transform: translateX(100%); }
 }
 
-h2 {
-  @apply text-2xl md:text-3xl font-bold;
-}
-
-h3 {
-  @apply text-xl md:text-2xl font-semibold;
-}
-
-.font-quadrillon {
-  font-family: 'Quadrillion', sans-serif;
-}
-
-.spotifint-gradient-text {
-  background: var(--spotifint-gradient);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after { animation: none; }
 }

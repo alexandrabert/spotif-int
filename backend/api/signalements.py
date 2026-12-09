@@ -133,7 +133,7 @@ def ignorer_signalements(
 ):
     """Modération : le son est conforme, on efface ses signalements."""
     if session.get(Musique, son_id) is None:
-        raise HTTPException(status_code=404, detail="Son introuvable")
+        raise HTTPException(status_code=404, detail="Musique introuvable")
     session.execute(delete(Signalement).where(col(Signalement.musique_id) == son_id))
     session.commit()
     return Response(status_code=204)

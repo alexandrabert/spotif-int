@@ -1,25 +1,24 @@
-<!-- Écran d'accueil : le logo pendant 3 s à chaque ouverture de l'app (clic pour passer) -->
+<!-- Écran d'accueil : le logo pendant 2 s à chaque ouverture de l'app (clic pour passer) -->
 <template>
   <Transition name="splash">
     <div
       v-if="visible"
-      class="fixed inset-0 z-[300] bg-[#121212] flex items-center justify-center cursor-pointer"
+      class="fixed inset-0 z-[300] bg-fond flex items-center justify-center cursor-pointer"
       @click="hide"
     >
-      <img src="/logo/SpotifINTlogoTextBlanc.svg" alt="Spotif'INT" class="splash-logo w-56 md:w-72 h-auto" />
+      <BrandLogo variant="full" class="splash-logo w-56 md:w-72 h-auto" />
     </div>
   </Transition>
 </template>
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { LOGIN_RETURN_KEY } from '@/auth/session'
+import BrandLogo from './ui/BrandLogo.vue'
+import { useAuthStore } from '@/stores/user'
+import { INTRO_MS, shouldShowSplash } from '@/utils/intro'
 
-const SPLASH_MS = 3000
-// Pas au retour de la connexion MiNET (réussie ou non) : l'app est déjà ouverte
-const backFromLogin = sessionStorage.getItem(LOGIN_RETURN_KEY) === '1'
-sessionStorage.removeItem(LOGIN_RETURN_KEY)
-const visible = ref(!backFromLogin && !new URLSearchParams(window.location.search).has('erreur'))
+// Pas au retour d'une connexion MiNET ratée : le message d'erreur doit se voir tout de suite
+const visible = ref(shouldShowSplash(useAuthStore().isAuthenticated) && !new URLSearchParams(window.location.search).has('erreur'))
 let timer: number | undefined
 
 function hide() {
@@ -28,7 +27,7 @@ function hide() {
 }
 
 onMounted(() => {
-  if (visible.value) timer = window.setTimeout(hide, SPLASH_MS)
+  if (visible.value) timer = window.setTimeout(hide, INTRO_MS)
 })
 onBeforeUnmount(() => window.clearTimeout(timer))
 </script>

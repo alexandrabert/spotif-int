@@ -1,157 +1,158 @@
-<!-- src/views/Profile.vue -->
+<!-- src/views/Profil.vue -->
 <template>
-  <div class="flex flex-col flex-justify-content-space-between min-h-[calc(105dvh-5rem)] md:mb-5 p-8 relative ">
-
-    <!-- En-tête du profil -->
-    <div class="flex-1 my-5">
-      <div class="text-center mb-10" v-if="currentUser">
-        <p class="text-sm text-gray-400">Profil</p>
-        <h1 class="page-title page-title--hero">{{ displayName }}</h1>
-        <p class="mt-1 font-bold" :class="currentUser.admin ? 'text-blue-500' : 'text-gray-300'">
+  <div class="p-8 md:p-12 flex flex-col min-h-full">
+    <div class="flex-1">
+      <!-- En-tête du profil -->
+      <header v-if="currentUser" class="text-center my-5 mb-10">
+        <p class="txt-s text-gris-clair">Profil</p>
+        <h1 class="page-title page-title--section">{{ authStore.displayName }}</h1>
+        <p class="mt-1 txt-s font-bold" :class="currentUser.admin ? 'text-bleu-clair' : 'text-gris-clair'">
           {{ currentUser.admin ? 'Administrateur' : 'Utilisateur.trice' }}
         </p>
-        <div class="mt-3 flex justify-center gap-4 text-sm">
-          <button @click="authStore.logout()" class="inline-flex items-center gap-1.5 text-gray-400 hover:text-white hover:underline">
-            <LogOut class="w-4 h-4 shrink-0" aria-hidden="true" />
-            Se déconnecter
+        <div class="mt-3 flex justify-center gap-4 txt-s">
+          <button class="inline-flex items-center gap-1.5 text-gris-clair" @click="authStore.logout()">
+            <LogOut class="w-4 h-4 shrink-0" aria-hidden="true" /> Se déconnecter
           </button>
-          <button @click="confirmDeleteAccount" class="inline-flex items-center gap-1.5 text-red-400 hover:text-red-300 hover:underline">
-            <Trash2 class="w-4 h-4 shrink-0" aria-hidden="true" />
-            Supprimer mon compte
+          <button class="inline-flex items-center gap-1.5 text-rouge" @click="confirmDeleteAccount">
+            <Trash2 class="w-4 h-4 shrink-0" aria-hidden="true" /> Supprimer mon compte
           </button>
         </div>
-      </div>
-      
-      <div v-if="currentUser?.admin" class="mb-8 px-4 w-max-[100px] ">
-        <button 
-          @click="router.push('/moderation')"
-          class="w-full bg-gradient-to-br from-[#2566EB] to-[#4FA3F3] text-white font-bold py-3 rounded-xl shadow-lg flex items-center justify-center gap-2 transition-transform active:scale-95"
-        >
-          <ShieldCheck class="w-5 h-5" />
-          Accéder à la Modération
-        </button>
-      </div>
+      </header>
 
-      <!-- Section des Playlists -->
-      <section class="">
+      <!-- Modération : ouvre un calque par-dessus le profil -->
+      <button v-if="currentUser?.admin" type="button" class="btn-primary w-full py-3 mb-10 txt-m" @click="router.push('/profil/moderation')">
+        <ShieldCheck class="w-5 h-5" />
+        Modération
+        <span v-if="notificationCount" class="ml-1 inline-flex items-center gap-1 rounded-xl bg-white/25 px-2 py-0.5 txt-xs" :aria-label="`${notificationCount} notification(s)`">
+          <Bell class="w-3.5 h-3.5" /> {{ notificationCount }}
+        </span>
+      </button>
+
+      <!-- Playlists -->
+      <section>
         <div class="page-heading">
           <Disc3 class="page-heading__icon page-heading__icon--gradient" />
-          <h2 class="page-title page-title--section">Playlists :</h2>
+          <h2 class="page-title page-title--subsection">Playlists&nbsp;:</h2>
         </div>
 
-        <!-- Grille des playlists -->
-        <div class="flex gap-6 flex-columns flex-justify-content-space-evenly">
-          <!-- Titres likés : toujours présente, remplie par le bouton cœur -->
-          <div
-            class="flex flex-col items-center gap-2 cursor-pointer w-28"
+        <div class="grid grid-cols-3 gap-4 md:gap-6 md:max-w-xl">
+          <!-- Musiques likées : toujours présente, remplie par le bouton cœur -->
+          <PlaylistCard
+            title="Musiques likées"
+            :count="likeStore.likedTrackIds.size"
+            :icon="HeartIcon"
+            highlight
             @click="router.push(`/playlist/${LIKED_PLAYLIST_ID}`)"
-          >
-            <div class="w-full aspect-square rounded-xl bg-gradient-to-br from-[#2566EB] to-[#4FA3F3] flex items-center justify-center">
-              <HeartIcon class="w-11 h-11 md:w-14 md:h-14 text-white" />
-            </div>
-            <span class="font-semibold text-sm">Titres likés</span>
-            <span class="text-xs text-gray-500 -mt-2">{{ likeStore.likedTrackIds.size }} titre{{ likeStore.likedTrackIds.size > 1 ? 's' : '' }}</span>
-          </div>
-
-          <div
-            v-for="playlist in playlistStore.playlists"
-            :key="playlist.id"
-            class="flex flex-col items-center gap-2 cursor-pointer w-28 group"
-            @click="router.push(`/playlist/${playlist.id}`)"
-          >
-            <div class="w-full aspect-square rounded-xl overflow-hidden bg-[#282828] flex items-center justify-center transition-transform duration-200 group-hover:scale-[1.03] group-active:scale-95">
-              <img v-if="playlist.cover" :src="mediaUrl(playlist.cover)" alt="" class="w-full h-full object-cover" />
-              <ListMusic v-else class="w-10 h-10 text-gray-500" />
-            </div>
-            <span class="font-semibold text-sm text-center line-clamp-2 break-words w-full">{{ playlist.nom }}</span>
-            <span class="text-xs text-gray-500 -mt-2">{{ playlist.nb_sons }} titre{{ playlist.nb_sons > 1 ? 's' : '' }}</span>
-          </div>
+          />
+          <Skeletons v-if="loadingPlaylists" variant="carte" :count="2" with-label grid-class="contents" />
+          <template v-else>
+            <PlaylistCard
+              v-for="playlist in playlistStore.playlists"
+              :key="playlist.id"
+              :title="playlist.nom"
+              :count="playlist.nb_sons"
+              :covers="playlist.covers"
+              @click="router.push(`/playlist/${playlist.id}`)"
+            />
+          </template>
 
           <!-- Nouvelle playlist (nom personnalisé) -->
-          <form v-if="isCreating" class="flex flex-col gap-2 w-40" @submit.prevent="createPlaylist">
+          <form v-if="isCreating" class="col-span-3 flex flex-col gap-2" @submit.prevent="createPlaylist">
             <input
               ref="newNameInput"
               v-model="newName"
               :maxlength="PLAYLIST_NAME_MAX"
               placeholder="Nom de la playlist"
               aria-label="Nom de la nouvelle playlist"
-              class="bg-[#242424] rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              class="field txt-s px-3 py-2"
               @keydown.esc="isCreating = false"
             />
             <div class="flex gap-2">
-              <button type="submit" :disabled="!newName.trim()" class="flex-1 rounded-lg bg-gradient-to-r from-[#2566EB] to-[#22CBEE] text-sm font-bold py-1.5 disabled:opacity-40">Créer</button>
-              <button type="button" class="rounded-lg bg-[#242424] px-2 text-sm" @click="isCreating = false">Annuler</button>
+              <button type="submit" :disabled="!newName.trim()" class="btn-primary flex-1 py-1.5">Créer</button>
+              <button type="button" class="btn-secondary px-2 py-1.5" @click="isCreating = false">Annuler</button>
             </div>
-            <p v-if="createError" class="text-xs text-red-400" role="alert">{{ createError }}</p>
+            <p v-if="createError" class="txt-xs text-rouge" role="alert">{{ createError }}</p>
           </form>
-          <button
-            v-else
-            type="button"
-            class="flex flex-col items-center gap-2 w-28 group"
-            @click="startCreate"
-          >
-            <span class="w-full aspect-square rounded-xl border-2 border-dashed border-white/15 flex items-center justify-center text-gray-500 transition-colors group-hover:border-white/40 group-hover:text-white">
-              <Plus class="w-10 h-10" />
+          <button v-else type="button" class="flex flex-col items-center gap-2 w-full min-w-0" @click="startCreate">
+            <span class="w-full aspect-square rounded-xl border-2 border-dashed border-gris flex items-center justify-center text-gris-clair">
+              <Plus class="w-1/3 h-1/3" />
             </span>
-            <span class="font-semibold text-sm text-gray-400 group-hover:text-white">Nouvelle playlist</span>
+            <span class="font-bold txt-s text-gris-clair">Nouvelle playlist</span>
           </button>
         </div>
-
       </section>
     </div>
-    
-    <div class=" flex-1 mt-15 mb:mt-30">
-      <p class="text-center text-xs text-gray-500 mb-4">
-        Réalisé par <span class="font-bold text-gray-300">Alexandra</span>, avec
-        <span class="font-bold bg-gradient-to-r from-[#2566EB] to-[#22CBEE] bg-clip-text text-transparent">Claude</span> ^^
-      </p>
-      <FooterInfo />
-    </div>
-    
-  </div>
 
+    <footer class="mt-16">
+      <FooterInfo />
+    </footer>
+
+    <!-- Calque de modération (/profil/moderation) -->
+    <router-view v-slot="{ Component }">
+      <Transition name="layer">
+        <LayerSheet v-if="Component" title="Modération" :icon="ShieldCheck" @close="router.push('/profil')">
+          <component :is="Component" />
+        </LayerSheet>
+      </Transition>
+    </router-view>
+  </div>
 </template>
 
 <script setup lang="ts">
-import { useRouter } from 'vue-router'
-import { Heart as HeartIcon, Disc3, ShieldCheck, LogOut, Trash2, ListMusic, Plus } from 'lucide-vue-next'
+import { useRoute, useRouter } from 'vue-router'
+import { Bell, Heart as HeartIcon, Disc3, ShieldCheck, LogOut, Trash2, Plus } from 'lucide-vue-next'
 import FooterInfo from '../components/FooterInfo.vue'
-import { computed, nextTick, onMounted, ref } from 'vue'
-import { mediaUrl } from '@/utils/api'
+import PlaylistCard from '../components/PlaylistCard.vue'
+import LayerSheet from '../components/ui/LayerSheet.vue'
+import Skeletons from '../components/ui/Skeletons.vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { apiFetch } from '@/utils/api'
+import { confirmDialog, errorDialog } from '@/utils/dialog'
 import { PLAYLIST_NAME_MAX, usePlaylistStore } from '../stores/playlists'
 import { useAuthStore } from '../stores/user'
 import { musicLikeStore } from '../stores/likes'
 import { LIKED_PLAYLIST_ID } from '@/utils/playlists'
 
 const router = useRouter()
+const route = useRoute()
 const authStore = useAuthStore()
 const likeStore = musicLikeStore()
-
 const playlistStore = usePlaylistStore()
+const loadingPlaylists = ref(true)
 
 // Le profil vient de Keycloak (via /users/current), chargé au démarrage de l'app
 const currentUser = computed(() => authStore.user)
 
-const displayName = computed(() => {
-  const user = currentUser.value
-  if (!user) return ''
-  const fullName = [user.prenom, user.nom].filter(Boolean).join(' ')
-  return fullName || user.username_minet
-})
+// Pastille sur le bouton « Modération » : notifications à traiter
+const notificationCount = ref(0)
+async function fetchNotificationCount() {
+  if (!authStore.isAdmin) return
+  try {
+    const res = await apiFetch('/notifications')
+    notificationCount.value = res.ok ? (await res.json()).length : 0
+  } catch {
+    notificationCount.value = 0
+  }
+}
+// Mise à jour en fermant le calque de modération
+watch(() => route.name, (name) => name === 'profil' && fetchNotificationCount())
 
 async function confirmDeleteAccount() {
-  const ok = confirm(
-    "Supprimer ton compte Spotif'INT ?\n\n" +
-    "Tes likes, playlists et historique seront définitivement effacés. " +
-    "Les sons que tu as proposés resteront en ligne, sans ton nom.\n" +
-    "Ton compte MiNET n'est pas concerné."
-  )
+  const ok = await confirmDialog({
+    title: "Supprimer ton compte Spotif'INT ?",
+    message:
+      'Tes likes, playlists et historique seront définitivement effacés. ' +
+      'Les musiques que tu as proposées resteront en ligne, sans ton nom.\n' +
+      "Ton compte MiNET n'est pas concerné.",
+    confirmLabel: 'Supprimer mon compte',
+    danger: true,
+  })
   if (!ok) return
   try {
     await authStore.deleteAccount()
   } catch (error) {
     console.error(error)
-    alert("La suppression a échoué, réessaie plus tard.")
+    errorDialog('La suppression a échoué, réessaie plus tard.')
   }
 }
 
@@ -160,6 +161,8 @@ async function fetchPlaylists() {
     await playlistStore.load()
   } catch (error) {
     console.error('Impossible de charger les playlists :', error)
+  } finally {
+    loadingPlaylists.value = false
   }
 }
 
@@ -188,5 +191,42 @@ async function createPlaylist() {
 
 onMounted(() => {
   fetchPlaylists()
+  fetchNotificationCount()
 })
 </script>
+
+<style>
+/* Calque de modération : monte depuis le bas */
+.layer-enter-active,
+.layer-leave-active {
+  transition: opacity 0.35s;
+}
+.layer-enter-from,
+.layer-leave-to {
+  opacity: 0.999; /* durée de la transition (l'effet visible est sur le panneau) */
+}
+.layer-enter-active .layer-panel {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.layer-leave-active .layer-panel {
+  transition: transform 0.25s ease-in;
+}
+.layer-enter-from .layer-panel,
+.layer-leave-to .layer-panel {
+  transform: translateY(100%);
+}
+.layer-enter-active .layer-backdrop,
+.layer-leave-active .layer-backdrop {
+  transition: opacity 0.3s ease;
+}
+.layer-enter-from .layer-backdrop,
+.layer-leave-to .layer-backdrop {
+  opacity: 0 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .layer-enter-active .layer-panel,
+  .layer-leave-active .layer-panel {
+    transition: none;
+  }
+}
+</style>

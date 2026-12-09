@@ -1,110 +1,107 @@
 <!-- src/views/admin/Moderation.vue -->
 <template>
-  <div class="p-8 pb-24 md:m-5">
-    <header class="page-heading mb-8 flex items-center gap-4">
-      <ShieldCheckIcon class="page-heading__icon page-heading__icon--lg page-heading__icon--gradient" />
-      <h1 class="page-title page-title--section">Modération</h1>
-    </header>
-    <p v-if="saveStatusMessage" class="mb-6 text-sm text-green-300">{{ saveStatusMessage }}</p>
+  <div class="flex flex-col gap-10">
+    <p v-if="saveStatusMessage" class="txt-s text-white bg-vert rounded-xl px-4 py-2 self-start" role="status">{{ saveStatusMessage }}</p>
 
-    <!-- SECTION 1 : DASHBOARD (Statistiques) -->
-    <div class="grid grid-cols-3 gap-4 mb-8">
-      <div class="bg-[#1e1e1e] p-4 rounded-xl border border-orange-500/30">
-        <span class="text-3xl font-bold text-orange-400">{{ tracksEnAttente }}</span>
-        <p class="text-[10px] uppercase text-gray-400 font-bold mt-1">En attente</p>
-      </div>
-      <div class="bg-[#1e1e1e] p-4 rounded-xl border border-gray-500">
-        <span class="text-3xl font-bold text-gray-500">{{ tracksCachee }}</span>
-        <p class="text-[10px] uppercase text-gray-500 font-bold mt-1">Masquées</p>
-      </div>
-      <div class="bg-[#1e1e1e] p-4 rounded-xl border border-gray-100">
-        <span class="text-3xl font-bold text-white">{{ allTracks.length }}</span>
-        <p class="text-[10px] uppercase text-gray-200 font-bold mt-1">Total Musiques</p>
-      </div>
-    </div>
-
-    <!-- SECTION 2 : SONS À VALIDER -->
-    <section class="mb-10">
-      <div class="page-card-div">
-        <h2 class="page-card-title">À valider ({{ pendingTracks.length }})</h2>
-      </div>
-      <p v-if="pendingTracks.length === 0" class="text-sm text-gray-500">Aucun son en attente 🎉</p>
-      <div class="flex flex-col gap-3">
-        <div v-for="track in pendingTracks" :key="track.id" class="bg-[#1e1e1e] border border-orange-500/20 p-4 rounded-xl flex flex-col gap-3">
-          <div class="flex items-start gap-4">
-            <img v-if="track.cover" :src="mediaUrl(track.cover)" alt="" class="w-14 h-14 rounded-lg object-cover shrink-0" />
-            <div class="flex flex-col min-w-0 flex-1">
-              <span class="font-bold truncate">{{ track.titre }}</span>
-              <span class="text-sm text-gray-500">Par {{ getNomByOrgId(track.organisation_id) }} · proposé le {{ formatDate(track.date_creation) }}</span>
-              <a v-if="track.lien_ext" :href="track.lien_ext" target="_blank" rel="noopener noreferrer"
-                 class="text-xs text-blue-400 hover:underline truncate">{{ track.lien_ext }}</a>
-            </div>
-          </div>
-          <!-- Écoute avant validation (les liens YouTube seuls se vérifient via le lien) -->
-          <audio v-if="track.audio_url" :src="mediaUrl(track.audio_url)" controls preload="none" class="w-full h-10"></audio>
-          <div class="flex flex-wrap gap-2 justify-end">
-            <button @click="router.push(`/moderation/edit/${track.id}`)"
-              class="inline-flex items-center gap-1.5 bg-[#2a2a2a] hover:bg-[#333] px-3 py-2 rounded-lg text-sm text-blue-400">
-              <EditIcon class="w-4 h-4" /> Modifier
-            </button>
-            <button @click="deleteTrack(track)" :disabled="busyTrackId === track.id"
-              class="inline-flex items-center gap-1.5 hover:bg-red-500/10 px-3 py-2 rounded-lg text-sm text-red-400/80 disabled:opacity-50 mr-auto">
-              <Trash2Icon class="w-4 h-4" /> Supprimer
-            </button>
-            <button @click="setTrackStatus(track, StatutMusique.REFUSEE)" :disabled="busyTrackId === track.id"
-              class="inline-flex items-center gap-1.5 bg-red-500/10 hover:bg-red-500/20 px-3 py-2 rounded-lg text-sm font-bold text-red-400 disabled:opacity-50">
-              <XIcon class="w-4 h-4" /> Refuser
-            </button>
-            <button @click="setTrackStatus(track, StatutMusique.VALIDEE)" :disabled="busyTrackId === track.id"
-              class="inline-flex items-center gap-1.5 bg-green-500/15 hover:bg-green-500/25 px-3 py-2 rounded-lg text-sm font-bold text-green-400 disabled:opacity-50">
-              <CheckIcon class="w-4 h-4" /> Valider
-            </button>
-          </div>
+    <!-- NOTIFICATIONS (rappels annuels : logos des listes, INTv...) -->
+    <section v-if="notifications.length" aria-label="Notifications" class="flex flex-col gap-2">
+      <div
+        v-for="n in notifications"
+        :key="n.id"
+        class="flex items-start gap-3 bg-bleu/15 border border-bleu/40 rounded-[1.75rem] p-4"
+      >
+        <BellIcon class="w-5 h-5 text-bleu-clair shrink-0 mt-0.5" />
+        <div class="flex-1 min-w-0">
+          <p class="txt-m font-bold">{{ n.titre }}</p>
+          <p class="txt-s text-gris-clair">{{ n.message }}</p>
+        </div>
+        <div class="flex flex-wrap justify-end gap-2 shrink-0">
+          <button v-if="n.action_libelle" type="button" class="btn-primary" :disabled="busyNotification === n.id" @click="runNotificationAction(n)">
+            {{ n.action_libelle }}
+          </button>
+          <button type="button" class="btn-secondary" :disabled="busyNotification === n.id" @click="markNotificationDone(n)">
+            C'est fait
+          </button>
         </div>
       </div>
     </section>
 
-    <!-- SECTION 2 bis : SONS SIGNALÉS PAR LES UTILISATEURS -->
-    <section class="mb-10">
-      <div class="page-card-div">
-        <h2 class="page-card-title">Signalés ({{ reported.length }})</h2>
+    <!-- CHIFFRES -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div v-for="stat in stats" :key="stat.label" class="bg-surface p-4 rounded-[1.75rem]">
+        <Skeletons v-if="loadingTracks" variant="texte" :count="1" />
+        <span v-else class="txt-xl font-bold" :class="stat.color">{{ stat.value }}</span>
+        <p class="txt-xs uppercase text-gris-clair font-bold mt-1">{{ stat.label }}</p>
       </div>
-      <p v-if="reported.length === 0" class="text-sm text-gray-500">Aucun signalement</p>
-      <TransitionGroup name="row" tag="div" class="relative flex flex-col gap-3">
-        <div v-for="item in reported" :key="item.musique.id" class="bg-[#1e1e1e] border border-red-500/20 p-4 rounded-xl flex flex-col gap-3">
-          <div class="flex items-start gap-4">
-            <img v-if="item.musique.cover" :src="mediaUrl(item.musique.cover)" alt="" class="w-14 h-14 rounded-lg object-cover shrink-0" />
-            <div class="flex flex-col min-w-0 flex-1">
-              <span class="font-bold truncate">{{ item.musique.titre }}</span>
-              <span class="text-sm text-gray-500">Par {{ getNomByOrgId(item.musique.organisation_id) }} · {{ STATUS_TEXT[item.musique.status] ?? item.musique.status }}</span>
-            </div>
-            <span class="shrink-0 inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full bg-red-500/15 text-red-400">
+    </div>
+
+    <!-- À VALIDER -->
+    <section>
+      <h2 class="page-title page-title--subsection mb-4">À valider ({{ pendingTracks.length }})&nbsp;:</h2>
+      <Skeletons v-if="loadingTracks" variant="ligne" :count="2" />
+      <EmptyState v-else-if="pendingTracks.length === 0" :icon="CheckIcon" title="Aucune musique en attente" />
+      <TransitionGroup v-else name="row" tag="div" class="relative flex flex-col gap-3">
+        <div v-for="track in pendingTracks" :key="track.id" class="bg-surface border border-orange/30 p-4 rounded-[1.75rem] flex flex-col gap-3">
+          <MusiqueLigne :track="track">
+            <template #subtitle>
+              Par {{ getNomByOrgId(track.organisation_id) }} · proposée le {{ formatDate(track.date_creation) }}
+            </template>
+          </MusiqueLigne>
+          <a v-if="track.lien_ext" :href="track.lien_ext" target="_blank" rel="noopener noreferrer" class="txt-xs text-bleu-clair hover:underline truncate">{{ track.lien_ext }}</a>
+          <!-- Écoute avant validation (les liens YouTube seuls se vérifient via le lien) -->
+          <audio v-if="track.audio_url" :src="mediaUrl(track.audio_url)" controls preload="none" class="w-full h-10"></audio>
+          <div class="flex flex-wrap gap-2 justify-end">
+            <button class="btn-ghost text-rouge mr-auto" :disabled="busyTrackId === track.id" @click="deleteTrack(track)">
+              <Trash2Icon class="w-4 h-4" /> Supprimer
+            </button>
+            <button class="btn-secondary" @click="editTrack(track)">
+              <EditIcon class="w-4 h-4" /> Modifier
+            </button>
+            <button class="btn-danger" :disabled="busyTrackId === track.id" @click="setTrackStatus(track, StatutMusique.REFUSEE)">
+              <XIcon class="w-4 h-4" /> Refuser
+            </button>
+            <button class="btn-success" :disabled="busyTrackId === track.id" @click="setTrackStatus(track, StatutMusique.VALIDEE)">
+              <CheckIcon class="w-4 h-4" /> Valider
+            </button>
+          </div>
+        </div>
+      </TransitionGroup>
+    </section>
+
+    <!-- SIGNALÉES PAR LES UTILISATEURS -->
+    <section>
+      <h2 class="page-title page-title--subsection mb-4">Signalés ({{ reported.length }})&nbsp;:</h2>
+      <Skeletons v-if="loadingReported" variant="ligne" :count="1" />
+      <EmptyState v-else-if="reported.length === 0" :icon="FlagIcon" title="Aucun signalement" />
+      <TransitionGroup v-else name="row" tag="div" class="relative flex flex-col gap-3">
+        <div v-for="item in reported" :key="item.musique.id" class="bg-surface border border-rouge/30 p-4 rounded-[1.75rem] flex flex-col gap-3">
+          <MusiqueLigne :track="item.musique">
+            <template #subtitle>
+              Par {{ getNomByOrgId(item.musique.organisation_id) }} · {{ STATUS_TEXT[item.musique.status] ?? item.musique.status }}
+            </template>
+            <span class="inline-flex items-center gap-1 txt-xs font-bold px-2.5 py-1 rounded-xl bg-rouge/20 text-rouge">
               <FlagIcon class="w-3.5 h-3.5" /> {{ item.nb }}
             </span>
-          </div>
-          <ul class="flex flex-col gap-1 text-sm">
-            <li v-for="(s, i) in item.signalements" :key="i" class="text-gray-300">
-              <span class="font-semibold">{{ s.libelle }}</span>
-              <span v-if="s.commentaire" class="text-gray-400"> : « {{ s.commentaire }} »</span>
-              <span class="text-xs text-gray-600"> · {{ formatDate(s.date) }}</span>
+          </MusiqueLigne>
+          <ul class="flex flex-col gap-1 txt-s">
+            <li v-for="(s, i) in item.signalements" :key="i" class="text-white">
+              <span class="font-bold">{{ s.libelle }}</span>
+              <span v-if="s.commentaire" class="text-gris-clair"> : « {{ s.commentaire }} »</span>
+              <span class="txt-xs text-gris-clair"> · {{ formatDate(s.date) }}</span>
             </li>
           </ul>
           <audio v-if="item.musique.audio_url" :src="mediaUrl(item.musique.audio_url)" controls preload="none" class="w-full h-10"></audio>
           <div class="flex flex-wrap gap-2 justify-end">
-            <button @click="deleteTrack(item.musique)" :disabled="busyTrackId === item.musique.id"
-              class="inline-flex items-center gap-1.5 hover:bg-red-500/10 px-3 py-2 rounded-lg text-sm text-red-400/80 disabled:opacity-50 mr-auto">
+            <button class="btn-ghost text-rouge mr-auto" :disabled="busyTrackId === item.musique.id" @click="deleteTrack(item.musique)">
               <Trash2Icon class="w-4 h-4" /> Supprimer
             </button>
-            <button @click="router.push(`/moderation/edit/${item.musique.id}`)"
-              class="inline-flex items-center gap-1.5 bg-[#2a2a2a] hover:bg-[#333] px-3 py-2 rounded-lg text-sm text-blue-400">
+            <button class="btn-secondary" @click="editTrack(item.musique)">
               <EditIcon class="w-4 h-4" /> Modifier
             </button>
-            <button @click="hideReported(item.musique)" :disabled="busyTrackId === item.musique.id || item.musique.status === StatutMusique.MASQUEE"
-              class="inline-flex items-center gap-1.5 bg-[#2a2a2a] hover:bg-[#333] px-3 py-2 rounded-lg text-sm text-gray-300 disabled:opacity-50">
+            <button class="btn-secondary" :disabled="busyTrackId === item.musique.id || item.musique.status === StatutMusique.MASQUEE" @click="hideReported(item.musique)">
               <EyeOffIcon class="w-4 h-4" /> Masquer
             </button>
-            <button @click="dismissReports(item.musique)" :disabled="busyTrackId === item.musique.id"
-              class="inline-flex items-center gap-1.5 bg-green-500/15 hover:bg-green-500/25 px-3 py-2 rounded-lg text-sm font-bold text-green-400 disabled:opacity-50">
+            <button class="btn-success" :disabled="busyTrackId === item.musique.id" @click="dismissReports(item.musique)">
               <CheckIcon class="w-4 h-4" /> Rien à signaler
             </button>
           </div>
@@ -112,104 +109,86 @@
       </TransitionGroup>
     </section>
 
-    <!-- SECTION 2 ter : SONS EN VEDETTE (ajout depuis la fiche d'un son) -->
-    <section class="mb-10">
-      <div class="page-card-div">
-        <h2 class="page-card-title">En vedette ({{ featured.length }})</h2>
-      </div>
-      <p v-if="featured.length === 0" class="text-sm text-gray-500">
-        Aucun son en vedette. Ouvre un son du catalogue pour l'y mettre.
-      </p>
-      <TransitionGroup name="row" tag="div" class="relative flex flex-col gap-2">
-        <div v-for="track in featured" :key="track.id" class="flex items-center gap-3 bg-[#1e1e1e] border border-yellow-500/20 px-4 py-3 rounded-lg">
-          <img v-if="track.cover" :src="mediaUrl(track.cover)" alt="" class="w-10 h-10 rounded-md object-cover shrink-0" />
-          <div class="flex flex-col min-w-0 flex-1">
-            <span class="font-bold truncate">{{ track.titre }}</span>
-            <span class="text-sm text-gray-500 truncate">
+    <!-- EN VEDETTE -->
+    <section>
+      <h2 class="page-title page-title--subsection mb-4">En vedette ({{ featured.length }})&nbsp;:</h2>
+      <Skeletons v-if="loadingFeatured" variant="ligne" :count="2" />
+      <EmptyState v-else-if="featured.length === 0" :icon="StarIcon" title="Aucune musique en vedette">
+        Ouvre une musique du catalogue pour la mettre en vedette.
+      </EmptyState>
+      <TransitionGroup v-else name="row" tag="div" class="relative flex flex-col gap-2">
+        <div v-for="track in featured" :key="track.id" class="bg-surface border border-orange/30 p-3 rounded-[1.5rem]">
+          <MusiqueLigne :track="track" compact>
+            <template #subtitle>
               Par {{ getNomByOrgId(track.organisation_id) }}
-              <template v-if="track.status !== StatutMusique.VALIDEE"> · {{ STATUS_TEXT[track.status] ?? track.status }} (non affiché)</template>
-            </span>
-          </div>
-          <button @click="removeFeatured(track)" :disabled="busyTrackId === track.id"
-            class="shrink-0 inline-flex items-center gap-1.5 bg-[#2a2a2a] hover:bg-yellow-500/15 px-3 py-2 rounded-lg text-sm text-yellow-400 disabled:opacity-50"
-            :aria-label="`Retirer ${track.titre} des vedettes`">
-            <StarOffIcon class="w-4 h-4" /> Retirer
-          </button>
+              <template v-if="track.status !== StatutMusique.VALIDEE"> · {{ STATUS_TEXT[track.status] ?? track.status }} (non affichée)</template>
+            </template>
+            <button class="btn-secondary text-orange" :disabled="busyTrackId === track.id" :aria-label="`Retirer ${track.titre} des vedettes`" @click="removeFeatured(track)">
+              <StarOffIcon class="w-4 h-4" /> Retirer
+            </button>
+          </MusiqueLigne>
         </div>
       </TransitionGroup>
     </section>
 
-    <!-- SECTION 3 : TOUTES LES MUSIQUES -->
-    <section class="mb-10">
-      <div class="page-card-div">
-        <h2 class="page-card-title">Catalogue complet</h2>
-      </div>
-      <div class="flex flex-col gap-2">
-        <TransitionGroup name="row" tag="div" class="relative flex flex-col gap-2">
-        <div v-for="track in allTracks" :key="track.id" class="flex items-center justify-between bg-[#1e1e1e] px-5 p-3 rounded-lg">
-          
-          <div class="flex flex-col truncate flex-1 pr-2">
-            <div class="flex items-center gap-2">
-              <div 
-                class="w-2 h-2 rounded-full"
-                :class="track.status === 'validee' ? 'bg-green-500' : track.status === 'en_attente' ? 'bg-orange-500' : 'bg-red-500'"
-              ></div>
-              <span class="font-bold text-m truncate">{{ track.titre }}</span>
-              <!-- Pastille de statut -->
-            </div>
-            <span class="text-s text-gray-500">Par {{ getNomByOrgId(track.organisation_id) }}</span>
-          </div>
-
-          <div class="flex items-center gap-2 shrink-0">
-            <button 
-              @click="router.push(`/moderation/edit/${track.id}`)"
-              class="bg-[#2a2a2a] p-1.5 rounded-lg text-blue-400 hover:bg-[#333]"
-              :aria-label="`Modifier ${track.titre}`"
-            >
+    <!-- CATALOGUE COMPLET -->
+    <section>
+      <h2 class="page-title page-title--subsection mb-4">Catalogue complet&nbsp;:</h2>
+      <Skeletons v-if="loadingTracks" variant="musique" :count="6" />
+      <EmptyState v-else-if="allTracks.length === 0" title="Aucune musique pour le moment" />
+      <TransitionGroup v-else name="row" tag="div" class="relative flex flex-col gap-2">
+        <div v-for="track in allTracks" :key="track.id" class="bg-surface p-3 rounded-[1.5rem]">
+          <MusiqueLigne :track="track" compact>
+            <template #subtitle>
+              <span class="inline-block w-2 h-2 rounded-full mr-1.5 align-middle" :class="STATUS_DOT[track.status] ?? 'bg-gris'" :title="STATUS_TEXT[track.status]" />
+              Par {{ getNomByOrgId(track.organisation_id) }}
+            </template>
+            <button class="btn-icon p-1.5 text-bleu-clair" :aria-label="`Modifier ${track.titre}`" @click="editTrack(track)">
               <EditIcon class="w-[21px] h-[21px]" />
             </button>
-          </div>
+          </MusiqueLigne>
         </div>
-        </TransitionGroup>
-      </div>
+      </TransitionGroup>
     </section>
 
-    <!-- SECTION 4 : ORGANISATIONS (Clubs/Assos) -->
-    <section class="mb-10">
-      <div class="page-card-div flex flex-space-between align-items-center gap-4 mb-4">
-        <h2 class="page-card-title">Clubs & Assos</h2>
-        <button
-          @click="saveOrganisationVisibility"
-          :disabled="!hasOrganisationChanges"
-          class="ml-auto rounded-full bg-gradient-to-r from-[#2566EB] to-[#22CBEE] px-4 text-sm font-semibold text-white shadow-lg shadow-[#2566EB]/20 transition hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed"
-        >
+    <!-- CLUBS & ASSOS -->
+    <section>
+      <div class="flex items-center gap-4 mb-4">
+        <h2 class="page-title page-title--subsection">Clubs & Assos&nbsp;:</h2>
+        <button class="btn-primary ml-auto" :disabled="!hasOrganisationChanges" @click="saveOrganisationVisibility">
           Sauvegarder
         </button>
       </div>
-      <div class="flex flex-col gap-2">
-        <div v-for="org in allOrg" :key="org.id" class="flex items-center justify-between bg-[#1e1e1e] p-3 rounded-lg">
-          <div class="flex items-center gap-3">
-            <img :src="org.logo ?? ''" class="w-15 h-15 object-contain" :class="org.status === STATUS_HIDDEN ? 'opacity-50' : ''" />
-            <span class="font-bold text-m" :class="org.status === STATUS_HIDDEN ? 'text-gray-500 line-through' : 'text-white'">{{ org.nom }}</span>
+      <Skeletons v-if="loadingOrgs" variant="musique" :count="4" />
+      <div v-else class="flex flex-col gap-2">
+        <div v-for="org in allOrg" :key="org.id" class="flex items-center justify-between gap-3 bg-surface p-3 rounded-[1.5rem]">
+          <div class="flex items-center gap-3 min-w-0">
+            <OrgLogo :src="org.logo" class="w-12 h-12 object-contain shrink-0" :class="org.status === STATUS_HIDDEN ? 'opacity-50' : ''" />
+            <span class="font-bold txt-m truncate" :class="org.status === STATUS_HIDDEN ? 'text-gris-clair line-through' : 'text-white'">{{ org.nom }}</span>
           </div>
-          <!-- Bouton Masquer/Afficher -->
-          <button 
+          <button
+            class="btn shrink-0"
+            :class="org.status === STATUS_HIDDEN ? 'bg-rouge/20 text-rouge' : 'bg-vert text-white'"
             @click="toggleOrganisationVisibility(org.id)"
-            class="text-s font-bold px-3 py-1.5 rounded"
-            :class="org.status === STATUS_HIDDEN ? 'bg-red-500/10 text-red-500' : 'bg-green-500/10 text-green-500'">
+          >
             {{ org.status === STATUS_HIDDEN ? 'Masquée' : 'Affichée' }}
           </button>
         </div>
       </div>
     </section>
-
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { ShieldCheck as ShieldCheckIcon, Edit as EditIcon, Check as CheckIcon, X as XIcon, Trash2 as Trash2Icon, Flag as FlagIcon, EyeOff as EyeOffIcon, StarOff as StarOffIcon } from 'lucide-vue-next'
+import { Bell as BellIcon, Edit as EditIcon, Check as CheckIcon, X as XIcon, Trash2 as Trash2Icon, Flag as FlagIcon, EyeOff as EyeOffIcon, Star as StarIcon, StarOff as StarOffIcon } from 'lucide-vue-next'
+import MusiqueLigne from '@/components/MusiqueLigne.vue'
+import Skeletons from '@/components/ui/Skeletons.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
+import OrgLogo from '@/components/ui/OrgLogo.vue'
+import { confirmDialog, errorDialog } from '@/utils/dialog'
+import { apiErrorMessage } from '@/stores/playlists'
 import { apiFetch, mediaUrl } from '@/utils/api'
 import { StatutMusique, StatutOrganisation, type Musique, type Organisation } from '@/types'
 
@@ -222,6 +201,14 @@ const allTracks = ref<Musique[]>([])
 const allOrg = ref<Organisation[]>([])
 const originalOrgStatus = ref<Record<number, string>>({})
 const saveStatusMessage = ref('')
+const loadingTracks = ref(true)
+const loadingOrgs = ref(true)
+const loadingReported = ref(true)
+const loadingFeatured = ref(true)
+
+function editTrack(track: Musique) {
+  router.push(`/moderation/edit/${track.id}`)
+}
 
 // 2. Fonction pour appeler ton API
 async function fetchAllTracks() {
@@ -231,10 +218,11 @@ async function fetchAllTracks() {
     if (!response.ok) throw new Error('Erreur réseau')
     
     const data = await response.json()
-    allTracks.value = data // On remplit notre variable
-    console.log("Toutes les musiques chargées :", allTracks.value)
+    allTracks.value = data
   } catch (error) {
     console.error("Impossible de charger les musiques :", error)
+  } finally {
+    loadingTracks.value = false
   }
 }
 
@@ -248,18 +236,70 @@ async function fetchAllOrg() {
     const data = await response.json()
     allOrg.value = data // On remplit notre variable
     originalOrgStatus.value = Object.fromEntries(data.map((org: any) => [org.id, org.status]))
-    console.log("Toutes les organisations chargées :", allOrg.value)
   } catch (error) {
     console.error("Impossible de charger les organisations :", error)
+  } finally {
+    loadingOrgs.value = false
   }
 }
 
-onMounted(async () => {
+onMounted(() => {
+  fetchNotifications()
   fetchReported()
   fetchFeatured()
-  await fetchAllTracks()
-  await fetchAllOrg()
+  fetchAllTracks()
+  fetchAllOrg()
 })
+
+// --- Notifications des admins ---
+interface AdminNotification {
+  id: number
+  titre: string
+  message: string
+  action_libelle: string | null
+}
+const notifications = ref<AdminNotification[]>([])
+const busyNotification = ref<number | null>(null)
+
+async function fetchNotifications() {
+  try {
+    const res = await apiFetch('/notifications')
+    if (res.ok) notifications.value = await res.json()
+  } catch (error) {
+    console.error('Impossible de charger les notifications :', error)
+  }
+}
+
+async function notificationRequest(n: AdminNotification, path: 'traiter' | 'action') {
+  busyNotification.value = n.id
+  try {
+    const res = await apiFetch(`/notifications/${n.id}/${path}`, { method: 'POST' })
+    if (!res.ok) throw new Error(await apiErrorMessage(res))
+    notifications.value = notifications.value.filter((x) => x.id !== n.id)
+    return true
+  } catch (error) {
+    errorDialog((error as Error).message)
+    return false
+  } finally {
+    busyNotification.value = null
+  }
+}
+
+const markNotificationDone = (n: AdminNotification) => notificationRequest(n, 'traiter')
+
+async function runNotificationAction(n: AdminNotification) {
+  if (await notificationRequest(n, 'action')) {
+    saveStatusMessage.value = `${n.action_libelle} : c'est fait.`
+    fetchAllOrg()
+  }
+}
+
+const stats = computed(() => [
+  { label: 'En attente', value: tracksEnAttente.value, color: 'text-orange' },
+  { label: 'Signalées', value: reported.value.length, color: 'text-rouge' },
+  { label: 'Masquées', value: tracksCachee.value, color: 'text-gris-clair' },
+  { label: 'Musiques', value: allTracks.value.length, color: 'text-white' },
+])
 // Les plus anciennes propositions d'abord (file d'attente)
 const pendingTracks = computed(() =>
   allTracks.value
@@ -281,9 +321,15 @@ interface SonSignale {
 const reported = ref<SonSignale[]>([])
 const STATUS_TEXT: Record<string, string> = {
   [StatutMusique.VALIDEE]: 'en ligne',
-  [StatutMusique.MASQUEE]: 'masqué',
+  [StatutMusique.MASQUEE]: 'masquée',
   [StatutMusique.EN_ATTENTE]: 'en attente',
-  [StatutMusique.REFUSEE]: 'refusé',
+  [StatutMusique.REFUSEE]: 'refusée',
+}
+const STATUS_DOT: Record<string, string> = {
+  [StatutMusique.VALIDEE]: 'bg-vert',
+  [StatutMusique.MASQUEE]: 'bg-gris',
+  [StatutMusique.EN_ATTENTE]: 'bg-orange',
+  [StatutMusique.REFUSEE]: 'bg-rouge',
 }
 
 async function fetchReported() {
@@ -293,6 +339,8 @@ async function fetchReported() {
     reported.value = await res.json()
   } catch (error) {
     console.error('Impossible de charger les signalements :', error)
+  } finally {
+    loadingReported.value = false
   }
 }
 
@@ -306,10 +354,12 @@ async function fetchFeatured() {
     featured.value = await res.json()
   } catch (error) {
     console.error('Impossible de charger les vedettes :', error)
+  } finally {
+    loadingFeatured.value = false
   }
 }
 
-// Un clic, sans confirmation : on peut la remettre depuis la fiche du son
+// Un clic, sans confirmation : on peut la remettre depuis la fiche de la musique
 async function removeFeatured(track: Musique) {
   busyTrackId.value = track.id
   try {
@@ -319,7 +369,7 @@ async function removeFeatured(track: Musique) {
     saveStatusMessage.value = `« ${track.titre} » n'est plus en vedette.`
   } catch (error) {
     console.error(error)
-    alert("L'opération a échoué, réessaie plus tard.")
+    errorDialog("L'opération a échoué, réessaie plus tard.")
   } finally {
     busyTrackId.value = null
   }
@@ -334,7 +384,7 @@ async function dismissReports(track: Musique) {
     saveStatusMessage.value = `Signalements de « ${track.titre} » classés.`
   } catch (error) {
     console.error(error)
-    alert("L'opération a échoué, réessaie plus tard.")
+    errorDialog("L'opération a échoué, réessaie plus tard.")
   } finally {
     busyTrackId.value = null
   }
@@ -347,11 +397,14 @@ async function hideReported(track: Musique) {
 }
 
 async function deleteTrack(track: Musique) {
-  const ok = confirm(
-    `Supprimer définitivement « ${track.titre} » ?\n\n` +
-      'Le son et ses fichiers seront effacés, et il disparaîtra des likes et playlists. ' +
-      'Pour le retirer temporairement, utilise plutôt le statut « Masqué ».',
-  )
+  const ok = await confirmDialog({
+    title: `Supprimer définitivement « ${track.titre} » ?`,
+    message:
+      'La musique et ses fichiers seront effacés, et elle disparaîtra des likes et des playlists. ' +
+      'Pour la retirer temporairement, utilise plutôt « Masquer ».',
+    confirmLabel: 'Supprimer',
+    danger: true,
+  })
   if (!ok) return
   busyTrackId.value = track.id
   try {
@@ -360,10 +413,10 @@ async function deleteTrack(track: Musique) {
     allTracks.value = allTracks.value.filter((t) => t.id !== track.id)
     reported.value = reported.value.filter((r) => r.musique.id !== track.id)
     featured.value = featured.value.filter((t) => t.id !== track.id)
-    saveStatusMessage.value = `« ${track.titre} » a été supprimé.`
+    saveStatusMessage.value = `« ${track.titre} » a été supprimée.`
   } catch (error) {
     console.error(error)
-    alert('La suppression a échoué, réessaie plus tard.')
+    errorDialog('La suppression a échoué, réessaie plus tard.')
   } finally {
     busyTrackId.value = null
   }
@@ -379,13 +432,13 @@ async function setTrackStatus(track: Musique, status: StatutMusique) {
     track.status = status
     const STATUS_MESSAGES: Partial<Record<StatutMusique, string>> = {
       [StatutMusique.VALIDEE]: 'est en ligne',
-      [StatutMusique.REFUSEE]: 'a été refusé',
-      [StatutMusique.MASQUEE]: 'est masqué',
+      [StatutMusique.REFUSEE]: 'a été refusée',
+      [StatutMusique.MASQUEE]: 'est masquée',
     }
-    saveStatusMessage.value = `« ${track.titre} » ${STATUS_MESSAGES[status] ?? 'a été mis à jour'}.`
+    saveStatusMessage.value = `« ${track.titre} » ${STATUS_MESSAGES[status] ?? 'a été mise à jour'}.`
   } catch (error) {
     console.error(error)
-    alert('La mise à jour du statut a échoué, réessaie.')
+    errorDialog('La mise à jour du statut a échoué, réessaie.')
   } finally {
     busyTrackId.value = null
   }

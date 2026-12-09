@@ -1,55 +1,29 @@
+<!-- Carte carrée d'une catégorie (logo de l'organisation, SVG en priorité) -->
 <template>
-  <div 
-    @click="$emit('click')"
-    class="flex flex-col items-center gap-2 cursor-pointer group w-full"
-  >
-    <!-- Le carré principal -->
-    <div 
-      :class="[
-        'w-full aspect-square rounded-2xl overflow-hidden flex flex-col items-center justify-center transition-all active:scale-90 shadow-lg relative',
-        variant === 'category' ? 'bg-[#282828]' : '',
-        variant === 'liked' ? 'bg-#spotifint-gradient' : ''
-      ]"
+  <button type="button" class="flex flex-col items-center gap-2 w-full" :aria-label="title" @click="$emit('click')">
+    <div
+      class="w-full aspect-square rounded-xl overflow-hidden flex items-center justify-center shadow-lg"
+      :class="variant === 'category' ? 'bg-gris-fonce' : ''"
     >
-      <!-- LOGO / IMAGE -->
-      <div class="flex-1 w-full flex items-center justify-center md:p-10 p-5">
-        <img 
-          v-if="imageUrl" 
-          :src="imageUrl" 
-          :class="[
-            'w-full h-full transition-transform group-hover:scale-115',
-            variant === 'category' ? 'object-contain' : 'object-cover'
-          ]"
-          @error="handleImageError" 
-        />
-        <!-- Slot pour l'icône coeur des titres likés -->
-        <slot name="icon"></slot>
+      <div class="w-full h-full flex items-center justify-center md:p-10 p-5">
+        <OrgLogo v-if="variant === 'category'" :src="imageUrl" class="w-full h-full object-contain" />
+        <img v-else-if="imageUrl" :src="imageUrl" alt="" class="w-full h-full object-cover" />
+        <slot name="icon" />
       </div>
-
     </div>
-
-    <!-- TEXTE SOUS LA CARTE (Pour les Playlists) -->
-    <span 
-      v-if="variant !== 'category'" 
-      class="font-semibold text-sm text-white truncate w-full text-center"
-    >
+    <span v-if="variant !== 'category'" class="font-bold txt-s text-white truncate w-full text-center">
       {{ title }}
     </span>
-  </div>
+  </button>
 </template>
 
 <script setup lang="ts">
+import OrgLogo from './ui/OrgLogo.vue'
+
 defineProps<{
-  title: string;
-  imageUrl?: string;
-  variant: 'playlist' | 'category' | 'liked';
-}>();
-
-defineEmits(['click']);
-
-// En cas d'image cassée (les petits carrés blancs avec une montagne sur ta capture)
-function handleImageError(e: Event) {
-  const target = e.target as HTMLImageElement;
-  target.src = '/logos/inconnu.png'; // Assure-toi d'avoir un logo par défaut
-}
+  title: string
+  imageUrl?: string | null
+  variant: 'playlist' | 'category' | 'liked'
+}>()
+defineEmits(['click'])
 </script>

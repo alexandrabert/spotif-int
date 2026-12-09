@@ -1,9 +1,10 @@
 <!--
-  Bouton « ... » d'un son : ajout à une playlist (existante ou nouvelle, nom personnalisé).
+  Ajout d'une musique à une playlist : ajout à une playlist (existante ou nouvelle, nom personnalisé).
   Mobile : panneau qui monte du bas ; ordinateur : fenêtre centrée.
 -->
 <template>
   <button
+    v-if="trigger"
     type="button"
     :class="buttonClass"
     :aria-label="label"
@@ -13,37 +14,24 @@
     <component :is="icon" :class="iconClass" />
   </button>
 
-  <Teleport to="body">
-    <Transition name="sheet-fade">
-      <div v-if="isOpen" class="fixed inset-0 z-[200] bg-black/60 backdrop-blur-sm" @click="close" />
-    </Transition>
-    <Transition name="sheet">
-      <div
-        v-if="isOpen"
-        role="dialog"
-        aria-modal="true"
-        :aria-label="`Options pour ${track.titre}`"
-        class="sheet fixed z-[201] inset-x-0 bottom-0 md:inset-auto md:left-1/2 md:top-1/2 md:w-[420px] bg-[#1e1e1e] text-white rounded-t-3xl md:rounded-3xl shadow-2xl max-h-[85dvh] flex flex-col pb-[env(safe-area-inset-bottom)]"
-      >
-        <!-- Poignée (mobile) -->
-        <div class="md:hidden mx-auto mt-3 h-1.5 w-10 rounded-full bg-white/20" aria-hidden="true" />
+  <BottomSheet :open="isOpen" :label="`Ajouter ${track.titre} à une playlist`" @close="close">
 
         <!-- Son concerné -->
         <header class="flex items-center gap-3 px-5 pt-4 pb-3 border-b border-white/5">
-          <img :src="mediaUrl(track.cover) || '/logos/inconnu.svg'" alt="" class="w-12 h-12 rounded-lg object-cover bg-black/30" />
+          <img :src="mediaUrl(track.cover) || '/logos/inconnu.svg'" alt="" class="w-12 h-12 rounded-xl object-cover bg-black/30" />
           <div class="min-w-0 flex-1">
             <p class="font-bold truncate">{{ track.titre }}</p>
-            <p class="text-xs text-gray-400">Ajouter à une playlist</p>
+            <p class="txt-xs text-gris-clair">Ajouter à une playlist</p>
           </div>
-          <button type="button" class="p-2 -mr-2 text-gray-400 hover:text-white" aria-label="Fermer" @click="close">
+          <button type="button" class="p-2 -mr-2 text-gris-clair " aria-label="Fermer" @click="close">
             <X class="w-5 h-5" />
           </button>
         </header>
 
         <!-- Pas connecté -->
         <div v-if="!auth.isAuthenticated" class="p-6 flex flex-col items-center gap-4 text-center">
-          <ListPlus class="w-10 h-10 text-gray-500" />
-          <p class="text-sm text-gray-300">Connecte-toi pour créer tes playlists.</p>
+          <ListPlus class="w-10 h-10 text-gris-clair" />
+          <p class="txt-s text-white">Connecte-toi pour créer tes playlists.</p>
           <button type="button" class="btn-gradient" @click="auth.login(currentPath)">Se connecter</button>
         </div>
 
@@ -56,53 +44,52 @@
               :maxlength="PLAYLIST_NAME_MAX"
               placeholder="Nouvelle playlist : choisis un nom"
               aria-label="Nom de la nouvelle playlist"
-              class="flex-1 min-w-0 bg-[#2a2a2a] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-gray-500"
+              class="flex-1 min-w-0 bg-gris-fonce rounded-xl px-4 py-3 txt-s focus:outline-none focus:ring-2 focus:ring-bleu placeholder:text-gris-clair"
             />
             <button type="submit" class="btn-gradient shrink-0" :disabled="!newName.trim() || busy !== null">
               <Plus class="w-4 h-4" /> Créer
             </button>
           </form>
-          <p v-if="error" class="px-5 pb-2 text-sm text-red-400" role="alert">{{ error }}</p>
+          <p v-if="error" class="px-5 pb-2 txt-s text-rouge" role="alert">{{ error }}</p>
 
           <!-- Playlists existantes -->
           <ul class="overflow-y-auto px-2 pb-4 md:pb-3">
-            <li v-if="loading" class="px-3 py-4 text-sm text-gray-500">Chargement…</li>
-            <li v-else-if="store.playlists.length === 0" class="px-3 py-4 text-sm text-gray-500">
+            <li v-if="loading" class="px-3 py-4 txt-s text-gris-clair">Chargement…</li>
+            <li v-else-if="store.playlists.length === 0" class="px-3 py-4 txt-s text-gris-clair">
               Tu n'as pas encore de playlist : crée la première ci-dessus.
             </li>
             <li v-for="playlist in store.playlists" :key="playlist.id">
               <button
                 type="button"
-                class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-white/5 transition-colors text-left disabled:opacity-60"
+                class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-colors text-left disabled:opacity-60"
                 :aria-pressed="Boolean(playlist.contient)"
                 :disabled="busy === playlist.id"
                 @click="toggle(playlist.id)"
               >
-                <div class="w-11 h-11 rounded-lg bg-[#2a2a2a] overflow-hidden shrink-0 flex items-center justify-center">
+                <div class="w-11 h-11 rounded-xl bg-gris-fonce overflow-hidden shrink-0 flex items-center justify-center">
                   <img v-if="playlist.cover" :src="mediaUrl(playlist.cover)" alt="" class="w-full h-full object-cover" />
-                  <Music v-else class="w-5 h-5 text-gray-500" />
+                  <Music v-else class="w-5 h-5 text-gris-clair" />
                 </div>
                 <div class="min-w-0 flex-1">
-                  <p class="font-semibold text-sm truncate">{{ playlist.nom }}</p>
-                  <p class="text-xs text-gray-500">{{ playlist.nb_sons }} titre{{ playlist.nb_sons > 1 ? 's' : '' }}</p>
+                  <p class="font-bold txt-s truncate">{{ playlist.nom }}</p>
+                  <p class="txt-xs text-gris-clair">{{ playlist.nb_sons }} musique{{ playlist.nb_sons > 1 ? 's' : '' }}</p>
                 </div>
                 <span
                   class="w-7 h-7 rounded-full flex items-center justify-center transition-all duration-200"
-                  :class="playlist.contient ? 'bg-gradient-to-r from-[#2566EB] to-[#22CBEE] scale-100' : 'border border-white/30 scale-90'"
+                  :class="playlist.contient ? 'bg-gradient-to-r from-bleu to-bleu-clair scale-100' : 'border border-white/30 scale-90'"
                 >
                   <Check v-if="playlist.contient" class="w-4 h-4" />
-                  <Plus v-else class="w-4 h-4 text-gray-400" />
+                  <Plus v-else class="w-4 h-4 text-gris-clair" />
                 </span>
               </button>
             </li>
           </ul>
         </div>
-      </div>
-    </Transition>
-  </Teleport>
+  </BottomSheet>
 </template>
 
 <script setup lang="ts">
+import BottomSheet from '@/components/ui/BottomSheet.vue'
 import { nextTick, onBeforeUnmount, ref, watch, type Component } from 'vue'
 import { Check, ListPlus, MoreHorizontal, Music, Plus, X } from 'lucide-vue-next'
 import type { Musique } from '@/types'
@@ -111,12 +98,13 @@ import { useAuthStore } from '@/stores/user'
 import { PLAYLIST_NAME_MAX, usePlaylistStore } from '@/stores/playlists'
 
 const props = withDefaults(
-  defineProps<{ track: Musique; buttonClass?: string; iconClass?: string; icon?: Component; label?: string }>(),
+  defineProps<{ track: Musique; buttonClass?: string; iconClass?: string; icon?: Component; label?: string; trigger?: boolean }>(),
   {
-    buttonClass: 'p-2 text-gray-400 hover:text-white transition-colors',
+    trigger: true,
+    buttonClass: 'p-2 text-gris-clair transition-colors',
     iconClass: 'w-6 h-6',
     icon: () => MoreHorizontal,
-    label: "Plus d'options pour ce son",
+    label: "Ajouter à une playlist",
   },
 )
 
@@ -188,4 +176,6 @@ const createAndAdd = () =>
     newName.value = ''
     close()
   })
+
+defineExpose({ open })
 </script>

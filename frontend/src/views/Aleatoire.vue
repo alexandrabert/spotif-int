@@ -1,50 +1,39 @@
 <!-- src/views/Aleatoire.vue -->
 <template>
-
-  <div class="p-8 md:m-5 mb-12">
-    <!-- Titre principal de la page -->
+  <div class="p-8 md:p-12">
     <div class="page-heading">
-      <PlayIcon class="page-heading__icon page-heading__icon--gradient" />
-      <h2 class="page-title page-title--section">Lecture aléatoire</h2>
+      <Shuffle class="page-heading__icon page-heading__icon--gradient" />
+      <h1 class="page-title page-title--section">Lecture aléatoire&nbsp;:</h1>
     </div>
 
-    <div class="flex flex-col gap-4 md:pr-10 md:pl-10">
-      <div class="flex flex-col gap-4">
-        <button
-          class="w-full bg-[#242424] border border-gray-700 rounded-xl px-6 py-4 text-xs font-black text-white hover:bg-[#333] transition-colors whitespace-nowrap flex items-center justify-center gap-2 mb-2 disabled:opacity-60"
-          :disabled="isShuffling"
-          @click="fetchRandomTracks"
-        >
-          <Shuffle class="w-6 h-6 stroke-[url(#spotifint-gradient)] transition-transform duration-500 ease-out" :class="isShuffling ? 'rotate-180' : ''" />
-          {{ isShuffling ? 'Mélange...' : 'Mélanger les sons' }}
-        </button>
+    <div class="flex flex-col gap-4">
+      <button type="button" class="btn-secondary w-full py-4" :disabled="isShuffling" @click="fetchRandomTracks">
+        <Shuffle class="w-6 h-6 stroke-[url(#spotifint-gradient)] transition-transform duration-500 ease-out" :class="isShuffling ? 'rotate-180' : ''" />
+        {{ isShuffling ? 'Mélange...' : 'Mélanger les musiques' }}
+      </button>
+      
 
-        <!-- Cette page a sa propre file : les sons s'enchaînent dans cet ordre, sans se mélanger au reste du site -->
-        <p class="text-xs text-gray-500 -mt-1 mb-2 flex items-center gap-1.5">
-          <ListMusic class="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span v-if="isPlayingHere">Lecture en cours dans l'ordre aléatoire ci-dessous.</span>
-          <span v-else>Lance un son : la suite sera lue dans cet ordre, séparément du reste du site.</span>
-        </p>
-
-        <TransitionGroup name="shuffle" tag="div" class="relative flex flex-col gap-3">
-          <MusiqueBar
-            v-for="(track, index) in randomTracks"
-            :key="track.id"
-            :track="track"
-            :queue="randomTracks"
-            :source="SOURCE"
-            :style="{ '--delay': `${Math.min(index, 12) * 25}ms` }"
-          />
-        </TransitionGroup>
-      </div>
+      <Skeletons v-if="loading" variant="musique" :count="8" />
+      <EmptyState v-else-if="randomTracks.length === 0" :icon="Shuffle" title="Aucune musique pour le moment" />
+      <TransitionGroup v-else name="shuffle" tag="div" class="relative flex flex-col gap-4">
+        <MusiqueBar
+          v-for="(track, index) in randomTracks"
+          :key="track.id"
+          :track="track"
+          :queue="randomTracks"
+          :source="SOURCE"
+          :style="{ '--delay': `${Math.min(index, 12) * 25}ms` }"
+        />
+      </TransitionGroup>
     </div>
-
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, onMounted } from 'vue'
-import { Play as PlayIcon, Shuffle, ListMusic } from 'lucide-vue-next'
+import { Shuffle, ListMusic } from 'lucide-vue-next'
+import Skeletons from '../components/ui/Skeletons.vue'
+import EmptyState from '../components/ui/EmptyState.vue'
 import MusiqueBar from '../components/MusiqueBar.vue'
 import type { Musique } from '../types'
 import { apihost } from '@/utils/api'
@@ -55,6 +44,7 @@ const musicStore = musicState()
 
 const randomTracks = ref<Musique[]>([])
 const isShuffling = ref(false)
+const loading = ref(true)
 const isPlayingHere = computed(() => musicStore.queueSource === SOURCE && Boolean(musicStore.currentTrack))
 
 async function fetchRandomTracks() {
@@ -72,6 +62,7 @@ async function fetchRandomTracks() {
     console.error('Impossible de charger les musiques :', error)
   } finally {
     // Laisse le temps à l'animation de mélange de se jouer
+    loading.value = false
     setTimeout(() => (isShuffling.value = false), 450)
   }
 }
@@ -80,6 +71,7 @@ onMounted(() => {
   // Retour sur la page pendant une lecture aléatoire : on réaffiche la file en cours
   if (isPlayingHere.value) {
     randomTracks.value = [...musicStore.queue]
+    loading.value = false
   } else {
     fetchRandomTracks()
   }

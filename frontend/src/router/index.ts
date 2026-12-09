@@ -54,6 +54,15 @@ const router = createRouter({
       meta: { requiresAuth: true },
       name: 'profil',
       component: Profil,
+      children: [
+        {
+          // La modération est un calque qui remonte par-dessus le profil
+          path: 'moderation',
+          meta: { requiresAdmin: true },
+          name: 'moderation',
+          component: Moderation,
+        },
+      ],
     },
     {
       path: '/playlist/:id',
@@ -63,9 +72,7 @@ const router = createRouter({
     },
     {
       path: '/moderation',
-      meta: { requiresAdmin: true },
-      name: 'moderation',
-      component: Moderation,
+      redirect: '/profil/moderation',
     },
     {
       path: '/moderation/edit/:id',

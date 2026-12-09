@@ -1,13 +1,12 @@
 <template>
   <div 
-    @click="store.toggleTrackButton(track, queue, 'À la une')"
-    class="relative w-full max-w-[290px] aspect-square rounded-[1.5rem] lg:rounded-[2rem] overflow-hidden bg-[#1a1a1a] border border-gray-800 cursor-pointer group shadow-2xl transition-all active:scale-95 hover:border-gray-600"
-    
+    @click="store.toggleTrackButton(track, queue, 'En vedette')"
+    class="relative w-full max-w-[290px] aspect-square rounded-xl overflow-hidden bg-surface border border-gris-fonce cursor-pointer group shadow-2xl transition-all interactive"
     >
     <!-- Image (Cover ou Logo) -->
     <img 
-      :src="mediaUrl(track.cover) || org?.logo || '/logos/default.png'"  
-      class="w-full h-full transition-transform duration-500 group-hover:scale-120"
+      :src="mediaUrl(track.cover) || org?.logo || '/logos/inconnu.svg'"  
+      class="w-full h-full transition-transform duration-500 "
       :class="!track.cover ? 'p-8 lg:p-12 object-contain opacity-30' : 'object-cover opacity-60'"
       
     />
@@ -17,15 +16,9 @@
 
     <!-- Texte -->
     <div class="absolute bottom-0 left-0 w-full p-4 lg:p-8 text-center lg:text-left">
-      <p class="text-sm lg:text-xl font-black text-white drop-shadow-lg uppercase tracking-tight">
-        {{ track.titre }}
-      </p>
-      <p 
-        class="font-bold text-[10px] lg:text-base uppercase tracking-widest mt-0.5"
-        style="color: grey"
-      >
-        {{ org?.nom || 'Inconnu' }}
-      </p>
+      <!-- Même texte que les lignes de musique -->
+      <p class="font-bold txt-m text-white truncate drop-shadow-lg">{{ track.titre }}</p>
+      <p class="txt-s text-gris-clair truncate">Par {{ org?.nom || 'Inconnu' }}</p>
     </div>
   </div>
 </template>

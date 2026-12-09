@@ -16,6 +16,11 @@ export const useAuthStore = defineStore('auth', () => {
 
   const isAuthenticated = computed(() => user.value !== null)
   const isAdmin = computed(() => user.value?.admin === true)
+  /** Nom affiché (« Coucou … », profil) : prénom et nom, sinon l'identifiant MiNET */
+  const displayName = computed(() => {
+    if (!user.value) return ''
+    return [user.value.prenom, user.value.nom].filter(Boolean).join(' ') || user.value.username_minet
+  })
 
   /** Charge le profil depuis l'API (le backend crée le compte au premier login). */
   async function fetchProfile() {
@@ -59,5 +64,5 @@ export const useAuthStore = defineStore('auth', () => {
     return logout()
   }
 
-  return { user, isAuthenticated, isAdmin, fetchProfile, login, loginAsDevAdmin, logout, deleteAccount }
+  return { user, isAuthenticated, isAdmin, displayName, fetchProfile, login, loginAsDevAdmin, logout, deleteAccount }
 })

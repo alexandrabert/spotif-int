@@ -117,7 +117,7 @@ Utiliser le serveur Keycloak de MiNET pour l'authentification (OpenID Connect).
 
 ## ✅ 6. Les playlists (liées au compte)
 
-- [x] Playlist « Titres likés » (= les `LikedMusique` de l'utilisateur)
+- [x] Playlist « Musiques likées » (= les `LikedMusique` de l'utilisateur)
 - [x] Créer / renommer / supprimer une playlist (`POST`, `PATCH`, `DELETE /playlists`) ; nom personnalisé, unique par personne, 60 caractères max
 - [x] Ajouter / retirer un son via « ... » (lecteur plein écran sur mobile, mini-lecteur sur ordinateur) ; création d'une playlist depuis ce menu
 - [x] Page `PlaylistDetail` branchée sur `GET /playlists/{id}/sons` (titre, nombre de sons, renommer / supprimer) ; carte « Nouvelle playlist » dans le profil
@@ -125,7 +125,25 @@ Utiliser le serveur Keycloak de MiNET pour l'authentification (OpenID Connect).
 - [x] Bug corrigé : un son déjà en cours relancé depuis une playlist gardait l'ancienne file (« suivant » sautait ailleurs)
 - [x] Lecteur plein écran refait d'après `Player.png` (répéter, like, ajouter à une playlist, signaler)
 - [x] Signalements : motif + précisions, un par personne et par son ; section « Signalés » dans la modération (Supprimer / Modifier / Masquer / Rien à signaler)
-- [ ] Ajouter le menu « ... » directement sur chaque ligne de son (pas seulement dans le lecteur)
+- [x] Menu « ⋮ » sur chaque ligne de musique (ajouter à une playlist, signaler)
+
+## ✅ 6 bis. Charte graphique et cohérence des pages
+
+- [x] Couleurs de la charte en classes Tailwind (`bg-bleu`, `text-gris-clair`, `bg-rouge`...) dans `assets/main.css` ; police Inter (sinon Arial), graisse 400 (titres en gras)
+- [x] Tailles de texte XL / L / M / S / XS (mobile et ordinateur) dans `assets/common.css` : à ajuster via les variables `--txt-*`
+- [x] Survol : -20 % de luminosité, clic : +20 % (règle globale) ; arrondis en `xl`, + padding pour un bloc avec padding
+- [x] Composants communs : ligne de musique, panneau du bas, fenêtre de confirmation (remplace `confirm` / `alert`), bouton retour, liste vide, squelettes de chargement, logos
+- [x] Vocabulaire : « musique » partout, « titre » = l'intitulé seulement ; « Ajouter une musique », « Modifier »
+- [x] Fondu de 0,15 s entre les pages, retour en haut ; marge du bas sur mobile selon le mini-lecteur
+- [x] Modération en calque par-dessus le profil (glisser vers le bas pour fermer) ; page de connexion animée (logo 2 s puis boutons)
+- [ ] Déposer les nouveaux logos dans `frontend/public/logo` : `LogoSpotifINTFull_noir/blanc.svg`, `LogoSpotifINTIcon.svg`, `LogoSpotifINTTexte_noir/blanc.svg`, `LogoSpotifINTBadge_noir/blanc.svg` (les anciens servent en attendant)
+- [ ] Logos des organisations en SVG : ceux qui n'existent qu'en PNG (aquila, astro, hypnos, irkall, lycan...)
+
+## ✅ 6 ter. Notifications des administrateurs
+
+- [x] Rappels automatiques dans la modération (pastille sur le bouton « Modération » du profil) :
+  novembre → logos SVG des listes ; juin → INTv masqué automatiquement ; septembre → bouton « Réactiver INTv »
+- [ ] Notifications par e-mail / push (aujourd'hui : seulement dans l'application)
 
 ## 🟡 7. Les vues
 

@@ -40,12 +40,12 @@ def slugify(text: str) -> str:
 
 def _check_info(info: dict[str, Any]) -> None:
     if info.get("_type") == "playlist" or info.get("entries"):
-        raise LinkError("Ce lien est une playlist : mets le lien d'un seul morceau")
+        raise LinkError("Ce lien est une playlist : mets le lien d'une seule musique")
     if info.get("is_live") or info.get("live_status") in {"is_live", "is_upcoming"}:
         raise LinkError("Les directs ne sont pas acceptés")
     duration = info.get("duration")
     if duration and duration > MAX_DURATION_SECONDS:
-        raise LinkError(f"Morceau trop long ({MAX_DURATION_SECONDS // 60} min maximum)")
+        raise LinkError(f"Musique trop longue ({MAX_DURATION_SECONDS // 60} min maximum)")
 
 
 def check_link(url: str) -> None:
@@ -56,7 +56,7 @@ def check_link(url: str) -> None:
         with yt_dlp.YoutubeDL({**_COMMON_OPTS, "skip_download": True, "extract_flat": "in_playlist"}) as ydl:  # pyright: ignore
             info = ydl.extract_info(url, download=False)
     except yt_dlp.utils.DownloadError as exc:  # pyright: ignore
-        raise LinkError("Lien illisible : morceau privé, supprimé ou introuvable") from exc
+        raise LinkError("Lien illisible : musique privée, supprimée ou introuvable") from exc
     _check_info(info or {})
 
 

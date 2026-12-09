@@ -1,11 +1,11 @@
 <template>
   <div 
     v-if="storemusic.currentTrack"
-    class="vt-player relative z-10 mx-auto w-full bg-[#2A2A2A]/95 backdrop-blur-md rounded-3xl flex items-center justify-between p-3 shadow-2xl cursor-pointer" 
+    class="vt-player relative z-10 mx-auto w-full bg-gris-fonce/95 backdrop-blur-md rounded-[1.5rem] flex items-center justify-between gap-3 p-3 shadow-2xl cursor-pointer" 
     @click="storemusic.toggleTrackButton(storemusic.currentTrack)"
   >
     <!-- 1. INFOS TITRE (Gauche) -->
-    <div class="flex items-center gap-3 overflow-hidden flex-1">
+    <div class="flex items-center gap-3 overflow-hidden flex-1 min-w-0">
       <div class="vt-cover relative w-12 h-12 shrink-0">
         <Transition name="crossfade">
           <img 
@@ -19,10 +19,10 @@
       
       <Transition name="text-fade" mode="out-in">
         <div :key="storemusic.currentTrack.id" class="flex flex-col truncate">
-          <span class="vt-title text-sm font-bold text-white truncate">
+          <span class="vt-title txt-s font-bold text-white truncate">
             {{ storemusic.currentTrack.titre }}
           </span>
-          <span class="vt-artist text-xs text-gray-400 truncate">
+          <span class="vt-artist txt-xs text-gris-clair truncate">
             {{ orgName }}
           </span>
         </div>
@@ -34,8 +34,8 @@
       <!--<button
         @click.stop="storemusic.playPreviousTrack()"
         :disabled="!storemusic.hasPreviousTrack"
-        :class="storemusic.hasPreviousTrack ? 'text-white' : 'text-gray-500'"
-        class="p-1 hover:scale-110 transition-transform"
+        :class="storemusic.hasPreviousTrack ? 'text-white' : 'text-gris-clair'"
+        class="p-1 transition-transform"
       >
         <SkipBackIcon class="w-5 h-5 fill-current" />
       </button>
@@ -43,20 +43,20 @@
       <button 
         @click.stop="storemusic.togglePlayButton(storemusic.currentTrack)" 
         :aria-label="storemusic.isPlaying ? 'Pause' : 'Lecture'"
-        class="vt-play p-2.5 bg-white rounded-full transition-transform active:scale-95"
+        class="vt-play p-2.5 bg-white rounded-full transition-transform "
       >
         <Transition name="icon-pop" mode="out-in">
-          <PauseIcon v-if="storemusic.isPlaying" class="w-5 h-5 text-black fill-[#242424]" />
-          <PlayIcon v-else class="w-5 h-5 text-black fill-[#242424]" />
+          <PauseIcon v-if="storemusic.isPlaying" class="w-5 h-5 text-black fill-gris-fonce" />
+          <PlayIcon v-else class="w-5 h-5 text-black fill-gris-fonce" />
         </Transition>
       </button>
 
       <button
         @click.stop="storemusic.playNextTrack()"
-        aria-label="Son suivant"
+        aria-label="Musique suivante"
         :disabled="!storemusic.hasNextTrack"
-        :class="storemusic.hasNextTrack ? 'text-white' : 'text-gray-500'"
-        class="vt-next p-1 hover:scale-110 transition-transform"
+        :class="storemusic.hasNextTrack ? 'text-white' : 'text-gris-clair'"
+        class="vt-next p-1 transition-transform"
       >
         <SkipForwardIcon class="w-5 h-5 fill-current" />
       </button>

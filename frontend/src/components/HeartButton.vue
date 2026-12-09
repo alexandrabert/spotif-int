@@ -1,10 +1,10 @@
 <template>
     <div class="flex items-center gap-1">
-        <span class="text-xs font-medium">{{ storelike.likeCount(track) }}</span>
+        <span class="txt-xs ">{{ storelike.likeCount(track) }}</span>
         <button
             @click.stop="storelike.toggleLike(track)"
             :aria-pressed="storelike.isLiked(track.id)"
-            :aria-label="storelike.isLiked(track.id) ? 'Retirer des titres likés' : 'Ajouter aux titres likés'"
+            :aria-label="storelike.isLiked(track.id) ? 'Retirer des musiques likées' : 'Ajouter aux musiques likées'"
         >
             <HeartIcon
             class="w-5 h-5 transition-colors"

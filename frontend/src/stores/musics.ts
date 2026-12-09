@@ -13,6 +13,8 @@ export const musicState = defineStore('musicstate', () => {
     // D'où vient la file en cours (« Aléatoire », « Titres likés », nom d'une asso...) :
     // chaque liste a sa propre file, ouvrir une autre page ne la remplace pas.
     const queueSource = ref<string | null>(null)
+    // Liste d'origine de la file (sans les « Lire après ») : sert à savoir si on relance la même liste
+    let queueListIds: number[] = []
     // Répétition : désactivée, toute la file en boucle, ou le son en cours
     const repeatMode = ref<'off' | 'all' | 'one'>('off')
     // Son illisible (fichier absent, format refusé...) : message court affiché par les lecteurs
@@ -84,7 +86,7 @@ export const musicState = defineStore('musicstate', () => {
     }
     audio.onerror = () => {
         if (!audio.getAttribute('src')) return // src vidé volontairement
-        skipUnplayable('Ce son est illisible, passage au suivant.')
+        skipUnplayable('Cette musique est illisible, passage à la suivante.')
     }
     audio.onloadedmetadata = () => {
         duration.value = audio.duration
@@ -147,6 +149,7 @@ export const musicState = defineStore('musicstate', () => {
         const sanitized = tracks.filter((track) => Boolean(track?.id))
         queue.value = sanitized
         queueSource.value = source
+        queueListIds = sanitized.map((track) => track.id)
 
         if (!startTrack) {
             queueIndex.value = sanitized.length ? 0 : -1
@@ -193,8 +196,8 @@ export const musicState = defineStore('musicstate', () => {
         if (!list || currentTrack.value?.id !== track.id) return
         const sameList =
             queueSource.value === source &&
-            queue.value.length === list.length &&
-            queue.value.every((t, i) => t.id === list[i]?.id)
+            queueListIds.length === list.length &&
+            queueListIds.every((id, i) => id === list[i]?.id)
         if (!sameList) setQueue(list, track, source)
     }
 
@@ -264,7 +267,7 @@ export const musicState = defineStore('musicstate', () => {
             currentTrack.value = track
             resetPlayerState()
             // Lien YouTube / SoundCloud pas encore converti en MP3
-            skipUnplayable("Ce son n'est pas encore disponible, passage au suivant.")
+            skipUnplayable("Cette musique n'est pas encore disponible, passage à la suivante.")
             trackFullPlayerOn.value = openFull && isMobileScreen()
             trackBottomPlayerOn.value = !trackFullPlayerOn.value
             return
@@ -288,6 +291,24 @@ export const musicState = defineStore('musicstate', () => {
         if (queueSource.value !== source || !current) return
         queue.value = [current, ...tracks.filter((track) => track.id !== current.id)]
         queueIndex.value = 0
+        queueListIds = queue.value.map((track) => track.id)
+    }
+
+    /**
+     * « Lire après » : la musique passe juste après celle en cours, sans couper le son.
+     * Si rien n'est chargé, elle est lancée tout de suite.
+     */
+    const playAfter = (track: Musique) => {
+        const current = currentTrack.value
+        if (!current) {
+            toggleTrackButton(track)
+            return
+        }
+        if (current.id === track.id) return
+        // Déjà plus loin dans la file : on la déplace plutôt que de la doubler
+        const rest = queue.value.filter((t, i) => i <= queueIndex.value || t.id !== track.id)
+        rest.splice(queueIndex.value + 1, 0, track)
+        queue.value = rest
     }
 
     const cycleRepeat = () => {
@@ -327,6 +348,7 @@ export const musicState = defineStore('musicstate', () => {
         openAndPlayTrack,
         setQueue,
         refreshQueue,
+        playAfter,
         cycleRepeat,
         playNextTrack,
         playPreviousTrack,

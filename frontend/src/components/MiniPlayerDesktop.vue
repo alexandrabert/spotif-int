@@ -6,22 +6,22 @@
       :href="currentTrack.lien_ext" 
       target="_blank"
       rel="noopener noreferrer"
-      class="flex items-center gap-2 bg-[#2A2A2A] hover:bg-[#333] transition-colors rounded-full px-2 py-1 text-[10px] font-bold w-max mx-auto mb-1"
+      class="flex items-center gap-2 bg-gris-fonce transition-colors rounded-full px-2 py-1 txt-xs font-bold w-max mx-auto mb-1"
     >
-      <div class="bg-red-600 rounded-full p-0.5">
+      <div class="bg-rouge rounded-full p-0.5">
         <PlayIcon class="w-2.5 h-2.5 text-white fill-current" />
       </div>
       {{ externalLinkLabel(currentTrack.lien_ext) }}
     </a>
 
     <!-- Pochette -->
-    <div class="relative w-full aspect-square rounded-2xl overflow-hidden">
+    <div class="relative w-full aspect-square rounded-xl overflow-hidden">
       <Transition :name="direction === 'next' ? 'cover-next' : 'cover-prev'">
         <img 
           :key="currentTrack.id"
           :src="mediaUrl(currentTrack.cover) || '/logos/inconnu.svg'" 
           alt=""
-          class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 ease-out hover:scale-110" 
+          class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 ease-out " 
           :class="!currentTrack.cover ? 'p-5 object-contain opacity-50' : ''"
         />
       </Transition>
@@ -29,8 +29,8 @@
       <div class="absolute bottom-0 w-full bg-gradient-to-t from-black/90 via-black/40 to-transparent p-4">
         <Transition name="text-fade" mode="out-in">
           <div :key="currentTrack.id">
-            <p class="font-bold text-sm text-white truncate">{{ currentTrack.titre }}</p>
-            <p class="text-[12px] text-gray-400 font-bold tracking-widest truncate">
+            <p class="font-bold txt-s text-white truncate">{{ currentTrack.titre }}</p>
+            <p class="txt-xs text-gris-clair font-bold tracking-widest truncate">
               {{ orgName }}
             </p>
           </div>
@@ -39,15 +39,15 @@
     </div>
 
     <!-- Interactions, puis les vues en dessous -->
-    <div class="flex flex-col items-end gap-1 text-gray-400 px-1">
+    <div class="flex flex-col items-end gap-1 text-gris-clair px-1">
       <div class="flex items-center gap-2">
         <HeartButton
             :track="currentTrack"
         />
-        <TrackMenu :track="currentTrack" icon-class="w-5 h-5" button-class="p-1.5 -mr-1.5 text-gray-400 hover:text-white transition-colors" />
+        <TrackMenu :track="currentTrack" icon-class="w-5 h-5" button-class="p-1.5 -mr-1.5 text-gris-clair transition-colors" />
       </div>
-      <div class="flex items-center gap-1.5 text-xs font-bold">
-        <span class="text-gray-300">{{ currentTrack.vues }}</span>
+      <div class="flex items-center gap-1.5 txt-xs font-bold">
+        <span class="text-white">{{ currentTrack.vues }}</span>
         <Eye class="w-4 h-4" />
       </div>
     </div>
@@ -66,9 +66,9 @@
     <div class="flex items-center justify-center gap-8 mt-2">
       <button
         @click="musicStore.playPreviousTrack()"
-        aria-label="Son précédent"
+        aria-label="Musique précédente"
         :disabled="!musicStore.hasPreviousTrack"
-        :class="musicStore.hasPreviousTrack ? 'text-white' : 'text-gray-500'"
+        :class="musicStore.hasPreviousTrack ? 'text-white' : 'text-gris-clair'"
         class="transition-colors"
       >
         <SkipBack class="w-6 h-6 fill-current" />
@@ -78,7 +78,7 @@
       <button 
         @click="musicStore.togglePlayButton(musicStore.currentTrack)" 
         :aria-label="musicStore.isPlaying ? 'Pause' : 'Lecture'"
-        class="w-12 h-12 rounded-full flex items-center justify-center bg-gradient-to-r from-[#2566EB] to-[#22CBEE] shadow-l shadow-blue-500/20 transition-transform hover:scale-105 active:scale-90"
+        class="w-12 h-12 rounded-full flex items-center justify-center bg-gradient-to-r from-bleu to-bleu-clair shadow-l shadow-bleu/20 transition-transform "
       >
         <!-- On utilise l'état global isPlaying du store -->
         <Transition name="icon-pop" mode="out-in">
@@ -89,9 +89,9 @@
 
       <button
         @click="musicStore.playNextTrack()"
-        aria-label="Son suivant"
+        aria-label="Musique suivante"
         :disabled="!musicStore.hasNextTrack"
-        :class="musicStore.hasNextTrack ? 'text-white' : 'text-gray-500'"
+        :class="musicStore.hasNextTrack ? 'text-white' : 'text-gris-clair'"
         class="transition-colors"
       >
         <SkipForward class="w-6 h-6 fill-current" />

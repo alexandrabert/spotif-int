@@ -1,117 +1,104 @@
 <template>
-  <div class="p-8 pb-32" v-if="track">
-    <!-- Header -->
-    <header class="page-heading mb-8">
-      <button @click="router.back()" class="p-2 -ml-2 hover:bg-white/5 rounded-full transition-colors">
-        <ArrowLeftIcon class="page-heading__icon page-heading__icon--sm text-white" />
-      </button>
-      <h1 class="page-title page-title--subsection">Éditer : {{ track.titre }}</h1>
+  <div class="p-8 md:p-12">
+    <header class="flex items-center gap-4 my-5">
+      <BackButton fallback="/profil/moderation" />
+      <div v-if="!track" class="skeleton h-8 w-2/3" />
+      <h1 v-else class="page-title page-title--section truncate">Modifier : {{ track.titre }}</h1>
     </header>
 
-    <div class="flex flex-col gap-6">
-      <!-- SAUVEGARDER -->
-      <div class="left-0 w-full z-50">
-        <button 
-            @click="saveChanges" 
-            class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-xl shadow-xl shadow-blue-600/15 transition-all flex items-center justify-center gap-2 uppercase tracking-widest text-sm"
-        >
-            <SaveIcon class="w-5 h-5" />
-            Sauvegarder en base de données
-        </button>
-      </div>
+    <Skeletons v-if="!track" variant="ligne" :count="4" />
 
-      <!-- 1. ACTIONS RAPIDES -->
-      <section class="grid grid-cols-1 gap-4">
-        <div class="bg-[#1e1e1e] p-4 rounded-xl flex items-center justify-between border border-gray-800 shadow-m">
+    <div v-else class="flex flex-col gap-6 max-w-3xl">
+      <button type="button" class="btn-primary w-full py-4 txt-m" @click="saveChanges">
+        <SaveIcon class="w-5 h-5" /> Enregistrer
+      </button>
+
+      <!-- 1. Mise en avant et statut -->
+      <section class="bg-surface p-5 rounded-[2rem] flex flex-col gap-4">
+        <h2 class="page-title page-title--subsection">Publication&nbsp;:</h2>
+        <div class="flex items-center justify-between gap-3">
           <div class="flex items-center gap-3">
-            <div :class="isVedette ? 'bg-yellow-500/20 p-2 rounded-lg' : 'bg-gray-800 p-2 rounded-lg'">
-                <StarIcon class="w-5 h-5" :class="isVedette ? 'text-yellow-400 fill-current' : 'text-gray-500'" />
-            </div>
-            <span class="font-bold text-m text-white">Mettre en Vedette</span>
+            <span class="p-2 rounded-xl" :class="isVedette ? 'bg-orange/20' : 'bg-gris-fonce'">
+              <StarIcon class="w-5 h-5" :class="isVedette ? 'text-orange fill-current' : 'text-gris-clair'" />
+            </span>
+            <span class="font-bold txt-m">En vedette</span>
           </div>
-          <button 
-            @click="handleVedetteToggle" 
-            class="text-[10px] font-bold px-4 py-1.5 rounded-full transition-all active:scale-95 shadow-inner"
-            :class="isVedette ? 'bg-yellow-600 text-white' : 'bg-gray-700 text-gray-300'"
+          <button
+            type="button"
+            role="switch"
+            :aria-checked="isVedette"
+            class="btn min-w-24"
+            :class="isVedette ? 'bg-orange text-white' : 'bg-gris-fonce text-white'"
+            @click="handleVedetteToggle"
           >
-            {{ isVedette ? 'OUI' : 'NON' }}
+            {{ isVedette ? 'Oui' : 'Non' }}
           </button>
         </div>
-
-        <div class="bg-[#1e1e1e] p-4 rounded-xl flex flex-col gap-2 border border-gray-800">
-          <label class="text-[10px] font-bold uppercase tracking-tighter text-orange-400 mb-1">Statut Modération</label>
-          <select v-model="editData.status" class="w-full bg-black/40 border border-orange-500/30 rounded-lg p-3 text-m text-white focus:ring-1 focus:ring-orange-500 focus:outline-none transition-all">
-            <option value="en_attente">⏳ En attente</option>
-            <option value="validee">🟢 Validée</option>
-            <option value="refusee">🔴 Refusée</option>
-            <option value="masquee">🔘 Masquée</option>
+        <label class="flex flex-col gap-2">
+          <span class="txt-s font-bold text-gris-clair">Statut</span>
+          <select v-model="editData.status" class="field">
+            <option value="en_attente">En attente</option>
+            <option value="validee">Validée (en ligne)</option>
+            <option value="refusee">Refusée</option>
+            <option value="masquee">Masquée</option>
           </select>
-        </div>
+        </label>
       </section>
 
-      <!-- 2. INFORMATIONS GÉNÉRALES -->
-      <section class="bg-[#1e1e1e] p-5 rounded-2xl border border-gray-800 flex flex-col gap-4">
-        <h2 class="text-[10px] font-bold uppercase tracking-widest text-blue-500 mb-2">Détails</h2>
-        
-        <div class="flex flex-col gap-1">
-          <label class="text-[10px] font-bold uppercase tracking-tighter text-gray-500 mb-1">Titre</label>
-          <input v-model="editData.titre" class="w-full bg-black/40 border border-gray-700 rounded-lg p-3 text-m text-white focus:ring-1 focus:ring-blue-500 focus:outline-none" />
-        </div>
-
-        <div class="flex flex-col gap-1">
-          <label class="text-[10px] font-bold uppercase tracking-tighter text-gray-500 mb-1">Organisation</label>
+      <!-- 2. Informations -->
+      <section class="bg-surface p-5 rounded-[2rem] flex flex-col gap-4">
+        <h2 class="page-title page-title--subsection">Informations&nbsp;:</h2>
+        <label class="flex flex-col gap-2">
+          <span class="txt-s font-bold text-gris-clair">Titre</span>
+          <input v-model="editData.titre" class="field" />
+        </label>
+        <div class="flex flex-col gap-2">
+          <span class="txt-s font-bold text-gris-clair">Organisation</span>
           <OrganisationField
             v-model="editData.organisation_id"
             :organisations="organisations"
             placeholder="Association ou club : tape pour chercher"
-            input-class="bg-black/40 border border-gray-700 rounded-lg p-3 text-m text-white focus:ring-1 focus:ring-blue-500 focus:outline-none"
-            select-class="w-full bg-black/40 border border-gray-700 rounded-lg p-3 text-m text-white"
+            input-class="field"
+            select-class="field"
           />
         </div>
       </section>
 
-      <!-- 3. MÉDIAS (AUDIO & IMAGE) -->
-      <section class="bg-[#1e1e1e] p-5 rounded-2xl border border-gray-800 flex flex-col gap-6">
-        <h2 class="text-[10px] font-bold uppercase tracking-widest text-purple-500 mb-2">Fichiers & Serveur</h2>
-        
-        <!-- AUDIO -->
+      <!-- 3. Fichiers -->
+      <section class="bg-surface p-5 rounded-[2rem] flex flex-col gap-6">
+        <h2 class="page-title page-title--subsection">Fichiers&nbsp;:</h2>
+
         <div class="flex flex-col gap-2">
-          <label class="text-[10px] font-bold uppercase tracking-tighter text-gray-500">Fichier audio (.mp3)</label>
+          <span class="txt-s font-bold text-gris-clair">Fichier audio (.mp3)</span>
           <div class="flex gap-2">
-            <input v-model="editData.fichier" class="flex-1 bg-black/40 border border-gray-700 rounded-lg p-3 text-m font-mono text-white focus:ring-1 focus:ring-purple-500 focus:outline-none" />
-            <button @click="triggerAudio" type="button" class="bg-gray-800 p-3 rounded-lg hover:bg-gray-700 transition-colors">
-              <UploadIcon class="w-4 h-4 text-purple-400" />
+            <input v-model="editData.fichier" class="field flex-1 font-mono" aria-label="Chemin du fichier audio" />
+            <button type="button" class="btn-icon px-3" aria-label="Envoyer un fichier audio" @click="triggerAudio">
+              <UploadIcon class="w-4 h-4" />
             </button>
           </div>
           <input type="file" ref="audioInput" @change="onAudioChange" accept="audio/*" class="hidden" />
-          <p v-if="newAudioFile" class="text-[10px] text-purple-400 italic font-bold">Nouveau fichier sélectionné : {{ newAudioFile.name }}</p>
+          <p v-if="newAudioFile" class="txt-xs text-bleu-clair font-bold">Nouveau fichier : {{ newAudioFile.name }}</p>
         </div>
 
-        <!-- IMAGE -->
         <div class="flex flex-col gap-2">
-          <label class="text-[10px] font-bold uppercase tracking-tighter text-gray-500">Pochette (.png / .jpg / .webp)</label>
+          <span class="txt-s font-bold text-gris-clair">Pochette (.png / .jpg / .webp)</span>
           <div class="flex items-center gap-4">
             <img
               v-if="coverPreview"
               :src="coverPreview"
               alt="Pochette"
-              class="w-20 h-20 rounded-xl object-cover bg-black/40 shrink-0"
+              class="w-20 h-20 rounded-xl object-cover bg-gris-fonce shrink-0"
               :class="removeCover ? 'opacity-30 grayscale' : ''"
             />
-            <div class="flex flex-col gap-2 text-xs">
-              <span v-if="newCoverFile" class="text-purple-400 italic font-bold">Nouvelle image : {{ newCoverFile.name }}</span>
-              <span v-else-if="removeCover" class="text-red-400 italic font-bold">Pochette retirée : le logo de l'organisation sera affiché</span>
-              <span v-else-if="!hasUploadedCover" class="text-gray-500 italic">Pas de pochette : logo de l'organisation</span>
+            <div class="flex flex-col gap-2 txt-xs">
+              <span v-if="newCoverFile" class="text-bleu-clair font-bold">Nouvelle image : {{ newCoverFile.name }}</span>
+              <span v-else-if="removeCover" class="text-rouge font-bold">Pochette retirée : le logo de l'organisation sera affiché</span>
+              <span v-else-if="!hasUploadedCover" class="text-gris-clair">Pas de pochette : logo de l'organisation</span>
               <div class="flex gap-2">
-                <button @click="triggerCover" type="button" class="inline-flex items-center gap-1.5 bg-gray-800 px-3 py-2 rounded-lg hover:bg-gray-700 transition-colors">
-                  <ImageIcon class="w-4 h-4 text-purple-400" /> {{ hasUploadedCover || newCoverFile ? 'Remplacer' : 'Ajouter' }}
+                <button type="button" class="btn-secondary" @click="triggerCover">
+                  <ImageIcon class="w-4 h-4" /> {{ hasUploadedCover || newCoverFile ? 'Remplacer' : 'Ajouter' }}
                 </button>
-                <button
-                  v-if="(hasUploadedCover && !removeCover) || newCoverFile"
-                  @click="clearCover"
-                  type="button"
-                  class="inline-flex items-center gap-1.5 text-red-400 px-3 py-2 rounded-lg hover:bg-red-500/10 transition-colors"
-                >
+                <button v-if="(hasUploadedCover && !removeCover) || newCoverFile" type="button" class="btn-ghost text-rouge" @click="clearCover">
                   <Trash2Icon class="w-4 h-4" /> Retirer
                 </button>
               </div>
@@ -120,66 +107,49 @@
           <input type="file" ref="coverInput" @change="onCoverChange" accept=".png,.jpg,.jpeg,.webp" class="hidden" />
         </div>
 
-        <!-- LIEN EXT -->
         <div class="flex flex-col gap-2">
-          <label class="text-[10px] font-bold uppercase tracking-tighter text-gray-500 mb-1">
-            Lien YouTube / SoundCloud
-          </label>
-          
+          <span class="txt-s font-bold text-gris-clair">Lien YouTube / SoundCloud</span>
           <div class="flex gap-2">
-            <!-- Input pour modifier le lien -->
-            <input 
-              v-model="editData.lien_ext" 
-              class="flex-1 bg-black/40 border border-gray-700 rounded-lg p-3 text-m font-mono text-white focus:ring-1 focus:ring-blue-500 focus:outline-none" 
-              placeholder="https://www.youtube.com/..."
-            />
-            
-            <!-- BOUTON DE VISUALISATION EXTERNE -->
-            <!-- On utilise une balise <a> pour que le navigateur gère nativement l'ouverture -->
-            <a 
+            <input v-model="editData.lien_ext" class="field flex-1 font-mono" placeholder="https://www.youtube.com/..." aria-label="Lien externe" />
+            <a
               v-if="editData.lien_ext && editData.lien_ext.startsWith('http')"
-              :href="editData.lien_ext" 
-              target="_blank" 
-              class="bg-gray-800 p-3 rounded-lg hover:bg-gray-700 transition-colors flex items-center justify-center border border-gray-700 group"
+              :href="editData.lien_ext"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-icon px-3"
               title="Ouvrir le lien dans un nouvel onglet"
             >
-              <ExternalLinkIcon class="w-4 h-4 text-blue-400 group-hover:scale-110 transition-transform" />
+              <ExternalLinkIcon class="w-4 h-4 text-bleu-clair" />
             </a>
-            
-            <!-- Bouton grisé si le lien est vide -->
-            <div 
-              v-else
-              class="bg-gray-900/50 p-3 rounded-lg border border-gray-800 cursor-not-allowed"
-            >
-              <ExternalLinkIcon class="w-4 h-4 text-gray-700" />
-            </div>
           </div>
         </div>
       </section>
 
-      <!-- 4. STATS -->
-      <section class="bg-[#1e1e1e] p-5 rounded-2xl border border-gray-800 grid grid-cols-2 gap-4">
-        <div class="flex flex-col gap-1">
-          <label class="text-[10px] font-bold uppercase tracking-tighter text-gray-500 mb-1">Likes</label>
-          <input type="number" v-model="editData.liked_musiques" class="w-full bg-black/40 border border-gray-700 rounded-lg p-3 text-m text-white" />
-        </div>
-        <div class="flex flex-col gap-1">
-          <label class="text-[10px] font-bold uppercase tracking-tighter text-gray-500 mb-1">Vues</label>
-          <input type="number" v-model="editData.vues" class="w-full bg-black/40 border border-gray-700 rounded-lg p-3 text-m text-white" />
+      <!-- 4. Statistiques -->
+      <section class="bg-surface p-5 rounded-[2rem] flex flex-col gap-4">
+        <h2 class="page-title page-title--subsection">Statistiques&nbsp;:</h2>
+        <div class="grid grid-cols-2 gap-4">
+          <label class="flex flex-col gap-2">
+            <span class="txt-s font-bold text-gris-clair">Likes</span>
+            <input type="number" v-model="editData.liked_musiques" class="field" />
+          </label>
+          <label class="flex flex-col gap-2">
+            <span class="txt-s font-bold text-gris-clair">Vues</span>
+            <input type="number" v-model="editData.vues" class="field" />
+          </label>
         </div>
       </section>
 
-      <!-- 5. ZONE DANGEREUSE -->
-      <section class="bg-red-500/5 p-5 rounded-2xl border border-red-500/20 flex flex-col sm:flex-row sm:items-center gap-4">
+      <!-- 5. Zone dangereuse -->
+      <section class="bg-rouge/10 p-5 rounded-[2rem] border border-rouge/30 flex flex-col sm:flex-row sm:items-center gap-4">
         <div class="flex-1">
-          <h2 class="font-bold text-red-300">Supprimer ce son</h2>
-          <p class="text-xs text-gray-400 mt-1">Définitif : le son, son fichier audio et sa pochette sont effacés, et il disparaît des likes et playlists. Pour le retirer temporairement, choisis plutôt le statut « Masqué ».</p>
+          <h2 class="page-title page-title--subsection text-rouge">Supprimer la musique&nbsp;:</h2>
+          <p class="txt-s text-gris-clair mt-1">
+            Définitif : la musique, son fichier audio et sa pochette sont effacés, et elle disparaît des likes et playlists.
+            Pour la retirer temporairement, choisis plutôt le statut « Masquée ».
+          </p>
         </div>
-        <button
-          @click="deleteTrack"
-          :disabled="isDeleting"
-          class="inline-flex items-center justify-center gap-2 bg-red-500/15 hover:bg-red-500/25 text-red-300 font-bold px-4 py-3 rounded-xl disabled:opacity-50"
-        >
+        <button type="button" class="btn-danger" :disabled="isDeleting" @click="deleteTrack">
           <Trash2Icon class="w-4 h-4" />
           {{ isDeleting ? 'Suppression…' : 'Supprimer' }}
         </button>
@@ -192,10 +162,13 @@
 import { apiErrorMessage } from '@/stores/playlists'
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowLeft as ArrowLeftIcon, Star as StarIcon, Save as SaveIcon, Upload as UploadIcon, Image as ImageIcon, ExternalLink as ExternalLinkIcon, Trash2 as Trash2Icon } from 'lucide-vue-next'
+import { Star as StarIcon, Save as SaveIcon, Upload as UploadIcon, Image as ImageIcon, ExternalLink as ExternalLinkIcon, Trash2 as Trash2Icon } from 'lucide-vue-next'
 import { apiFetch, mediaUrl } from '@/utils/api'
 import type { Organisation } from '@/types'
 import OrganisationField from '@/components/OrganisationField.vue'
+import BackButton from '@/components/ui/BackButton.vue'
+import Skeletons from '@/components/ui/Skeletons.vue'
+import { confirmDialog, errorDialog } from '@/utils/dialog'
 
 interface TrackFormData {
   titre: string
@@ -281,7 +254,7 @@ async function fetchFeaturedTracks() {
       ? data.map((item: any) => Number(item.id ?? item.musique_id ?? item))
       : []
   } catch (error) {
-    console.error('Impossible de charger les titres vedettes :', error)
+    console.error('Impossible de charger les vedettes :', error)
   }
 }
 
@@ -310,7 +283,7 @@ onMounted(async () => {
     track.value = foundTrack
     editData.value = normalizeTrackData(foundTrack)
   } else {
-    router.push('/moderation')
+    router.push('/profil/moderation')
   }
 })
 
@@ -366,7 +339,7 @@ async function handleVedetteToggle() {
       ? featuredTrackIds.value.filter((id) => id !== trackId)
       : [...featuredTrackIds.value, trackId]
   } catch (error) {
-    alert((error as Error).message)
+    errorDialog((error as Error).message)
   }
 }
 
@@ -374,15 +347,21 @@ const isDeleting = ref(false)
 
 async function deleteTrack() {
   if (!track.value) return
-  if (!confirm(`Supprimer définitivement « ${track.value.titre} » ?`)) return
+  const ok = await confirmDialog({
+    title: `Supprimer définitivement « ${track.value.titre} » ?`,
+    message: 'La musique, son fichier audio et sa pochette seront effacés.',
+    confirmLabel: 'Supprimer',
+    danger: true,
+  })
+  if (!ok) return
   isDeleting.value = true
   try {
     const res = await apiFetch(`/sons/${track.value.id}`, { method: 'DELETE' })
     if (!res.ok && res.status !== 404) throw new Error(`Erreur ${res.status}`)
-    router.push('/moderation')
+    router.push('/profil/moderation')
   } catch (error) {
     console.error(error)
-    alert('La suppression a échoué, réessaie plus tard.')
+    errorDialog('La suppression a échoué, réessaie plus tard.')
   } finally {
     isDeleting.value = false
   }
@@ -422,11 +401,10 @@ async function saveChanges() {
     const savedTrack = await response.json()
     track.value = savedTrack
     editData.value = normalizeTrackData(savedTrack)
-    alert('Musique mise à jour dans la base de données !')
     router.back()
   } catch (error) {
     console.error('Erreur lors de la sauvegarde :', error)
-    alert('La sauvegarde a échoué. Vérifiez la console.')
+    errorDialog("L'enregistrement a échoué, réessaie plus tard.")
   }
 }
 </script>

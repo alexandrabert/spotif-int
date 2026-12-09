@@ -23,22 +23,22 @@
       <button
         v-if="modelValue !== null && !open"
         type="button"
-        class="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-gray-500 hover:text-white"
+        class="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-gris-clair "
         aria-label="Effacer l'organisation choisie"
         @click="clear"
       >
         <X class="w-4 h-4" />
       </button>
-      <ChevronDown v-else class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+      <ChevronDown v-else class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gris-clair" />
     </div>
 
     <ul
       v-if="open"
       :id="listId"
       role="listbox"
-      class="absolute z-30 mt-2 w-full max-h-72 overflow-y-auto rounded-xl bg-[#1e1e1e] border border-white/10 shadow-2xl py-1"
+      class="absolute z-30 mt-2 w-full max-h-72 overflow-y-auto rounded-xl bg-surface border border-white/10 shadow-2xl py-1"
     >
-      <li v-if="filtered.length === 0" class="px-4 py-3 text-sm text-gray-500">
+      <li v-if="filtered.length === 0" class="px-4 py-3 txt-s text-gris-clair">
         {{ organisations.length === 0 ? 'Chargement…' : 'Aucune organisation ne correspond' }}
       </li>
       <li
@@ -47,7 +47,7 @@
         :key="org.id"
         role="option"
         :aria-selected="org.id === modelValue"
-        class="flex items-center justify-between gap-3 px-4 py-2.5 cursor-pointer text-sm"
+        class="flex items-center justify-between gap-3 px-4 py-2.5 cursor-pointer txt-s"
         :class="index === active ? 'bg-white/10' : ''"
         :style="query ? undefined : { paddingLeft: `${1 + depth * 1.25}rem` }"
         @mousedown.prevent="select(org)"
@@ -55,12 +55,12 @@
       >
         <span class="truncate">
           <!-- En recherche, le chemin complet aide à distinguer ; sinon l'indentation suffit -->
-          <span v-if="query && parents" class="text-gray-500">{{ parents }}{{ PATH_SEPARATOR }}</span>
+          <span v-if="query && parents" class="text-gris-clair">{{ parents }}{{ PATH_SEPARATOR }}</span>
           <span :class="depth === 0 ? 'font-bold' : ''">{{ org.nom }}</span>
         </span>
         <span class="flex items-center gap-2">
           <OrganisationTags :organisation="org" />
-          <Check v-if="org.id === modelValue" class="w-4 h-4 text-blue-400" />
+          <Check v-if="org.id === modelValue" class="w-4 h-4 text-bleu-clair" />
         </span>
       </li>
     </ul>

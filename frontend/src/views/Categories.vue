@@ -1,39 +1,21 @@
 <template>
-  <div class="p-8 md:m-5 pb-32 lg:pb-12">
-    
-    <!-- GRILLE ET LOGO SPLIT VIEW -->
-    <div class="flex flex-col lg:grid gap-12 lg:gap-20">
-      
-      <!-- PARTIE GAUCHE : RECHERCHE + GRILLE -->
-      <div class="flex flex-col">
-        <!-- CONTENEUR TITRE + RECHERCHE -->
-        <!-- flex-col sur mobile, flex-row sur PC (lg) -->
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-12">
-          
-          <!-- Titre (Partie Gauche) -->
-          <div class="page-heading">
-            <MenuIcon class="page-heading__icon page-heading__icon--gradient" />
-            <h2 class="page-title page-title--section whitespace-nowrap">Les catégories :</h2>
-          </div>
+  <div class="p-8 md:p-12">
+    <div class="page-heading mb-8">
+      <MenuIcon class="page-heading__icon page-heading__icon--gradient" />
+      <h1 class="page-title page-title--section">Les catégories&nbsp;:</h1>
+    </div>
 
-        </div>
-        <!-- GRILLE 
-             Mobile : 2 colonnes
-             Desktop : 4 colonnes
-        -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-10">
-          <CategorieCard 
-            v-for="org in categories" 
-            :key="org.id" 
-            :title="org.nom" 
-            :imageUrl="org.logo || '/logos/default.png'" variant="category" 
-            @click="router.push(`/categorie/${org.id}`)"  
-          />
-        </div>
-      </div>
-
-      
-
+    <Skeletons v-if="loading" variant="carte" :count="8" />
+    <EmptyState v-else-if="categories.length === 0" :icon="MenuIcon" title="Aucune catégorie pour le moment" />
+    <div v-else class="grid grid-cols-2 lg:grid-cols-4 gap-10">
+      <CategorieCard
+        v-for="org in categories"
+        :key="org.id"
+        :title="org.nom"
+        :imageUrl="org.logo"
+        variant="category"
+        @click="router.push(`/categorie/${org.id}`)"
+      />
     </div>
   </div>
 </template>
@@ -41,32 +23,26 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import CategorieCard from '../components/CategorieCarte.vue'
-import type { Organisation } from '@/types'
-import SearchBar from '../components/SearchBar.vue'
 import { Menu as MenuIcon } from 'lucide-vue-next'
-import {apihost} from '@/utils/api'
+import CategorieCard from '../components/CategorieCarte.vue'
+import Skeletons from '../components/ui/Skeletons.vue'
+import EmptyState from '../components/ui/EmptyState.vue'
+import type { Organisation } from '@/types'
+import { apihost } from '@/utils/api'
 
 const router = useRouter()
 const categories = ref<Organisation[]>([])
+const loading = ref(true)
 
-async function fetchCategories() {
+onMounted(async () => {
   try {
     const response = await fetch(`${apihost}/organisations/list`)
-    if (!response.ok) throw new Error('Erreur réseau')
+    if (!response.ok) throw new Error(`Erreur ${response.status}`)
     categories.value = await response.json()
-    console.log("Catégories chargées :", categories.value)
   } catch (error) {
-    console.error("Erreur :", error)
+    console.error('Impossible de charger les catégories :', error)
+  } finally {
+    loading.value = false
   }
-}
-
-onMounted(fetchCategories)
+})
 </script>
-
-<style scoped>
-/* Petit effet de lueur sur le logo actif */
-.drop-shadow-glow {
-  filter: drop-shadow(0 0 20px rgba(35, 203, 238, 0.3));
-}
-</style>

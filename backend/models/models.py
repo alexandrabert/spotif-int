@@ -117,6 +117,22 @@ class Vedette(SQLModel, table=True):
     musique: Optional[Musique] = Relationship(back_populates="vedette_link")
 
 
+class Notification(SQLModel, table=True):
+    """
+    Rappel pour les comptes administrateurs (visible dans la modération).
+    `cle` est unique : une même notification n'est créée qu'une fois (ex. « intv-desactivation-2027 »).
+    """
+    id: Optional[int] = Field(default=None, primary_key=True)
+    cle: str = Field(index=True, unique=True)
+    titre: str
+    message: str
+    # Action proposée par un bouton (ex. « reactiver-org:2 ») ; None = simple rappel
+    action: Optional[str] = Field(default=None)
+    action_libelle: Optional[str] = Field(default=None)
+    date_creation: datetime = Field(default_factory=datetime.utcnow)
+    date_traitement: Optional[datetime] = Field(default=None)
+
+
 # --- TABLES DE LIAISON (Relations Many-to-Many) ---
 
 

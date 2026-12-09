@@ -7,6 +7,8 @@ export interface PlaylistSummary {
   nom: string
   nb_sons: number
   cover: string | null
+  /** Pochettes des 4 premières musiques (mosaïque) */
+  covers: string[]
   contient?: boolean | null
 }
 
