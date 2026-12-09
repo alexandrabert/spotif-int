@@ -44,7 +44,7 @@
         <div v-for="track in pendingTracks" :key="track.id" class="bg-surface border border-orange/30 p-4 rounded-[1.75rem] flex flex-col gap-3">
           <MusiqueLigne :track="track">
             <template #subtitle>
-              Par {{ getNomByOrgId(track.organisation_id) }} · proposée le {{ formatDate(track.date_creation) }}
+              {{ getNomByOrgId(track.organisation_id) }} · proposée le {{ formatDate(track.date_creation) }}
             </template>
           </MusiqueLigne>
           <a v-if="track.lien_ext" :href="track.lien_ext" target="_blank" rel="noopener noreferrer" class="txt-xs text-bleu-clair hover:underline truncate">{{ track.lien_ext }}</a>
@@ -77,7 +77,7 @@
         <div v-for="item in reported" :key="item.musique.id" class="bg-surface border border-rouge/30 p-4 rounded-[1.75rem] flex flex-col gap-3">
           <MusiqueLigne :track="item.musique">
             <template #subtitle>
-              Par {{ getNomByOrgId(item.musique.organisation_id) }} · {{ STATUS_TEXT[item.musique.status] ?? item.musique.status }}
+              {{ getNomByOrgId(item.musique.organisation_id) }} · {{ STATUS_TEXT[item.musique.status] ?? item.musique.status }}
             </template>
             <span class="inline-flex items-center gap-1 txt-xs font-bold px-2.5 py-1 rounded-xl bg-rouge/20 text-rouge">
               <FlagIcon class="w-3.5 h-3.5" /> {{ item.nb }}
@@ -109,28 +109,6 @@
       </TransitionGroup>
     </section>
 
-    <!-- EN VEDETTE -->
-    <section>
-      <h2 class="page-title page-title--subsection mb-4">En vedette ({{ featured.length }})&nbsp;:</h2>
-      <Skeletons v-if="loadingFeatured" variant="ligne" :count="2" />
-      <EmptyState v-else-if="featured.length === 0" :icon="StarIcon" title="Aucune musique en vedette">
-        Ouvre une musique du catalogue pour la mettre en vedette.
-      </EmptyState>
-      <TransitionGroup v-else name="row" tag="div" class="relative flex flex-col gap-2">
-        <div v-for="track in featured" :key="track.id" class="bg-surface border border-orange/30 p-3 rounded-[1.5rem]">
-          <MusiqueLigne :track="track" compact>
-            <template #subtitle>
-              Par {{ getNomByOrgId(track.organisation_id) }}
-              <template v-if="track.status !== StatutMusique.VALIDEE"> · {{ STATUS_TEXT[track.status] ?? track.status }} (non affichée)</template>
-            </template>
-            <button class="btn-secondary text-orange" :disabled="busyTrackId === track.id" :aria-label="`Retirer ${track.titre} des vedettes`" @click="removeFeatured(track)">
-              <StarOffIcon class="w-4 h-4" /> Retirer
-            </button>
-          </MusiqueLigne>
-        </div>
-      </TransitionGroup>
-    </section>
-
     <!-- CATALOGUE COMPLET -->
     <section>
       <h2 class="page-title page-title--subsection mb-4">Catalogue complet&nbsp;:</h2>
@@ -141,7 +119,7 @@
           <MusiqueLigne :track="track" compact>
             <template #subtitle>
               <span class="inline-block w-2 h-2 rounded-full mr-1.5 align-middle" :class="STATUS_DOT[track.status] ?? 'bg-gris'" :title="STATUS_TEXT[track.status]" />
-              Par {{ getNomByOrgId(track.organisation_id) }}
+              {{ getNomByOrgId(track.organisation_id) }}
             </template>
             <button class="btn-icon p-1.5 text-bleu-clair" :aria-label="`Modifier ${track.titre}`" @click="editTrack(track)">
               <EditIcon class="w-[21px] h-[21px]" />
@@ -182,7 +160,7 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { Bell as BellIcon, Edit as EditIcon, Check as CheckIcon, X as XIcon, Trash2 as Trash2Icon, Flag as FlagIcon, EyeOff as EyeOffIcon, Star as StarIcon, StarOff as StarOffIcon } from 'lucide-vue-next'
+import { Bell as BellIcon, Edit as EditIcon, Check as CheckIcon, X as XIcon, Trash2 as Trash2Icon, Flag as FlagIcon, EyeOff as EyeOffIcon} from 'lucide-vue-next'
 import MusiqueLigne from '@/components/MusiqueLigne.vue'
 import Skeletons from '@/components/ui/Skeletons.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -204,7 +182,6 @@ const saveStatusMessage = ref('')
 const loadingTracks = ref(true)
 const loadingOrgs = ref(true)
 const loadingReported = ref(true)
-const loadingFeatured = ref(true)
 
 function editTrack(track: Musique) {
   router.push(`/moderation/edit/${track.id}`)
@@ -246,7 +223,6 @@ async function fetchAllOrg() {
 onMounted(() => {
   fetchNotifications()
   fetchReported()
-  fetchFeatured()
   fetchAllTracks()
   fetchAllOrg()
 })
@@ -344,37 +320,6 @@ async function fetchReported() {
   }
 }
 
-// --- Vedettes ---
-const featured = ref<Musique[]>([])
-
-async function fetchFeatured() {
-  try {
-    const res = await apiFetch('/sons/admin/vedettes')
-    if (!res.ok) throw new Error(`Erreur ${res.status}`)
-    featured.value = await res.json()
-  } catch (error) {
-    console.error('Impossible de charger les vedettes :', error)
-  } finally {
-    loadingFeatured.value = false
-  }
-}
-
-// Un clic, sans confirmation : on peut la remettre depuis la fiche de la musique
-async function removeFeatured(track: Musique) {
-  busyTrackId.value = track.id
-  try {
-    const res = await apiFetch(`/sons/${track.id}/vedette`, { method: 'DELETE' })
-    if (!res.ok) throw new Error(`Erreur ${res.status}`)
-    featured.value = featured.value.filter((t) => t.id !== track.id)
-    saveStatusMessage.value = `« ${track.titre} » n'est plus en vedette.`
-  } catch (error) {
-    console.error(error)
-    errorDialog("L'opération a échoué, réessaie plus tard.")
-  } finally {
-    busyTrackId.value = null
-  }
-}
-
 async function dismissReports(track: Musique) {
   busyTrackId.value = track.id
   try {
@@ -412,7 +357,6 @@ async function deleteTrack(track: Musique) {
     if (!res.ok && res.status !== 404) throw new Error(`Erreur ${res.status}`)
     allTracks.value = allTracks.value.filter((t) => t.id !== track.id)
     reported.value = reported.value.filter((r) => r.musique.id !== track.id)
-    featured.value = featured.value.filter((t) => t.id !== track.id)
     saveStatusMessage.value = `« ${track.titre} » a été supprimée.`
   } catch (error) {
     console.error(error)

@@ -50,7 +50,7 @@
     <Transition name="text-fade" mode="out-in">
       <div :key="currentTrack.id" class="flex flex-col gap-1 mt-8 min-w-0">
         <h2 class="vt-title txt-xl font-bold text-white truncate">{{ currentTrack.titre }}</h2>
-        <p class="vt-artist txt-m text-gris-clair truncate">Par {{ orgName }}</p>
+        <p class="vt-artist txt-m text-gris-clair truncate">{{ orgName }}</p>
         <p class="flex items-center gap-1.5 txt-s text-gris-clair">
           {{ currentTrack.vues }} <Eye class="w-4 h-4" aria-label="vues" />
         </p>

@@ -34,9 +34,14 @@ from models.models import (
     TypeOrganisation,
     User,
     Vedette,
+    utc_now,
 )
 
 router = APIRouter(prefix="/sons", tags=["Sons"])
+
+# Date de mise en ligne ; les sons publiés avant l'ajout de la colonne gardent leur date de proposition
+PUBLICATION_DATE = func.coalesce(col(Musique.date_publication), col(Musique.date_creation))
+RECENT_COUNT = 7
 
 def normalize_text(text: str) -> str:
     """Normalise le texte en supprimant les accents et en mettant en minuscules"""
@@ -112,9 +117,7 @@ def _fetch_musiques(
     playlist_id: int | None = None,
     titre: str | None = None,
     limit: int = 50,
-    sort_recent: bool = False
 ):
-    logger.debug("_fetch_musiques: start, limit=%s, org_id=%s, playlist_id=%s", limit, org_id, playlist_id)
     statement = (
         select(Musique)
         .join(Organisation)
@@ -138,10 +141,8 @@ def _fetch_musiques(
     if titre:
         statement = statement.where(col(Musique.titre).icontains(titre))
         
-    if sort_recent:
-        statement = statement.order_by(col(Musique.date_creation).desc())
-
-    result = session.exec(statement.order_by(col(Musique.date_creation).desc()).limit(limit)).all()
+    # Les plus récemment publiés d'abord
+    result = session.exec(statement.order_by(PUBLICATION_DATE.desc(), col(Musique.id).desc()).limit(limit)).all()
     result = [_ensure_mp3_for_youtube_track(musique, session) for musique in result]
     for musique in result:
         logger.debug("_fetch_musiques: track=%s id=%s audio_url=%s", musique.titre, musique.id, musique.audio_url)
@@ -152,8 +153,10 @@ def _fetch_musiques(
 # --- ROUTES DÉDIÉES AUX PAGES ---
 @router.get("/recent", response_model=list[Musique])
 def get_derniers_titres(session: Session = Depends(get_session)):
-    """Utilisé par la Home Page (Top 7)"""
-    return _fetch_musiques(session, limit=7, sort_recent=True)
+    """Accueil : les 7 dernières musiques publiées, sans celles déjà en vedette au-dessus."""
+    latest = _fetch_musiques(session, limit=RECENT_COUNT + 2)
+    featured = {m.id for m in _pick_vedettes(latest)}
+    return [m for m in latest if m.id not in featured][:RECENT_COUNT]
 
 @router.get("/recherche", response_model=list[Musique])
 def rechercher_titres(
@@ -202,27 +205,28 @@ def get_musiques_aleatoires(tracks: list[Musique] = Depends(get_all_sons)):
     return tracks_list # Renvoyer tous les sons triés aléatoirement
 
 
+def _is_list_song(musique: Musique) -> bool:
+    """Musique d'une liste de campagne (listes du BDE, de l'ASINT...)."""
+    return bool(musique.organisation and musique.organisation.type == TypeOrganisation.liste)
+
+
+def _pick_vedettes(latest: list[Musique]) -> list[Musique]:
+    """
+    Vedettes = la dernière musique publiée. Si elle vient d'une liste et que la précédente
+    aussi (ex. deux listes du BDE en campagne), les deux sont en vedette.
+    """
+    if not latest:
+        return []
+    first = latest[0]
+    if len(latest) > 1 and _is_list_song(first) and _is_list_song(latest[1]):
+        return [first, latest[1]]
+    return [first]
+
+
 @router.get("/vedettes", response_model=list[Musique])
 def get_vedettes(session: Session = Depends(get_session)):
-    """Récupère les musiques marquées 'en vedette'"""
-    # On rejoint la table Musique avec la table Vedette Pour récupérer musique_id de Vedette
-    statement = (
-        select(Musique)
-        .join(Vedette)
-        .join(Organisation)
-        .options(
-            joinedload(cast(Any, Musique.organisation))
-            .joinedload(cast(Any, Organisation.parent))
-        )
-        .where(
-            col(Musique.date_suppression).is_(None),
-            Musique.status == StatutMusique.VALIDEE,
-            Organisation.status == StatutOrganisation.PUBLIC
-        )
-    )   
-    
-    result = session.exec(statement).all()
-    return _apply_fallback_covers(list(result))
+    """Accueil : vedettes choisies automatiquement (voir _pick_vedettes)."""
+    return _pick_vedettes(_fetch_musiques(session, limit=2))
 
 @router.get("/organisation/{org_id}", response_model=list[Musique])
 def get_sons_par_organisation(org_id: int, session: Session = Depends(get_session)):
@@ -364,50 +368,6 @@ def get_all_sons_admin(
     return _apply_fallback_covers(list(session.exec(statement).all()))
 
 
-@router.get("/admin/vedettes", response_model=list[Musique])
-def get_vedettes_admin(
-    session: Session = Depends(get_session),
-    _admin: User = Depends(require_admin),
-):
-    """Modération : tous les sons en vedette, même masqués (pour pouvoir les retirer)."""
-    statement = (
-        select(Musique)
-        .join(Vedette)
-        .options(joinedload(cast(Any, Musique.organisation)).joinedload(cast(Any, Organisation.parent)))
-        .where(col(Musique.date_suppression).is_(None))
-        .order_by(col(Vedette.id))
-    )
-    return _apply_fallback_covers(list(session.exec(statement).unique().all()))
-
-
-@router.put("/{son_id}/vedette", status_code=204)
-def add_vedette(
-    son_id: int,
-    session: Session = Depends(get_session),
-    _admin: User = Depends(require_admin),
-):
-    """Modération : met un son en vedette (sans effet s'il l'est déjà)."""
-    son = session.get(Musique, son_id)
-    if not son or son.date_suppression is not None:
-        raise HTTPException(status_code=404, detail="Musique introuvable")
-    if son.status != StatutMusique.VALIDEE:
-        raise HTTPException(status_code=400, detail="Seule une musique en ligne peut être mise en vedette")
-    if not session.exec(select(Vedette).where(Vedette.musique_id == son_id)).first():
-        session.add(Vedette(musique_id=son_id))
-        session.commit()
-
-
-@router.delete("/{son_id}/vedette", status_code=204)
-def remove_vedette(
-    son_id: int,
-    session: Session = Depends(get_session),
-    _admin: User = Depends(require_admin),
-):
-    """Modération : retire un son des vedettes (sans effet s'il n'y est pas)."""
-    session.execute(sa_delete(Vedette).where(col(Vedette.musique_id) == son_id))
-    session.commit()
-
-
 @router.get("/{id}", response_model=Musique)
 def get_musique_par_id(
     id: int,
@@ -476,6 +436,8 @@ def update_son(
         raise HTTPException(status_code=400, detail="Statut inconnu")
     if coerced_status is not None:
         db_son.status = coerced_status
+        if coerced_status == StatutMusique.VALIDEE and db_son.date_publication is None:
+            db_son.date_publication = utc_now()  # première mise en ligne
 
     # Validation (format, taille, contenu) + nom unique ; erreur 413/415 sinon
     if audio_file is not None and audio_file.filename:

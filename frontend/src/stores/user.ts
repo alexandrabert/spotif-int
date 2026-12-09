@@ -7,8 +7,6 @@ import {
   isAuthenticated as hasSession,
   redirectToLogin,
   endSession,
-  startDevAdminSession,
-  endDevAdminSession,
 } from '@/auth/session'
 
 export const useAuthStore = defineStore('auth', () => {
@@ -43,17 +41,9 @@ export const useAuthStore = defineStore('auth', () => {
     redirectToLogin(redirectPath)
   }
 
-  /** Accès admin temporaire (dev uniquement, voir auth/session.ts). */
-  async function loginAsDevAdmin() {
-    startDevAdminSession()
-    await fetchProfile()
-    if (!isAuthenticated.value) endDevAdminSession() // jeton refusé par le backend
-    return isAuthenticated.value
-  }
-
   async function logout() {
     user.value = null
-    if (!endDevAdminSession()) await endSession()
+    await endSession()
     window.location.href = '/login'
   }
 
@@ -64,5 +54,5 @@ export const useAuthStore = defineStore('auth', () => {
     return logout()
   }
 
-  return { user, isAuthenticated, isAdmin, displayName, fetchProfile, login, loginAsDevAdmin, logout, deleteAccount }
+  return { user, isAuthenticated, isAdmin, displayName, fetchProfile, login, logout, deleteAccount }
 })

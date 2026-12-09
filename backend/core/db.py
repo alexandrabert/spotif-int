@@ -95,9 +95,23 @@ def _migrate_organisation_table() -> None:
     _add_boolean_column("organisation", "elue")
 
 
+def _add_datetime_column(table: str, column: str) -> None:
+    """Ajoute une colonne date facultative (vide) à une base existante."""
+    with engine.connect() as conn:
+        columns = {row[1] for row in conn.exec_driver_sql(f"PRAGMA table_info({table})")}
+        if columns and column not in columns:
+            logger.info("Migration : ajout de %s.%s", table, column)
+            conn.exec_driver_sql(f"ALTER TABLE {table} ADD COLUMN {column} DATETIME")
+            conn.commit()
+
+
 def _migrate_musique_table() -> None:
-    """Colonne `audio_normalise` : les sons existants seront normalisés au démarrage."""
+    """
+    `audio_normalise` : les sons existants seront normalisés au démarrage.
+    `date_publication` : date de mise en ligne (ordre des derniers ajouts et vedettes).
+    """
     _add_boolean_column("musique", "audio_normalise")
+    _add_datetime_column("musique", "date_publication")
 
 
 def _add_missing_fixture_organisations(session: Session, fixture_path: Path) -> None:

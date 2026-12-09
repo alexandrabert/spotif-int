@@ -10,13 +10,6 @@
         <p v-if="loginError" class="txt-s text-rouge text-center" role="alert">{{ loginError }}</p>
         <button type="button" class="btn-primary w-full py-3 txt-m" @click="login">Se connecter</button>
         <router-link to="/accueil" class="btn-secondary w-full py-3 txt-m">Continuer sans compte</router-link>
-
-        <!-- Accès admin temporaire : visible uniquement en dev (npm run dev + VITE_DEV_ADMIN_TOKEN) -->
-        <div v-if="isDevAdminAvailable" class="mt-6 border border-dashed border-orange/60 rounded-[1.75rem] p-4 text-center">
-          <p class="txt-xs text-orange mb-3">Accès temporaire, en attendant la configuration du Keycloak MiNET.</p>
-          <button type="button" class="btn w-full bg-orange text-white" @click="loginAsDevAdmin">Connexion admin temporaire</button>
-          <p v-if="devError" class="txt-xs text-rouge mt-2">{{ devError }}</p>
-        </div>
       </div>
     </div>
   </div>
@@ -24,16 +17,13 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/user'
-import { isDevAdminAvailable } from '@/auth/session'
 import BrandLogo from '@/components/ui/BrandLogo.vue'
 import { INTRO_MS, takeLoginIntro } from '@/utils/intro'
 
 const route = useRoute()
-const router = useRouter()
 const authStore = useAuthStore()
-const devError = ref('')
 
 // Erreurs renvoyées par le backend après un retour de Keycloak (/login?erreur=...)
 const LOGIN_ERRORS: Record<string, string> = {
@@ -56,15 +46,6 @@ function redirectTarget() {
 
 const login = () => {
   authStore.login(redirectTarget())
-}
-
-async function loginAsDevAdmin() {
-  devError.value = ''
-  if (await authStore.loginAsDevAdmin()) {
-    router.push(redirectTarget())
-  } else {
-    devError.value = "Refusé par le backend : vérifie DEV_ADMIN_TOKEN dans backend/.env (même valeur) et relance npm run dev."
-  }
 }
 
 // --- Ouverture : le logo seul au centre, puis il remonte pour laisser la place aux boutons ---

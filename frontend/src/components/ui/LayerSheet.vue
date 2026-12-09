@@ -20,7 +20,7 @@
           </button>
         </div>
       </header>
-      <div class="flex-1 overflow-y-auto px-6 md:px-10 pb-16">
+      <div class="flex-1 overflow-y-auto [scrollbar-gutter:stable] px-6 md:px-10 pb-16">
         <slot />
       </div>
     </div>

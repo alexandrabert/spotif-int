@@ -21,7 +21,8 @@ os.environ.update(
     KEYCLOAK_ADMIN_ROLE="spotifint-admin",
     KEYCLOAK_CLIENT_SECRET="secret-de-test",
     KEYCLOAK_CALLBACK_URI="https://spotifint.test/api/auth/callback",
-    DEV_ADMIN_TOKEN="jeton-admin-de-test",
+    # Ancien accès admin temporaire (supprimé) : la variable ne doit plus rien ouvrir
+    DEV_ADMIN_TOKEN="ancien-jeton-admin",
     LOG_LEVEL="WARNING",
 )
 

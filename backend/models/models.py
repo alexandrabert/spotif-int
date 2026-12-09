@@ -113,6 +113,9 @@ class Musique(SQLModel, table=True):
     vues: int = Field(default=0)
 
     date_creation: datetime = Field(default_factory=utc_now)
+    # Première mise en ligne par la modération (masquer puis republier ne la change pas).
+    # Vide pour les sons publiés avant son ajout : on utilise alors date_creation.
+    date_publication: datetime | None = None
     date_suppression: datetime | None = None
 
     playlist_links: List["PlaylistMusique"] = Relationship(back_populates="musique")

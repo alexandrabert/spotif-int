@@ -122,7 +122,8 @@ def test_validation_publie_et_lance_le_telechargement(client, admin_headers, dow
     response = client.patch(f"/sons/{son_id}", data={"status": "validee"}, headers=admin_headers)
     assert response.status_code == 200
     assert downloads == [son_id]
-    assert son_id in [s["id"] for s in client.get("/sons/recent").json()]
+    # Dernière musique publiée : elle passe en vedette (et donc pas dans les derniers ajouts)
+    assert son_id in [s["id"] for s in client.get("/sons/vedettes").json()]
 
 
 def test_refus(client, admin_headers):

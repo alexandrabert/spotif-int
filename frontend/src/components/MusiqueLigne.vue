@@ -26,7 +26,7 @@
           {{ track.titre }}
         </span>
         <span class="txt-s text-gris-clair truncate">
-          <slot name="subtitle">Par {{ orgName }}</slot>
+          <slot name="subtitle">{{ orgName }}</slot>
         </span>
       </span>
     </component>

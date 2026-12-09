@@ -20,7 +20,7 @@
     <span class="block absolute bottom-0 left-0 w-full p-4 lg:p-8 text-center lg:text-left">
       <!-- Même texte que les lignes de musique -->
       <span class="block font-bold txt-m text-white truncate drop-shadow-lg">{{ track.titre }}</span>
-      <span class="block txt-s text-gris-clair truncate">Par {{ org?.nom || 'Inconnu' }}</span>
+      <span class="block txt-s text-gris-clair truncate">{{ org?.nom || 'Inconnu' }}</span>
     </span>
   </button>
 </template>

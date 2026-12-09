@@ -16,8 +16,9 @@
       </Transition>
     </template>
 
-    <HeartButton :track="track" class="text-gris-clair mr-1" />
-    <button
+    <HeartButton :track="track" class="text-gris-clair" />
+    
+    <!-- <button
       type="button"
       class="rounded-full p-3"
       :class="isCurrent ? 'bg-white text-gris-fonce' : 'bg-gris-fonce text-white'"
@@ -28,7 +29,7 @@
         <PauseIcon v-if="isCurrent && storemusic.isPlaying" class="w-5 h-5 fill-current" />
         <PlayIcon v-else class="w-5 h-5 fill-current" />
       </Transition>
-    </button>
+    </button> -->
     <TrackActions :track="track" />
   </MusiqueLigne>
 </template>

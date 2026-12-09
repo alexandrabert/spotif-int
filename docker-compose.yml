@@ -22,7 +22,6 @@ services:
       KEYCLOAK_ADMIN_ROLE: ${KEYCLOAK_ADMIN_ROLE:-spotifint-admin}
       FRONTEND_ORIGINS: https://${DOMAIN:-localhost}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      # Pas de DEV_ADMIN_TOKEN en production (accès admin temporaire = dev uniquement)
     volumes:
       - db:/app/data/db                # base SQLite (+ fichiers WAL)
       - uploads:/app/media/uploads     # MP3 et covers envoyés

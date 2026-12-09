@@ -17,28 +17,6 @@ let pendingRefresh: Promise<boolean> | null = null
 const REFRESH_MARGIN_MS = 30_000 // on renouvelle 30 s avant l'expiration
 const REFRESH_TIMEOUT_MS = 8000
 
-// --- ACCÈS ADMIN TEMPORAIRE (développement uniquement) ---
-// Actif seulement avec `npm run dev` ET VITE_DEV_ADMIN_TOKEN dans .env.local.
-// Le backend ne l'accepte que depuis la machine locale. À retirer quand Keycloak marche.
-const DEV_ADMIN_TOKEN = import.meta.env.DEV ? import.meta.env.VITE_DEV_ADMIN_TOKEN : undefined
-const DEV_SESSION_KEY = 'spotifint-dev-admin'
-
-export const isDevAdminAvailable = Boolean(DEV_ADMIN_TOKEN)
-
-function hasDevAdminSession(): boolean {
-  return isDevAdminAvailable && sessionStorage.getItem(DEV_SESSION_KEY) === '1'
-}
-
-export function startDevAdminSession() {
-  if (isDevAdminAvailable) sessionStorage.setItem(DEV_SESSION_KEY, '1')
-}
-
-export function endDevAdminSession(): boolean {
-  const wasActive = hasDevAdminSession()
-  sessionStorage.removeItem(DEV_SESSION_KEY)
-  return wasActive
-}
-
 /** Demande un access token neuf au backend (grâce au cookie). Un seul appel à la fois. */
 function refreshAccessToken(): Promise<boolean> {
   if (pendingRefresh) return pendingRefresh
@@ -78,17 +56,15 @@ function clearSession() {
  * (sans forcer la connexion). Retourne true si l'utilisateur est connecté.
  */
 export async function initSession(): Promise<boolean> {
-  if (hasDevAdminSession()) return true
   return refreshAccessToken()
 }
 
 export function isAuthenticated(): boolean {
-  return accessToken !== undefined || hasDevAdminSession()
+  return accessToken !== undefined
 }
 
 /** Retourne un access token valide (renouvelé si besoin), ou undefined si non connecté. */
 export async function getValidToken(): Promise<string | undefined> {
-  if (hasDevAdminSession()) return DEV_ADMIN_TOKEN
   if (!accessToken) return undefined
   if (Date.now() > expiresAt - REFRESH_MARGIN_MS) await refreshAccessToken()
   return accessToken

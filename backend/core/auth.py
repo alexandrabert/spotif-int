@@ -10,13 +10,12 @@ l'envoie dans le header `Authorization: Bearer <token>`. Ici on :
 
 import logging
 import os
-import secrets
 import threading
 import time
 from typing import Any, cast
 
 import httpx
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
 from sqlalchemy.exc import IntegrityError
@@ -39,20 +38,6 @@ ADMIN_GROUPS = {
     for group in os.getenv("KEYCLOAK_ADMIN_GROUPS", "cluster-dev,cluster-prod").split(",")
     if group.strip()
 }
-
-# --- ACCÈS ADMIN TEMPORAIRE (développement uniquement) ---
-# Si DEV_ADMIN_TOKEN est défini dans backend/.env, ce jeton donne les droits admin,
-# UNIQUEMENT pour des requêtes venant de la machine locale. À retirer dès que
-# Keycloak MiNET est configuré.
-DEV_ADMIN_TOKEN = os.getenv("DEV_ADMIN_TOKEN", "").strip()
-DEV_ADMIN_USERNAME = "dev-admin"
-LOCAL_HOSTS = {"127.0.0.1", "::1", "localhost"}
-
-if DEV_ADMIN_TOKEN:
-    logger.warning(
-        "⚠️  ACCÈS ADMIN TEMPORAIRE ACTIVÉ (DEV_ADMIN_TOKEN) — local uniquement. "
-        "À retirer de backend/.env dès que Keycloak MiNET fonctionne."
-    )
 
 ISSUER = f"{KEYCLOAK_URL}/realms/{KEYCLOAK_REALM}"
 JWKS_URL = f"{ISSUER}/protocol/openid-connect/certs"
@@ -236,33 +221,12 @@ def _get_or_create_user(session: Session, claims: dict[str, Any]) -> User:
     return user
 
 
-def _dev_admin_claims(token: str, request: Request) -> dict[str, Any] | None:
-    """Claims factices pour l'accès admin temporaire (local uniquement)."""
-    if not DEV_ADMIN_TOKEN or not secrets.compare_digest(token, DEV_ADMIN_TOKEN):
-        return None
-    client_host = request.client.host if request.client else ""
-    if client_host not in LOCAL_HOSTS:
-        logger.warning("Jeton admin temporaire refusé depuis %s (local uniquement)", client_host)
-        raise _unauthorized("Accès admin temporaire refusé hors de la machine locale")
-    return {
-        "sub": "dev-admin-local",
-        "preferred_username": DEV_ADMIN_USERNAME,
-        "given_name": "Admin",
-        "family_name": "temporaire",
-        "realm_access": {"roles": [KEYCLOAK_ADMIN_ROLE]},
-    }
-
-
 def get_token_claims(
-    request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> dict[str, Any] | None:
     """Claims du token vérifié, ou None si pas de token (FastAPI ne l'évalue qu'une fois par requête)."""
     if credentials is None:
         return None
-    dev_claims = _dev_admin_claims(credentials.credentials, request)
-    if dev_claims is not None:
-        return dev_claims
     claims = decode_token(credentials.credentials)
     _add_groups_from_userinfo(claims, credentials.credentials)
     return claims

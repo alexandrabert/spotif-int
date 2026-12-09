@@ -15,7 +15,8 @@
     <Sidebar class="hidden md:flex shrink-0 z-50" />
 
     <!-- 3. ZONE CENTRALE (Scrollable) -->
-    <main ref="mainEl" class="flex-1 h-full overflow-y-auto relative md:pb-0" :class="mobileBottomSpace">
+    <!-- Place de la barre de défilement toujours réservée : pas de décalage entre pages longues et courtes -->
+    <main ref="mainEl" class="flex-1 h-full overflow-y-auto [scrollbar-gutter:stable] relative md:pb-0" :class="mobileBottomSpace">
       <router-view v-slot="{ Component, route: current }">
         <!-- Fondu léger entre les pages ; on revient en haut de la nouvelle page -->
         <Transition name="page" mode="out-in" @after-leave="scrollToTop">

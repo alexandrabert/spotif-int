@@ -13,27 +13,9 @@
         <SaveIcon class="w-5 h-5" /> Enregistrer
       </button>
 
-      <!-- 1. Mise en avant et statut -->
+      <!-- 1. Statut (les vedettes sont automatiques : la dernière musique publiée) -->
       <section class="bg-surface p-5 rounded-[2rem] flex flex-col gap-4">
         <h2 class="page-title page-title--subsection">Publication&nbsp;:</h2>
-        <div class="flex items-center justify-between gap-3">
-          <div class="flex items-center gap-3">
-            <span class="p-2 rounded-xl" :class="isVedette ? 'bg-orange/20' : 'bg-gris-fonce'">
-              <StarIcon class="w-5 h-5" :class="isVedette ? 'text-orange fill-current' : 'text-gris-clair'" />
-            </span>
-            <span class="font-bold txt-m">En vedette</span>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            :aria-checked="isVedette"
-            class="btn min-w-24"
-            :class="isVedette ? 'bg-orange text-white' : 'bg-gris-fonce text-white'"
-            @click="handleVedetteToggle"
-          >
-            {{ isVedette ? 'Oui' : 'Non' }}
-          </button>
-        </div>
         <label class="flex flex-col gap-2">
           <span class="txt-s font-bold text-gris-clair">Statut</span>
           <select v-model="editData.status" class="field">
@@ -162,7 +144,7 @@
 import { apiErrorMessage } from '@/stores/playlists'
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Star as StarIcon, Save as SaveIcon, Upload as UploadIcon, Image as ImageIcon, ExternalLink as ExternalLinkIcon, Trash2 as Trash2Icon } from 'lucide-vue-next'
+import { Save as SaveIcon, Upload as UploadIcon, Image as ImageIcon, ExternalLink as ExternalLinkIcon, Trash2 as Trash2Icon } from 'lucide-vue-next'
 import { apiFetch, mediaUrl } from '@/utils/api'
 import type { Organisation } from '@/types'
 import OrganisationField from '@/components/OrganisationField.vue'
@@ -209,15 +191,12 @@ const editData = ref<TrackFormData>({
   vues: 0
 })
 const organisations = ref<Organisation[]>([])
-const featuredTrackIds = ref<number[]>([])
 
 // Refs pour les fichiers locaux
 const audioInput = ref<HTMLInputElement | null>(null)
 const coverInput = ref<HTMLInputElement | null>(null)
 const newAudioFile = ref<File | null>(null)
 const newCoverFile = ref<File | null>(null)
-
-const isVedette = computed(() => Boolean(track.value && featuredTrackIds.value.includes(Number(track.value.id))))
 
 const allTracks = ref<TrackApiData[]>([])
 
@@ -245,19 +224,6 @@ async function fetchOrganisations() {
   }
 }
 
-async function fetchFeaturedTracks() {
-  try {
-    const response = await apiFetch(`/sons/admin/vedettes`)
-    if (!response.ok) throw new Error('Erreur réseau')
-    const data = await response.json()
-    featuredTrackIds.value = Array.isArray(data)
-      ? data.map((item: any) => Number(item.id ?? item.musique_id ?? item))
-      : []
-  } catch (error) {
-    console.error('Impossible de charger les vedettes :', error)
-  }
-}
-
 async function fetchAllTracks() {
   try {
     const response = await apiFetch(`/sons/admin/all`)
@@ -272,7 +238,6 @@ async function fetchAllTracks() {
 
 onMounted(async () => {
   await fetchOrganisations()
-  await fetchFeaturedTracks()
   await fetchAllTracks()
 
   const trackId = Number(route.params.id)
@@ -323,22 +288,6 @@ function clearCover() {
     if (coverInput.value) coverInput.value.value = ''
   } else {
     removeCover.value = true
-  }
-}
-
-// Enregistré tout de suite (indépendant du bouton « Enregistrer »)
-async function handleVedetteToggle() {
-  if (!track.value) return
-  const trackId = Number(track.value.id)
-  const wasVedette = isVedette.value
-  try {
-    const res = await apiFetch(`/sons/${trackId}/vedette`, { method: wasVedette ? 'DELETE' : 'PUT' })
-    if (!res.ok) throw new Error(await apiErrorMessage(res))
-    featuredTrackIds.value = wasVedette
-      ? featuredTrackIds.value.filter((id) => id !== trackId)
-      : [...featuredTrackIds.value, trackId]
-  } catch (error) {
-    errorDialog((error as Error).message)
   }
 }
 

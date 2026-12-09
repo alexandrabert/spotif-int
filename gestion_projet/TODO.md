@@ -31,7 +31,7 @@ Utiliser le serveur Keycloak de MiNET pour l'authentification (OpenID Connect).
 - [x] Suppression du profil « Alexandra BERT » en dur et du lien « Accès rapide »
 - [x] Coller le `CLIENT_SECRET` dans `backend/.env` (le reste est déjà rempli)
 - [x] Accès admin temporaire (local uniquement, `DEV_ADMIN_TOKEN`) en attendant Keycloak
-- [ ] **Retirer l'accès admin temporaire** (`DEV_ADMIN_TOKEN` / `VITE_DEV_ADMIN_TOKEN`) une fois Keycloak en place
+- [x] **Retirer l'accès admin temporaire** (`DEV_ADMIN_TOKEN` / `VITE_DEV_ADMIN_TOKEN`) : le compte MiNET suffit
 - [x] Tester un vrai login MiNET de bout en bout
 - [ ] Vérifier que la partie user fonctionne (nom, playlists, likes, etc.)
 

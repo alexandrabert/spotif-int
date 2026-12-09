@@ -1,4 +1,4 @@
-"""Authentification Keycloak, rôle admin et accès admin temporaire."""
+"""Authentification Keycloak et rôle admin."""
 
 from conftest import bearer, make_token
 
@@ -42,15 +42,9 @@ def test_role_keycloak_donne_admin(client, admin_headers):
     assert client.get("/organisations/all-org", headers=admin_headers).status_code == 200
 
 
-def test_admin_temporaire_accepte_en_local(local_client):
-    response = local_client.get("/users/current", headers=bearer("jeton-admin-de-test"))
-    assert response.status_code == 200
-    assert response.json()["admin"] is True
-
-
-def test_admin_temporaire_refuse_hors_local(client):
-    # TestClient se présente comme « testclient », pas 127.0.0.1
-    assert client.get("/users/current", headers=bearer("jeton-admin-de-test")).status_code == 401
+def test_ancien_acces_admin_temporaire_supprime(local_client):
+    # Même depuis la machine locale et avec DEV_ADMIN_TOKEN défini, seul Keycloak donne accès
+    assert local_client.get("/users/current", headers=bearer("ancien-jeton-admin")).status_code == 401
 
 
 def test_groupe_cluster_dev_donne_admin(client):
