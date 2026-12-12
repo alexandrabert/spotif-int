@@ -3,7 +3,7 @@
   pochette, titre, « Par … », et à droite les actions de la page (slot).
 -->
 <template>
-  <div class="flex items-center gap-3 min-w-0">
+  <div class="flex items-center gap-3 px-2 min-w-0">
     <!-- Cliquable : un vrai bouton, utilisable au clavier -->
     <component
       :is="clickable ? 'button' : 'div'"
@@ -16,7 +16,7 @@
         <img
           :src="mediaUrl(track.cover) || '/logos/inconnu.svg'"
           alt=""
-          class="w-full h-full rounded-xl bg-surface"
+          class="w-full h-full rounded-xl"
           :class="track.cover ? 'object-cover' : 'p-1 object-contain'"
         />
         <slot name="cover" />

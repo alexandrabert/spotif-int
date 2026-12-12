@@ -6,7 +6,7 @@
       <!-- 1. En-tête avec Icône Dégradée et Surcharge -->
       <div class="page-heading">
         <PlusCircle class="page-heading__icon page-heading__icon--gradient" />
-        <h1 class="page-title page-title--section">Ajouter une musique&nbsp;:</h1>
+        <h1 class="page-title page-title--section">Ajouter&nbsp;:</h1>
       </div>
 
       <!-- Confirmation d'envoi -->
@@ -24,141 +24,134 @@
         </div>
       </div>
 
-      <!-- 3. Formulaire -->
+      <!-- 3. Formulaire : chaque champ apparaît quand le précédent est rempli -->
       <form v-else @submit.prevent="handleSubmit" class="flex flex-col gap-6">
-        
-        <!-- Section Upload Audio (Lien ou Fichier) -->
-        <div class="flex flex-col gap-3">
-          <label class="txt-xs font-bold uppercase tracking-widest text-gris-clair ml-1">Source de la musique (obligatoire)</label>
-          <div class="flex flex-col lg:flex-row items-center gap-3">
-            <input 
-              type="text" 
-              placeholder="Lien YouTube / SoundCloud" 
-              v-model="linkUrl"
-              class="field lg:flex-1 p-4"
-            />
-            <span class="text-gris-clair txt-s font-bold uppercase italic">ou</span>
-            <button 
-              type="button" 
-              @click="triggerAudioUpload"
-              class="btn-secondary w-full lg:w-auto px-6 py-4 whitespace-nowrap"
-              :class="audioFile ? 'border-bleu text-bleu-clair' : ''"
-            >
-              <Upload class="w-4 h-4" />
-              {{ audioFile ? 'Fichier sélectionné' : 'Ajouter un fichier' }}
-            </button>
-          </div>
-          <input type="file" ref="audioInputRef" @change="handleAudioFile" :accept="AUDIO_ACCEPT" class="hidden" />
-          <p v-if="linkHint" class="txt-xs text-orange px-1">{{ linkHint }}</p>
-          <p v-else class="txt-xs text-gris-clair px-1">
-            Lien : converti en MP3<br />
-            Fichier : mp3, wav, m4a… ({{ MAX_AUDIO_MB }} Mo max)
-          </p>
-          
-          <!-- Feedback fichier -->
-          <transition name="fade">
-            <p v-if="audioFile" class="txt-xs text-bleu-clair font-bold px-1 flex items-center gap-2">
-              <Check class="w-4 h-4" /> {{ audioFile.name }}
-            </p>
-          </transition>
+
+        <!-- Titre -->
+        <div class="flex flex-col gap-2">
+          <label for="ajout-titre" :class="LABEL_CLASS">Titre du son (obligatoire)</label>
+          <input
+            id="ajout-titre"
+            type="text"
+            placeholder="Titre de la musique"
+            v-model="trackName"
+            required
+            maxlength="120"
+            class="field p-4"
+          />
         </div>
 
-        <!-- Informations Textuelles -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div class="flex flex-col gap-2 lg:col-span-2">
-            <input 
-              type="text" 
-              placeholder="Titre de la musique (obligatoire)" 
-              v-model="trackName" 
-              required
-              maxlength="120"
-              class="field p-4" 
-            />
-          </div>
-          
-          <div class="flex flex-col gap-2 lg:col-span-2">
-            <OrganisationField
-              v-model="organisationId"
-              :organisations="organisations"
-              placeholder="Association ou club (obligatoire) : tape pour chercher"
-              input-class="field p-4"
-              select-class="field p-4"
-            />
-            <p class="txt-xs text-gris-clair px-1">
-              Si la musique vient d'un mandat ou d'une liste (ex. INTv › Pinia Crewlada, BDE › Irkall), choisis-le dans le 2e champ.
+        <!-- Organisation, puis mandat / liste si elle en a -->
+        <Transition name="step">
+          <OrganisationField
+            v-if="step >= 2"
+            v-model="organisationId"
+            :organisations="organisations"
+            structure-label="Organisation (obligatoire)"
+            :label-class="LABEL_CLASS"
+            placeholder="Asso ou club : tape pour chercher"
+            input-class="field p-4"
+            select-class="field p-4"
+          />
+        </Transition>
+
+        <!-- Source : lien ou fichier -->
+        <Transition name="step">
+          <div v-if="step >= 3" class="flex flex-col gap-2">
+            <label for="ajout-lien" :class="LABEL_CLASS">Source du morceau (obligatoire)</label>
+            <div class="flex items-stretch gap-3">
+              <input
+                id="ajout-lien"
+                type="text"
+                placeholder="Lien YouTube / SoundCloud"
+                v-model="linkUrl"
+                class="field flex-1 min-w-0 p-4"
+              />
+              <button
+                type="button"
+                @click="triggerAudioUpload"
+                class="btn-secondary shrink-0 px-4"
+                :class="audioFile ? 'border-bleu text-bleu-clair' : ''"
+                :aria-label="audioFile ? `Fichier choisi : ${audioFile.name}. Changer de fichier` : 'Envoyer un fichier audio'"
+                :title="audioFile ? 'Changer de fichier' : 'Envoyer un fichier'"
+              >
+                <Check v-if="audioFile" class="w-5 h-5" aria-hidden="true" />
+                <Upload v-else class="w-5 h-5" aria-hidden="true" />
+              </button>
+            </div>
+            <input type="file" ref="audioInputRef" @change="handleAudioFile" :accept="AUDIO_ACCEPT" class="hidden" />
+            <p v-if="linkHint" class="txt-xs text-orange px-1">{{ linkHint }}</p>
+            <p v-else-if="audioFile" class="txt-xs text-bleu-clair font-bold px-1 truncate">{{ audioFile.name }}</p>
+            <p v-else class="txt-xs text-gris-clair px-1">
+              Lien : converti en MP3<br />
+              Fichier : mp3, wav, mp4, mkv… ({{ MAX_AUDIO_MB }} Mo max)
             </p>
           </div>
-        </div>
+        </Transition>
 
         <!-- Cover (facultative) -->
-        <div class="flex flex-col gap-3">
-          <label class="txt-xs font-bold uppercase tracking-widest text-gris-clair ml-1">Cover (facultative)</label>
+        <Transition name="step">
+          <div v-if="step >= 4" class="flex flex-col gap-2">
+            <span id="ajout-cover" :class="LABEL_CLASS">Cover (facultative)</span>
 
-          <div v-if="coverPreview" class="flex items-center gap-4 bg-gris-fonce rounded-[1.5rem] p-3">
-            <!-- Même recadrage carré que sur le site -->
-            <img :src="coverPreview" alt="Aperçu de la cover" class="w-24 h-24 rounded-xl object-cover shrink-0" />
-            <div class="flex flex-col gap-2 min-w-0">
-              <span class="txt-s font-bold truncate">{{ coverFile?.name }}</span>
-              <div class="flex flex-wrap gap-2">
-                <button type="button" @click="triggerCoverUpload" class="btn-secondary bg-surface">
-                  <Image class="w-4 h-4" aria-hidden="true" /> Changer
-                </button>
-                <button type="button" @click="removeCover" class="btn-ghost text-rouge">
-                  <Trash2 class="w-4 h-4" aria-hidden="true" /> Retirer
-                </button>
+            <div v-if="coverPreview" class="flex items-center gap-4 bg-gris-fonce rounded-xl p-3">
+              <!-- Même recadrage carré que sur le site -->
+              <img :src="coverPreview" alt="Aperçu de la cover" class="w-20 h-20 rounded-lg object-cover shrink-0" />
+              <div class="flex flex-col gap-2 min-w-0">
+                <span class="txt-s font-bold truncate">{{ coverFile?.name }}</span>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" @click="triggerCoverUpload" class="btn-secondary bg-surface">
+                    <Image class="w-4 h-4" aria-hidden="true" /> Changer
+                  </button>
+                  <button type="button" @click="removeCover" class="btn-ghost text-rouge">
+                    <Trash2 class="w-4 h-4" aria-hidden="true" /> Retirer
+                  </button>
+                </div>
               </div>
             </div>
+
+            <button
+              v-else
+              type="button"
+              aria-labelledby="ajout-cover"
+              @click="triggerCoverUpload"
+              class="field p-4 flex items-center gap-3 text-left text-gris-clair"
+            >
+              <Image class="w-5 h-5 shrink-0" aria-hidden="true" />
+              <span class="flex-1">Ajouter une cover</span>
+              <Upload class="w-5 h-5 shrink-0" aria-hidden="true" />
+            </button>
+            <input type="file" ref="coverInputRef" @change="handleCoverFile" :accept="IMAGE_ACCEPT" class="hidden" />
+            <p class="txt-xs text-gris-clair px-1">
+              Format carré 1:1 · png, jpg ou webp · {{ MAX_IMAGE_MB }} Mo max<br />
+              Sans cover, le logo de l'organisation s'affiche. Une fois envoyée, seul un admin peut la changer.
+            </p>
           </div>
-
-          <button
-            v-else
-            type="button"
-            @click="triggerCoverUpload"
-            class="w-full border-2 border-dashed border-gris-fonce rounded-xl py-8 flex flex-col items-center justify-center gap-3 text-gris-clair transition-all group"
-          >
-            <Image class="w-8 h-8 transition-colors" />
-            <span class="txt-s font-bold uppercase tracking-widest">Ajouter une cover</span>
-            <span class="txt-xs text-gris-clair text-center leading-relaxed">
-              Format carré 1:1<br />
-              Fichier png, jpg ou webp<br />
-              {{ MAX_IMAGE_MB }} Mo max
-            </span>
-          </button>
-          <input type="file" ref="coverInputRef" @change="handleCoverFile" :accept="IMAGE_ACCEPT" class="hidden" />
-
-          <p class="flex items-start gap-2 txt-xs text-orange/90 bg-orange/10 border border-orange/20 rounded-xl p-3">
-            <Info class="w-4 h-4 shrink-0 mt-px" aria-hidden="true" />
-            <span>
-              Une fois la musique envoyée, sa cover ne peut plus être changée : pour la modifier ou la retirer, il faudra le demander à un admin.
-              Sans cover, c'est le logo de l'organisation qui s'affiche.
-            </span>
-          </p>
-        </div>
+        </Transition>
 
         <p v-if="errorMessage" role="alert" class="txt-s text-rouge bg-rouge/10 border border-rouge/30 rounded-xl p-3">
           {{ errorMessage }}
         </p>
 
-        <!-- Bouton Soumettre dynamique -->
-        <div class="mt-4">
-          <button 
-            type="submit"
-            :disabled="!isFormValid"
-            class="btn-primary w-full py-5 uppercase tracking-[0.3em]"
-          >
-            {{ isSubmitting ? 'Envoi en cours…' : 'Soumettre' }}
-          </button>
-        </div>
-
-        <!-- Délais de validation -->
-        <div class="flex items-center gap-3 border border-gris-fonce p-4 rounded-xl">
-          <Info class="w-5 h-5 text-gris-clair shrink-0" />
-          <p class="txt-xs text-white leading-tight">
-            Ta musique sera visible après validation par la modération (2-3 jours).
-            Tout contenu inapproprié sera supprimé.
-          </p>
-        </div>
-
+        <!-- Envoi + délais de validation -->
+        <Transition name="step">
+          <div v-if="step >= 4" class="flex flex-col gap-4 mt-2">
+            <button
+              type="submit"
+              :disabled="!isFormValid"
+              class="btn-primary w-full py-5 uppercase tracking-[0.3em]"
+            >
+              {{ isSubmitting ? 'Envoi en cours…' : 'Soumettre' }}
+            </button>
+            <div class="flex items-center gap-3 border border-gris-fonce p-4 rounded-xl">
+              <Info class="w-5 h-5 text-gris-clair shrink-0" aria-hidden="true" />
+              <p class="txt-xs text-white leading-tight">
+                Ta musique sera visible après validation par la modération (2-3 jours).
+                Tout contenu inapproprié sera supprimé.
+              </p>
+            </div>
+          </div>
+        </Transition>
       </form>
     </div>
   </div>
@@ -176,10 +169,11 @@ import { loadOrganisations } from '@/utils/organisations'
 const router = useRouter()
 
 // Mêmes règles que le backend (services/uploads.py, services/links.py)
-const AUDIO_ACCEPT = '.mp3,.m4a,.aac,.ogg,.opus,.wav,.flac,.webm'
+const AUDIO_ACCEPT = '.mp3,.m4a,.aac,.ogg,.opus,.wav,.flac,.webm,.mp4,.mkv,.mov'
 const IMAGE_ACCEPT = '.png,.jpg,.jpeg,.webp'
 const MAX_AUDIO_MB = 30
 const MAX_IMAGE_MB = 5
+const LABEL_CLASS = 'txt-xs font-bold uppercase tracking-widest text-gris-clair ml-1'
 
 // --- ETAT ---
 const organisations = ref<Organisation[]>([])
@@ -229,6 +223,17 @@ const isFormValid = computed(
     organisationId.value !== null &&
     !isSubmitting.value,
 )
+
+// --- ÉTAPES ---
+// 1 titre · 2 organisation · 3 source · 4 cover + envoi. On n'en referme jamais une déjà ouverte.
+const step = ref(1)
+const reachedStep = computed(() => {
+  if (trackName.value.trim().length < 2) return 1
+  if (organisationId.value === null) return 2
+  if (!isSourceProvided.value || linkHint.value) return 3
+  return 4
+})
+watch(reachedStep, (value) => (step.value = Math.max(step.value, value)))
 
 // --- FICHIERS ---
 const triggerAudioUpload = () => audioInputRef.value?.click()
@@ -304,6 +309,7 @@ async function handleSubmit() {
 }
 
 function resetForm() {
+  step.value = 1
   linkUrl.value = ''
   trackName.value = ''
   organisationId.value = null
@@ -321,8 +327,3 @@ onMounted(async () => {
   }
 })
 </script>
-
-<style scoped>
-.fade-enter-active, .fade-leave-active { transition: opacity 0.3s; }
-.fade-enter-from, .fade-leave-to { opacity: 0; }
-</style>

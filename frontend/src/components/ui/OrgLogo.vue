@@ -8,15 +8,16 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { mediaUrl } from '@/utils/api'
 
 const props = withDefaults(defineProps<{ src?: string | null; alt?: string }>(), { src: null, alt: '' })
 const UNKNOWN = '/logos/inconnu.svg'
 
 const candidates = computed(() => {
   const list: string[] = []
-  const src = props.src
+  const src = mediaUrl(props.src) // logos envoyés par les admins : servis par le backend
   if (src) {
-    if (/\.(png|jpe?g|webp)$/i.test(src)) list.push(src.replace(/\.(png|jpe?g|webp)$/i, '.svg'))
+    if (!src.includes('/media/') && /\.(png|jpe?g|webp)$/i.test(src)) list.push(src.replace(/\.(png|jpe?g|webp)$/i, '.svg'))
     list.push(src)
   }
   list.push(UNKNOWN)

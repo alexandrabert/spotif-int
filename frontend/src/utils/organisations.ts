@@ -25,10 +25,11 @@ export function getOrganisation(id: number): Promise<Organisation> {
 }
 
 export const TYPE_LABELS: Record<TypeOrganisation, string> = {
-  [TypeOrganisation.ASSOCIATION]: 'Association',
+  [TypeOrganisation.ASSOCIATION]: 'Asso',
   [TypeOrganisation.CLUB]: 'Club',
   [TypeOrganisation.LISTE]: 'Liste',
   [TypeOrganisation.MANDAT]: 'Mandat',
+  [TypeOrganisation.CREW]: 'Crew',
 }
 
 export const PATH_SEPARATOR = ' › '
@@ -72,7 +73,7 @@ export function orgPath(org: Organisation, byId: Map<number, Organisation>): str
 }
 
 // Ordre des sous-organisations : clubs, mandats, puis listes (gagnante d'abord, puis la plus récente)
-const TYPE_ORDER = [TypeOrganisation.ASSOCIATION, TypeOrganisation.CLUB, TypeOrganisation.MANDAT, TypeOrganisation.LISTE]
+const TYPE_ORDER = [TypeOrganisation.ASSOCIATION, TypeOrganisation.CLUB, TypeOrganisation.MANDAT, TypeOrganisation.LISTE, TypeOrganisation.CREW]
 
 export function compareSiblings(a: Organisation, b: Organisation): number {
   return (

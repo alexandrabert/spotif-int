@@ -2,10 +2,11 @@
 
     association
     association › club
-    association › liste          (listes de campagne BDE ; la gagnante porte le tag « Mandat »)
-    association › mandat
-    association › club › mandat
-    club                         (club indépendant, ex. BPM)
+    association › liste          (listes de campagne BDE, chacune son logo ; la gagnante porte le tag « Mandat »)
+    association › mandat         (pas de logo : celui de l'association s'affiche)
+    association › club › crew    (crews d'INTv, sans logo)
+    association › club › mandat  (pas de logo : celui du club s'affiche)
+    club                         (club indépendant)
 """
 
 
@@ -19,7 +20,11 @@ ALLOWED_PARENTS: dict[TypeOrganisation, set[TypeOrganisation | None]] = {
     T.club: {None, T.association},
     T.liste: {T.association},
     T.mandat: {T.association, T.club},
+    T.crew: {T.club},
 }
+
+# Types qui ont leur propre logo ; les autres sont seulement cités comme auteurs (logo du parent)
+TYPES_WITH_LOGO = {T.association, T.club, T.liste}
 
 
 class HierarchyError(ValueError):

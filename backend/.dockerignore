@@ -17,3 +17,6 @@ data/.locks
 data/.init.lock
 media/uploads
 uploads
+
+# Musiques de démo : pas dans l'image de production (re-téléchargées depuis leur lien si besoin)
+media/seeds

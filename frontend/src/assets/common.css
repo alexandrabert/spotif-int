@@ -136,7 +136,7 @@
   @apply btn text-gris-clair bg-transparent;
 }
 @utility btn-icon {
-  @apply inline-flex items-center justify-center rounded-xl p-2 text-white bg-gris-fonce disabled:opacity-40;
+  @apply inline-flex items-center justify-center rounded-xl p-2 text-white disabled:opacity-40 ;
 }
 /* Ancien nom, gardé pour les composants existants */
 @utility btn-gradient {
@@ -159,4 +159,16 @@
 :where(button, a, select, [role='button'], [tabindex]):focus-visible {
   outline: 2px solid var(--color-bleu-clair);
   outline-offset: 2px;
+}
+
+/* Champs de formulaire qui apparaissent l'un après l'autre (page Ajouter) */
+.step-enter-active {
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+.step-enter-from {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .step-enter-active { transition: none; }
 }

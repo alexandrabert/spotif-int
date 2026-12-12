@@ -4,7 +4,8 @@ export enum TypeOrganisation {
   ASSOCIATION = "association",
   CLUB = "club",
   MANDAT = "mandat",
-  LISTE = "liste"
+  LISTE = "liste",
+  CREW = "crew"
 }
 
 export enum StatutMusique {

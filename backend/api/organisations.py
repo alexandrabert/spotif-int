@@ -1,9 +1,9 @@
 import logging
 from typing import Any, cast
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from sqlalchemy.orm import joinedload, selectinload
-from sqlmodel import Session, SQLModel, col, select
+from sqlmodel import Session, SQLModel, col, func, select
 
 from core.auth import require_admin
 from core.db import get_session
@@ -15,6 +15,8 @@ from models.models import (
     TypeOrganisation,
     User,
 )
+from services import uploads
+from services.organisations import TYPES_WITH_LOGO, HierarchyError, check_hierarchy
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/organisations", tags=["Organisations"])
@@ -136,6 +138,76 @@ def get_organisations_pour_formulaire(session: Session = Depends(get_session)):
         .order_by(col(Organisation.nom).asc())
     )
     return session.exec(statement).all()
+
+
+@router.post("", response_model=Organisation, status_code=201)
+def create_organisation(
+    nom: str = Form(..., min_length=2, max_length=60),
+    type: TypeOrganisation = Form(...),
+    parent_id: int | None = Form(None),
+    lien: str | None = Form(None, max_length=300),
+    elue: bool = Form(False),
+    logo_file: UploadFile | None = File(None),
+    session: Session = Depends(get_session),
+    _admin: User = Depends(require_admin),
+):
+    """
+    Ajoute une organisation (admin) : asso, club, liste, mandat ou crew, avec son parent.
+    Seuls les assos, clubs et listes ont un logo ; mandats et crews affichent celui de leur parent.
+    """
+    nom = nom.strip()
+    if len(nom) < 2:
+        raise HTTPException(status_code=422, detail="Le nom doit faire au moins 2 caractères")
+    if session.exec(select(Organisation.id).where(func.lower(Organisation.nom) == nom.lower())).first():
+        raise HTTPException(status_code=409, detail=f"« {nom} » existe déjà")
+
+    parent = None
+    if parent_id is not None:
+        parent = session.get(Organisation, parent_id)
+        if parent is None or parent.date_suppression is not None:
+            raise HTTPException(status_code=404, detail="Organisation parente introuvable")
+
+    lien = (lien or "").strip() or None
+    if lien and not lien.startswith(("https://", "http://")):
+        raise HTTPException(status_code=422, detail="Le lien doit commencer par https://")
+
+    org = Organisation(nom=nom, type=type, parent_id=parent_id, lien=lien, elue=elue)
+    try:
+        check_hierarchy(org, parent)
+    except HierarchyError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+
+    if logo_file is not None and logo_file.filename:
+        if type not in TYPES_WITH_LOGO:
+            raise HTTPException(status_code=400, detail=f"Un(e) {type.value} n'a pas de logo : celui de son parent s'affiche")
+        org.logo = uploads.save_logo(logo_file)
+
+    session.add(org)
+    session.commit()
+    session.refresh(org)
+    return org
+
+
+@router.put("/{org_id}/logo", response_model=Organisation)
+def replace_logo(
+    org_id: int,
+    logo_file: UploadFile = File(...),
+    session: Session = Depends(get_session),
+    _admin: User = Depends(require_admin),
+):
+    """Change le logo d'une organisation (ex. logos des nouvelles listes en novembre)."""
+    org = session.get(Organisation, org_id)
+    if org is None or org.date_suppression is not None:
+        raise HTTPException(status_code=404, detail="Organisation introuvable")
+    if org.type not in TYPES_WITH_LOGO:
+        raise HTTPException(status_code=400, detail=f"Un(e) {org.type.value} n'a pas de logo : celui de son parent s'affiche")
+    old_logo = org.logo
+    org.logo = uploads.save_logo(logo_file)
+    session.add(org)
+    session.commit()
+    session.refresh(org)
+    uploads.delete_logo(old_logo)
+    return org
 
 
 # ⚠️ Les routes fixes (/list, /all-org, /parents, /choix) doivent rester AVANT /{org_id}

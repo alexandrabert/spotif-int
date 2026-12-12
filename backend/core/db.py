@@ -91,8 +91,19 @@ def _add_boolean_column(table: str, column: str) -> None:
 
 
 def _migrate_organisation_table() -> None:
-    """Colonne `elue` (tag « Mandat » des listes gagnantes)."""
+    """
+    Colonne `elue` (tag « Mandat » des listes gagnantes).
+    Les sous-organisations d'INTv sont des crews (anciennement enregistrées comme mandats).
+    """
     _add_boolean_column("organisation", "elue")
+    with engine.connect() as conn:
+        result = conn.exec_driver_sql(
+            "UPDATE organisation SET type = 'crew' WHERE type = 'mandat'"
+            " AND parent_id IN (SELECT id FROM organisation WHERE nom = 'INTv')"
+        )
+        if result.rowcount:
+            logger.info("Migration : %s mandat(s) d'INTv deviennent des crews", result.rowcount)
+        conn.commit()
 
 
 def _add_datetime_column(table: str, column: str) -> None:

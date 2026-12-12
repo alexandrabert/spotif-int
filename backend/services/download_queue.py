@@ -41,14 +41,23 @@ LOCK_DIR = Path(__file__).resolve().parents[1] / "data" / ".locks"
 LOCK_DIR.mkdir(parents=True, exist_ok=True)
 
 
-def needs_download(musique: Musique) -> bool:
-    if musique.audio_url and musique.audio_url.strip():
+def _audio_missing(musique: Musique) -> bool:
+    """Pas de fichier, ou fichier local introuvable (ex. serveur neuf sans les sons de démo)."""
+    url = (musique.audio_url or "").strip()
+    if not url:
+        return True
+    if url.startswith(("http://", "https://")):
         return False
+    return _local_audio_path(url) is None
+
+
+def needs_download(musique: Musique) -> bool:
     # Uniquement les sons validés : un lien refusé par la modération n'occupe jamais le serveur
     if musique.status != StatutMusique.VALIDEE:
         return False
+    # Fichier absent ou perdu : on le (re)télécharge depuis le lien s'il y en a un.
     # Domaine vérifié en parsant l'URL (avant : "youtube.com" n'importe où dans le texte suffisait)
-    return is_downloadable_link(musique.lien_ext)
+    return _audio_missing(musique) and is_downloadable_link(musique.lien_ext)
 
 
 def needs_normalize(musique: Musique) -> bool:
@@ -140,6 +149,7 @@ def _download_step(session: Session, musique: Musique) -> None:
         (DOWNLOAD_DIR / filename).unlink(missing_ok=True)
         return
     current.audio_url = f"media/uploads/audio/{filename}"
+    current.audio_normalise = False  # nouveau fichier : volume à normaliser
     session.add(current)
     session.commit()
     logger.info("MP3 téléchargé pour le son %s", musique_id)

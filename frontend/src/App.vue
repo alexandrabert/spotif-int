@@ -32,7 +32,7 @@
          les transitions Vue sont alors coupées pour ne pas se superposer. -->
     <transition name="slide-up-mini" :css="!morphing">
       <div v-if="musicStore.currentTrack && !fullShown"
-        class="md:hidden fixed bottom-[70px] left-0 w-full px-3 z-40 pointer-events-none">
+        class="md:hidden fixed bottom-[75px] left-0 w-full px-3 z-40 pointer-events-none">
         <MiniPlayerMobile class="pointer-events-auto"/>
       </div>
     </transition>

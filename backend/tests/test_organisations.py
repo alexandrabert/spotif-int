@@ -20,11 +20,12 @@ def org(type_: T, **kwargs) -> Organisation:
     "type_, parent_type",
     [
         (T.association, None),
-        (T.club, None),  # club indépendant (BPM)
+        (T.club, None),  # club indépendant
         (T.club, T.association),
         (T.liste, T.association),
         (T.mandat, T.association),
         (T.mandat, T.club),
+        (T.crew, T.club),  # crews d'INTv
     ],
 )
 def test_rattachements_autorises(type_, parent_type):
@@ -43,6 +44,9 @@ def test_rattachements_autorises(type_, parent_type):
         (T.mandat, None),
         (T.mandat, T.mandat),  # pas de 4e niveau
         (T.mandat, T.liste),
+        (T.crew, None),
+        (T.crew, T.association),
+        (T.crew, T.crew),
     ],
 )
 def test_rattachements_refuses(type_, parent_type):

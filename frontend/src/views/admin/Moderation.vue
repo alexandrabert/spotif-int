@@ -28,7 +28,7 @@
 
     <!-- CHIFFRES -->
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-      <div v-for="stat in stats" :key="stat.label" class="bg-surface p-4 rounded-[1.75rem]">
+      <div v-for="stat in stats" :key="stat.label" class="bg-surface px-6 py-4 rounded-[1.75rem]">
         <Skeletons v-if="loadingTracks" variant="texte" :count="1" />
         <span v-else class="txt-xl font-bold" :class="stat.color">{{ stat.value }}</span>
         <p class="txt-xs uppercase text-gris-clair font-bold mt-1">{{ stat.label }}</p>
@@ -121,7 +121,7 @@
               <span class="inline-block w-2 h-2 rounded-full mr-1.5 align-middle" :class="STATUS_DOT[track.status] ?? 'bg-gris'" :title="STATUS_TEXT[track.status]" />
               {{ getNomByOrgId(track.organisation_id) }}
             </template>
-            <button class="btn-icon p-1.5 text-bleu-clair" :aria-label="`Modifier ${track.titre}`" @click="editTrack(track)">
+            <button class="btn-icon p-1.5 text-blanc" :aria-label="`Modifier ${track.titre}`" @click="editTrack(track)">
               <EditIcon class="w-[21px] h-[21px]" />
             </button>
           </MusiqueLigne>
@@ -131,18 +131,50 @@
 
     <!-- CLUBS & ASSOS -->
     <section>
-      <div class="flex items-center gap-4 mb-4">
+      <div class="flex flex-wrap items-center gap-3 mb-4">
         <h2 class="page-title page-title--subsection">Clubs & Assos&nbsp;:</h2>
-        <button class="btn-primary ml-auto" :disabled="!hasOrganisationChanges" @click="saveOrganisationVisibility">
+        <button v-if="!showOrgForm" class="btn-secondary ml-auto" @click="showOrgForm = true">
+          <PlusIcon class="w-4 h-4" aria-hidden="true" /> Ajouter
+        </button>
+        <button class="btn-primary" :class="showOrgForm ? 'ml-auto' : ''" :disabled="!hasOrganisationChanges" @click="saveOrganisationVisibility">
           Sauvegarder
         </button>
       </div>
+      <Transition name="step">
+        <OrganisationForm
+          v-if="showOrgForm"
+          :organisations="allOrg"
+          class="mb-4"
+          @created="onOrganisationCreated"
+          @cancel="showOrgForm = false"
+        />
+      </Transition>
       <Skeletons v-if="loadingOrgs" variant="musique" :count="4" />
       <div v-else class="flex flex-col gap-2">
-        <div v-for="org in allOrg" :key="org.id" class="flex items-center justify-between gap-3 bg-surface p-3 rounded-[1.5rem]">
+        <div
+          v-for="{ org, depth } in orgTree"
+          :key="org.id"
+          class="flex items-center justify-between gap-3 bg-surface p-3 px-4 rounded-[1.5rem]"
+          :style="{ marginLeft: `${depth * 0}rem` }"
+        >
           <div class="flex items-center gap-3 min-w-0">
-            <OrgLogo :src="org.logo" class="w-12 h-12 object-contain shrink-0" :class="org.status === STATUS_HIDDEN ? 'opacity-50' : ''" />
+            <!-- Logo : cliquable pour le changer (assos, clubs et listes seulement) -->
+            <button
+              v-if="hasOwnLogo(org)"
+              type="button"
+              class="relative shrink-0 rounded-xl group"
+              :aria-label="`Changer le logo de ${org.nom}`"
+              :disabled="busyLogoId === org.id"
+              @click="pickLogoFor(org)"
+            >
+              <OrgLogo :src="org.logo" class="w-12 h-12 object-contain" :class="org.status === STATUS_HIDDEN ? 'opacity-50' : ''" />
+              <span class="absolute -bottom-1 -right-1 bg-gris-fonce rounded-full p-1">
+                <EditIcon class="w-3 h-3" aria-hidden="true" />
+              </span>
+            </button>
+            <span v-else class="w-12 shrink-0" aria-hidden="true" />
             <span class="font-bold txt-m truncate" :class="org.status === STATUS_HIDDEN ? 'text-gris-clair line-through' : 'text-white'">{{ org.nom }}</span>
+            <OrganisationTags :organisation="org" />
           </div>
           <button
             class="btn shrink-0"
@@ -153,6 +185,7 @@
           </button>
         </div>
       </div>
+      <input ref="logoInput" type="file" accept=".svg,.png,.jpg,.jpeg,.webp" class="hidden" @change="uploadLogo" />
     </section>
   </div>
 </template>
@@ -160,15 +193,18 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { Bell as BellIcon, Edit as EditIcon, Check as CheckIcon, X as XIcon, Trash2 as Trash2Icon, Flag as FlagIcon, EyeOff as EyeOffIcon} from 'lucide-vue-next'
+import { Bell as BellIcon, Plus as PlusIcon, Edit as EditIcon, Check as CheckIcon, X as XIcon, Trash2 as Trash2Icon, Flag as FlagIcon, EyeOff as EyeOffIcon} from 'lucide-vue-next'
 import MusiqueLigne from '@/components/MusiqueLigne.vue'
 import Skeletons from '@/components/ui/Skeletons.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import OrgLogo from '@/components/ui/OrgLogo.vue'
+import OrganisationTags from '@/components/OrganisationTags.vue'
+import OrganisationForm from '@/components/admin/OrganisationForm.vue'
+import { flattenTree } from '@/utils/organisations'
 import { confirmDialog, errorDialog } from '@/utils/dialog'
 import { apiErrorMessage } from '@/stores/playlists'
 import { apiFetch, mediaUrl } from '@/utils/api'
-import { StatutMusique, StatutOrganisation, type Musique, type Organisation } from '@/types'
+import { StatutMusique, StatutOrganisation, TypeOrganisation, type Musique, type Organisation } from '@/types'
 
 const router = useRouter()
 
@@ -433,6 +469,51 @@ async function saveOrganisationVisibility() {
 function getNomByOrgId(orgId: number) {
   const org = allOrg.value.find((o: any) => o.id === orgId)
   return org ? org.nom : "Inconnu"
+}
+
+// --- Ajout d'organisations et logos ---
+const showOrgForm = ref(false)
+const orgTree = computed(() => flattenTree(allOrg.value))
+
+function onOrganisationCreated(org: Organisation) {
+  allOrg.value.push(org)
+  originalOrgStatus.value[org.id] = org.status
+  showOrgForm.value = false
+  saveStatusMessage.value = `« ${org.nom} » ajoutée`
+  setTimeout(() => (saveStatusMessage.value = ''), 3000)
+}
+
+// Mandats et crews n'ont pas de logo : celui de leur parent s'affiche
+const hasOwnLogo = (org: Organisation) =>
+  [TypeOrganisation.ASSOCIATION, TypeOrganisation.CLUB, TypeOrganisation.LISTE].includes(org.type)
+
+const logoInput = ref<HTMLInputElement | null>(null)
+const logoTarget = ref<Organisation | null>(null)
+const busyLogoId = ref<number | null>(null)
+
+function pickLogoFor(org: Organisation) {
+  logoTarget.value = org
+  logoInput.value?.click()
+}
+
+async function uploadLogo(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  const org = logoTarget.value
+  input.value = ''
+  if (!file || !org) return
+  busyLogoId.value = org.id
+  try {
+    const form = new FormData()
+    form.append('logo_file', file)
+    const res = await apiFetch(`/organisations/${org.id}/logo`, { method: 'PUT', body: form })
+    if (!res.ok) throw new Error(await apiErrorMessage(res))
+    org.logo = (await res.json()).logo
+  } catch (error) {
+    errorDialog((error as Error).message)
+  } finally {
+    busyLogoId.value = null
+  }
 }
 
 function toggleOrganisationVisibility(orgId: number) {

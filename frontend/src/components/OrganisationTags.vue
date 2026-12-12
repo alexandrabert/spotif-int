@@ -4,13 +4,7 @@
     <span v-if="showType" class="txt-xs font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-white/10 text-white">
       {{ TYPE_LABELS[organisation.type] ?? organisation.type }}
     </span>
-    <span
-      v-if="organisation.elue"
-      class="txt-xs font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-gradient-to-r from-bleu to-bleu-clair text-white"
-      title="Liste élue : elle porte le mandat"
-    >
-      Mandat
-    </span>
+    
   </span>
 </template>
 

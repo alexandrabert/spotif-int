@@ -148,4 +148,4 @@ def test_pas_de_telechargement_avant_validation(lien):
 
 def test_organisations_du_formulaire(client):
     noms = {org["nom"] for org in client.get("/organisations/choix").json()}
-    assert {"BPM", "INTv", "BDE et Listes"} <= noms  # BPM : club sans parent, absent de /parents
+    assert {"BPM", "Absinthe", "INTv", "BDE et Listes"} <= noms

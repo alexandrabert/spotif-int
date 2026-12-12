@@ -1,18 +1,18 @@
 <template>
   <div 
     v-if="storemusic.currentTrack"
-    class="vt-player relative z-10 mx-auto w-full bg-surface/80 backdrop-blur-md rounded-[1.5rem] flex items-center justify-between gap-3 p-3 shadow-2xl cursor-pointer" 
+    class="vt-player relative z-10 mx-auto w-full bg-surface/80 backdrop-blur-md rounded-[1.5rem] flex items-center justify-between gap-3 py-2 px-3 shadow-2xl cursor-pointer" 
     @click="storemusic.toggleTrackButton(storemusic.currentTrack)"
   >
     <!-- 1. INFOS TITRE (Gauche) -->
     <div class="flex items-center gap-3 overflow-hidden flex-1 min-w-0">
-      <div class="vt-cover relative w-12 h-12 shrink-0">
+      <div class="vt-cover relative w-14 h-14 shrink-0">
         <Transition name="crossfade">
           <img 
             :key="storemusic.currentTrack.id"
             :src="mediaUrl(storemusic.currentTrack.cover) || '/logos/inconnu.svg'" 
             alt=""
-            class="absolute inset-0 w-12 h-12 rounded-xl object-cover shadow-md" 
+            class="absolute inset-0 w-14 h-14 rounded-xl object-cover shadow-md" 
           />
         </Transition>
       </div>

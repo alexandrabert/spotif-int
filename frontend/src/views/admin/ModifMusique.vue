@@ -58,7 +58,7 @@
               <UploadIcon class="w-4 h-4" />
             </button>
           </div>
-          <input type="file" ref="audioInput" @change="onAudioChange" accept="audio/*" class="hidden" />
+          <input type="file" ref="audioInput" @change="onAudioChange" accept="audio/*,.mp4,.mkv,.mov,.webm" class="hidden" />
           <p v-if="newAudioFile" class="txt-xs text-bleu-clair font-bold">Nouveau fichier : {{ newAudioFile.name }}</p>
         </div>
 

@@ -6,30 +6,39 @@
 -->
 <template>
   <div class="flex flex-col gap-3">
-    <OrganisationPicker
-      :model-value="structureId"
-      :organisations="structures"
-      :placeholder="placeholder"
-      :input-class="inputClass"
-      @update:model-value="chooseStructure"
-    />
-    <select
-      v-if="mandats.length"
-      :value="mandatId ?? ''"
-      :class="selectClass"
-      aria-label="Mandat ou liste (facultatif)"
-      @change="chooseMandat(($event.target as HTMLSelectElement).value)"
-    >
-      <option value="">{{ mandatPlaceholder }}</option>
-      <option v-for="mandat in mandats" :key="mandat.id" :value="mandat.id">
-        {{ mandat.nom }}{{ mandat.elue ? ' (mandat)' : '' }}
-      </option>
-    </select>
+    <div class="flex flex-col gap-2">
+      <label v-if="structureLabel" :for="pickerId" :class="labelClass">{{ structureLabel }}</label>
+      <OrganisationPicker
+        :id="pickerId"
+        :model-value="structureId"
+        :organisations="structures"
+        :placeholder="placeholder"
+        :input-class="inputClass"
+        @update:model-value="chooseStructure"
+      />
+    </div>
+    <Transition name="step">
+      <div v-if="mandats.length" class="flex flex-col gap-2">
+        <label v-if="structureLabel" :for="selectId" :class="labelClass">{{ mandatPlaceholder }}</label>
+        <select
+          :id="selectId"
+          :value="mandatId ?? ''"
+          :class="selectClass"
+          :aria-label="structureLabel ? undefined : 'Mandat ou liste (facultatif)'"
+          @change="chooseMandat(($event.target as HTMLSelectElement).value)"
+        >
+          <option value="">{{ structureLabel ? 'Aucun' : mandatPlaceholder }}</option>
+          <option v-for="mandat in mandats" :key="mandat.id" :value="mandat.id">
+            {{ mandat.nom }}{{ mandat.elue ? ' (mandat)' : '' }}
+          </option>
+        </select>
+      </div>
+    </Transition>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import { TypeOrganisation, type Organisation } from '@/types'
 import OrganisationPicker from './OrganisationPicker.vue'
 import { childrenOf, indexById } from '@/utils/organisations'
@@ -41,12 +50,18 @@ const props = withDefaults(
     placeholder?: string
     inputClass?: string
     selectClass?: string
+    /** Avec un libellé : chaque champ a son titre au-dessus (page Ajouter) */
+    structureLabel?: string
+    labelClass?: string
   }>(),
-  { placeholder: 'Association ou club', inputClass: '', selectClass: '' },
+  { placeholder: 'Association ou club', inputClass: '', selectClass: '', structureLabel: '', labelClass: '' },
 )
 const emit = defineEmits<{ 'update:modelValue': [value: number | null] }>()
 
-const SUB_TYPES = [TypeOrganisation.MANDAT, TypeOrganisation.LISTE]
+const pickerId = `org-${useId()}`
+const selectId = `${pickerId}-mandat`
+
+const SUB_TYPES = [TypeOrganisation.MANDAT, TypeOrganisation.LISTE, TypeOrganisation.CREW]
 const isSub = (org: Organisation) => SUB_TYPES.includes(org.type)
 
 const structures = computed(() => props.organisations.filter((org) => !isSub(org)))
@@ -56,9 +71,11 @@ const mandatId = ref<number | null>(null)
 const mandats = computed(() =>
   structureId.value === null ? [] : childrenOf(structureId.value, props.organisations).filter(isSub),
 )
-const mandatPlaceholder = computed(() =>
-  mandats.value.every((m) => m.type === TypeOrganisation.LISTE) ? 'Liste (facultatif)' : 'Mandat (facultatif)',
-)
+const mandatPlaceholder = computed(() => {
+  if (mandats.value.every((m) => m.type === TypeOrganisation.LISTE)) return 'Liste (facultatif)'
+  if (mandats.value.every((m) => m.type === TypeOrganisation.CREW)) return 'Crew (facultatif)'
+  return 'Mandat (facultatif)'
+})
 
 // Valeur venue du parent (ex. son existant dans l'édition admin) → les deux champs
 watch(

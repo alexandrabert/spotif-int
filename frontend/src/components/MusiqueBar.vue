@@ -8,10 +8,14 @@
     @open="storemusic.toggleTrackButton(track, queue, source)"
   >
     <template #cover>
-      <!-- Musique en cours : petit égaliseur animé (figé en pause) -->
+      <!-- Musique en cours : cover assombrie, égaliseur blanc seulement pendant la lecture -->
       <Transition name="crossfade">
         <span v-if="isCurrent" class="absolute inset-0 rounded-xl bg-black/50 flex items-end justify-center gap-[3px] pb-3" aria-hidden="true">
-          <span v-for="bar in 3" :key="bar" class="eq-bar" :class="{ 'eq-bar--paused': !storemusic.isPlaying }" :style="{ animationDelay: `${bar * -0.25}s` }" />
+          <Transition name="crossfade">
+            <span v-if="storemusic.isPlaying" class="flex items-end gap-[3px]">
+              <span v-for="bar in 3" :key="bar" class="eq-bar" :style="{ animationDelay: `${bar * -0.25}s` }" />
+            </span>
+          </Transition>
         </span>
       </Transition>
     </template>
@@ -62,12 +66,9 @@ const isCurrent = computed(() => storemusic.currentTrack?.id === props.track.id)
   width: 4px;
   height: 18px;
   border-radius: 2px;
-  background: linear-gradient(to top, var(--color-bleu), var(--color-bleu-clair));
+  background: #fff;
   transform-origin: bottom;
   animation: eq 0.9s ease-in-out infinite alternate;
-}
-.eq-bar--paused {
-  animation-play-state: paused;
 }
 @keyframes eq {
   from { transform: scaleY(0.25); }

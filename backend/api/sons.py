@@ -94,7 +94,7 @@ def get_filtered_org_children_ids(session: Session, parent_id: int) -> list[int]
 
     ids: list[int] = [parent.id]
     for enfant in parent.enfants:
-        if enfant.id is not None and enfant.type in [TypeOrganisation.mandat, TypeOrganisation.liste]:
+        if enfant.id is not None and enfant.type in [TypeOrganisation.mandat, TypeOrganisation.liste, TypeOrganisation.crew]:
             ids.append(enfant.id)
             
     return ids
@@ -439,7 +439,9 @@ def update_son(
         if coerced_status == StatutMusique.VALIDEE and db_son.date_publication is None:
             db_son.date_publication = utc_now()  # première mise en ligne
 
+    # Remplacement du fichier (ex. meilleure qualité) : titre, dates, likes et vues ne changent pas.
     # Validation (format, taille, contenu) + nom unique ; erreur 413/415 sinon
+    old_audio = db_son.audio_url
     if audio_file is not None and audio_file.filename:
         db_son.audio_url = save_audio(audio_file)
         db_son.audio_normalise = False  # le nouveau fichier sera normalisé
@@ -455,6 +457,11 @@ def update_son(
     session.refresh(db_son)
     if old_cover != db_son.cover:
         delete_cover(old_cover)
+    # Ancien fichier effacé s'il n'est plus utilisé (jamais les sons de démo de media/seeds)
+    if old_audio and old_audio != db_son.audio_url and not session.exec(
+        select(Musique.id).where(Musique.audio_url == old_audio)
+    ).first():
+        delete_audio(old_audio)
     # Son validé avec seulement un lien YouTube : le MP3 est téléchargé maintenant
     schedule_download(db_son)
     return db_son

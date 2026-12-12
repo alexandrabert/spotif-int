@@ -56,7 +56,7 @@
         <span class="truncate">
           <!-- En recherche, le chemin complet aide à distinguer ; sinon l'indentation suffit -->
           <span v-if="query && parents" class="text-gris-clair">{{ parents }}{{ PATH_SEPARATOR }}</span>
-          <span :class="depth === 0 ? 'font-bold' : ''">{{ org.nom }}</span>
+          <span :class="isStructure(org) ? 'font-bold' : ''">{{ org.nom }}</span>
         </span>
         <span class="flex items-center gap-2">
           <OrganisationTags :organisation="org" />
@@ -70,7 +70,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 import { Check, ChevronDown, X } from 'lucide-vue-next'
-import type { Organisation } from '@/types'
+import { TypeOrganisation, type Organisation } from '@/types'
 import OrganisationTags from './OrganisationTags.vue'
 import { PATH_SEPARATOR, ancestors, flattenTree, indexById, normalize, orgPath } from '@/utils/organisations'
 
@@ -85,6 +85,9 @@ const props = withDefaults(
   { placeholder: 'Organisation', inputClass: '', id: undefined },
 )
 const emit = defineEmits<{ 'update:modelValue': [value: number | null] }>()
+
+// Associations et clubs en gras, mandats et listes en normal
+const isStructure = (org: Organisation) => org.type === TypeOrganisation.ASSOCIATION || org.type === TypeOrganisation.CLUB
 
 const listId = `org-list-${useId()}`
 const optionId = (orgId: number) => `${listId}-${orgId}`

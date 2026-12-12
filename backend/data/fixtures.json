@@ -43,10 +43,22 @@
       "lien": null,
       "logo": "/logos/bpm.png",
       "status": "public",
-      "parent_id": null,
+      "parent_id": 1,
       "date_creation": "2023-10-26T10:00:00Z",
       "date_suppression": null,
       "color": "black"
+    },
+    {
+      "id": 11,
+      "nom": "Absinthe",
+      "type": "club",
+      "lien": null,
+      "logo": "/logos/absinthe.svg",
+      "status": "public",
+      "parent_id": 1,
+      "date_creation": "2023-10-26T10:00:00Z",
+      "date_suppression": null,
+      "color": null
     },
     {
       "id": 4,
@@ -68,6 +80,7 @@
       "logo": "/logos/bda.png",
       "status": "public",
       "parent_id": null,
+      "elue": true,
       "date_creation": "2023-10-26T10:00:00Z",
       "date_suppression": null,
       "color": "#ff0000"
@@ -75,7 +88,7 @@
     {
       "id": 6,
       "nom": "Lycan",
-      "type": "liste",
+      "type": "mandat",
       "lien": null,
       "logo": "/logos/lycan.png",
       "status": "public",
@@ -99,12 +112,11 @@
     {
       "id": 8,
       "nom": "Irkall",
-      "type": "liste",
+      "type": "mandat",
       "lien": null,
       "logo": "/logos/irkall.svg",
       "status": "public",
       "parent_id": 1,
-      "elue": true,
       "date_creation": "2026-10-26T10:00:00Z",
       "date_suppression": null,
       "color": null
@@ -112,7 +124,7 @@
     {
       "id": 9,
       "nom": "Pinia Crewlada",
-      "type": "mandat",
+      "type": "crew",
       "lien": null,
       "logo": null,
       "status": "public",
@@ -124,7 +136,7 @@
     {
       "id": 10,
       "nom": "Crewba Libre",
-      "type": "mandat",
+      "type": "crew",
       "lien": null,
       "logo": null,
       "status": "public",

@@ -73,6 +73,7 @@ def _uploads_in_tmp(tmp_path, monkeypatch):
     """Les fichiers envoyés pendant les tests vont dans un dossier temporaire."""
     monkeypatch.setattr(uploads, "AUDIO_DIR", tmp_path / "audio")
     monkeypatch.setattr(uploads, "COVER_DIR", tmp_path / "covers")
+    monkeypatch.setattr(uploads, "LOGO_DIR", tmp_path / "logos")
     yield
 
 

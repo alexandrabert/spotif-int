@@ -22,6 +22,7 @@ class TypeOrganisation(str, Enum):
     club = "club"
     mandat = "mandat"
     liste = "liste"
+    crew = "crew"
 
 
 class StatutMusique(str, Enum):

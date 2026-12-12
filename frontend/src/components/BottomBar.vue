@@ -1,6 +1,6 @@
 <template>
   <!-- Nav mobile : visible uniquement sur les petits écrans (md:hidden) -->
-  <nav class="md:hidden pb-3 fixed bottom-0 left-0 w-full h-16 bg-fond border-t border-gris-fonce flex justify-around items-center px-4 z-50">
+  <nav class="md:hidden pb-3 fixed bottom-0 left-0 w-full h-17 bg-fond border-t border-gris-fonce flex justify-around items-center px-4 z-50">
     
     <router-link to="/accueil" class="bottom-bar__link">
       <Home 
