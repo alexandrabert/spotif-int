@@ -16,6 +16,11 @@ const featuredMusic2 = {
 // Musiques BDE et Listes (beaucoup de contenu, donc séparé)
 const musiquesBDE: MusicItem[] = [
   {
+    titre: "Nos Vieux Adorés",
+    auteur: "Volpe",
+    lien: "https://youtu.be/1ktm9ehfdCw",
+  },
+  {
     titre: "Carna'WEI - WEI Irkall 2026",
     auteur: "Irkall",
     lien: "https://youtu.be/9636XZtr9yU",
@@ -475,7 +480,7 @@ const categoriesData: CategoriesData = {
     musics: [
       {
         titre: "BDA pas RagINT",
-        auteur: "IcArt",
+        auteur: "BDA",
         lien: "https://youtu.be/f8zVmyi5_uI",
       },
       {
@@ -537,6 +542,11 @@ const categoriesData: CategoriesData = {
     link: null,
     displayName: "AbsINThe",
     musics: [
+      {
+        titre: "Destination Intronisation",
+        auteur: "Artisans",
+        lien: "https://youtu.be/rkwxLibDjAw?is=sINvdb7lezusf2CR",
+      },
       {
         titre: "VVP like U",
         auteur: "Artisans",
