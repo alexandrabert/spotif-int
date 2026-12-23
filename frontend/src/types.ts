@@ -29,7 +29,6 @@ export interface Organisation {
   lien: string | null;
   logo: string | null;
   status: StatutOrganisation;
-  elue?: boolean; // liste de campagne gagnante : tag « Mandat »
   parent_id: number | null;
   date_creation: string; // Date au format ISO (ex: "2023-10-26T10:00:00")
   date_suppression: string | null;
@@ -66,6 +65,7 @@ export interface Musique {
   uploader_id: number;
   liked: number;
   vues: number;
+  duree?: number | null; // secondes, mesurée une fois par le serveur
   date_creation: string;
   date_suppression: string | null;
 

@@ -80,7 +80,6 @@
       "logo": "/logos/bda.png",
       "status": "public",
       "parent_id": null,
-      "elue": true,
       "date_creation": "2023-10-26T10:00:00Z",
       "date_suppression": null,
       "color": "#ff0000"

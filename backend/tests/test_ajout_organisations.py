@@ -156,3 +156,24 @@ def test_migration_mandats_intv_en_crews(tmp_path, monkeypatch):
         types = dict(conn.exec_driver_sql("SELECT nom, type FROM organisation").fetchall())
     assert types["Pinia Crewlada"] == "crew"
     assert types["Bureau 2026"] == "mandat"  # les mandats des autres assos ne changent pas
+
+
+def test_mandat_du_bde_avec_logo_mais_pas_celui_d_un_club(client, admin_headers, cleanup):
+    cleanup.extend(["Liste gagnante", "Mandat de club"])
+    bde = {"nom": "Liste gagnante", "type": "mandat", "parent_id": str(org_id("BDE et Listes"))}
+    assert create(client, admin_headers, bde, ("logo.png", png(), "image/png")).status_code == 201
+    club = {"nom": "Mandat de club", "type": "mandat", "parent_id": str(org_id("BPM"))}
+    assert create(client, admin_headers, club, ("logo.png", png(), "image/png")).status_code == 400
+    assert create(client, admin_headers, club).status_code == 201
+
+
+def test_elire_une_liste(client, admin_headers, user_headers, cleanup):
+    cleanup.append("Liste candidate")
+    data = {"nom": "Liste candidate", "type": "liste", "parent_id": str(org_id("BDE et Listes"))}
+    liste = create(client, admin_headers, data).json()
+    assert client.post(f"/organisations/{liste['id']}/elire", headers=user_headers).status_code == 403
+    response = client.post(f"/organisations/{liste['id']}/elire", headers=admin_headers)
+    assert response.status_code == 200
+    assert response.json()["type"] == "mandat"
+    # Déjà élue (ou pas une liste) : refusé
+    assert client.post(f"/organisations/{liste['id']}/elire", headers=admin_headers).status_code == 400

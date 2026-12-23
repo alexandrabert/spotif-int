@@ -14,10 +14,14 @@ function org(id: number, nom: string, type: T, parent_id: number | null = null):
 const ORGS = [
   org(1, 'BDE et Listes', T.ASSOCIATION),
   org(2, 'INTv', T.CLUB, 1),
+  org(3, 'BPM', T.CLUB, 1),
   org(4, 'ASINT', T.ASSOCIATION),
+  org(5, 'MiNET', T.ASSOCIATION),
   org(8, 'Irkall', T.LISTE, 1),
   org(9, 'Pinia Crewlada', T.CREW, 2),
+  org(12, 'Mandat MiNET', T.MANDAT, 5),
 ]
+const byName = (nom: string) => ORGS.find((o) => o.nom === nom)!
 
 let root: HTMLElement
 let unmount = () => {}
@@ -31,10 +35,10 @@ const flush = async () => {
   await nextTick()
 }
 
-async function mountForm() {
+async function mountForm(parent: Organisation | null = null) {
   root = document.createElement('div')
   document.body.appendChild(root)
-  const app = createApp(OrganisationForm, { organisations: ORGS })
+  const app = createApp(OrganisationForm, { organisations: ORGS, parent })
   app.mount(root)
   unmount = () => app.unmount()
   await flush()
@@ -52,40 +56,58 @@ const typeSelect = () => root.querySelector<HTMLSelectElement>('select')!
 const options = () => [...typeSelect().options].map((o) => o.value)
 const hasLogoField = () => root.textContent!.includes('Ajouter un logo')
 
-describe("formulaire d'ajout d'organisation", () => {
-  it('propose asso ou club sans parent, avec logo', async () => {
+describe('formulaire de la modération : assos et clubs', () => {
+  it('sans parent : asso ou club, avec logo', async () => {
     await mountForm()
     expect(options()).toEqual([T.ASSOCIATION, T.CLUB])
     expect(hasLogoField()).toBe(true)
   })
 
-  it('sous le BDE : liste par défaut, avec logo', async () => {
+  it('rattaché à une asso : seulement un club', async () => {
     await mountForm()
     await chooseParent('BDE et Listes')
+    expect(options()).toEqual([T.CLUB])
+    expect(hasLogoField()).toBe(true)
+  })
+
+  it('seules les assos peuvent être parentes', async () => {
+    await mountForm()
+    root.querySelector<HTMLInputElement>('[role="combobox"]')!.dispatchEvent(new Event('focus'))
+    await flush()
+    const noms = [...root.querySelectorAll('[role="option"]')].map((li) => li.textContent)
+    expect(noms.some((n) => n?.includes('INTv') || n?.includes('Irkall'))).toBe(false)
+  })
+})
+
+describe("formulaire de la page d'une asso / d'un club", () => {
+  it('BDE : liste de campagne par défaut, avec logo, sans choix du parent', async () => {
+    await mountForm(byName('BDE et Listes'))
+    expect(root.querySelector('[role="combobox"]')).toBeNull()
+    expect(options()).toEqual([T.LISTE, T.MANDAT])
     expect(typeSelect().value).toBe(T.LISTE)
     expect(hasLogoField()).toBe(true)
   })
 
-  it("sous INTv : crew par défaut, sans logo", async () => {
-    await mountForm()
-    await chooseParent('INTv')
+  it('ASINT (rien encore) : liste par défaut ; MiNET (que des mandats) : mandat', async () => {
+    await mountForm(byName('ASINT'))
+    expect(typeSelect().value).toBe(T.LISTE)
+    unmount()
+    root.remove()
+    await mountForm(byName('MiNET'))
+    expect(typeSelect().value).toBe(T.MANDAT)
+    expect(hasLogoField()).toBe(true)
+  })
+
+  it('INTv : crew par défaut, sans logo', async () => {
+    await mountForm(byName('INTv'))
     expect(options()).toEqual([T.CREW, T.MANDAT])
     expect(typeSelect().value).toBe(T.CREW)
     expect(hasLogoField()).toBe(false)
   })
 
-  it('sous une autre asso : mandat par défaut, sans logo', async () => {
-    await mountForm()
-    await chooseParent('ASINT')
+  it('autre club : mandat, sans logo', async () => {
+    await mountForm(byName('BPM'))
     expect(typeSelect().value).toBe(T.MANDAT)
     expect(hasLogoField()).toBe(false)
-  })
-
-  it('seuls les assos et clubs peuvent être parents', async () => {
-    await mountForm()
-    root.querySelector<HTMLInputElement>('[role="combobox"]')!.dispatchEvent(new Event('focus'))
-    await flush()
-    const noms = [...root.querySelectorAll('[role="option"]')].map((li) => li.textContent)
-    expect(noms.some((n) => n?.includes('Irkall') || n?.includes('Pinia'))).toBe(false)
   })
 })

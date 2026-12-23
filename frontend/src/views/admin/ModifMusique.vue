@@ -1,7 +1,7 @@
 <template>
   <div class="p-8 md:p-12">
     <header class="flex items-center gap-4 my-5">
-      <BackButton fallback="/profil/moderation" />
+      <BackButton fallback="/moderation" />
       <div v-if="!track" class="skeleton h-8 w-2/3" />
       <h1 v-else class="page-title page-title--section truncate">Modifier : {{ track.titre }}</h1>
     </header>
@@ -14,7 +14,7 @@
       </button>
 
       <!-- 1. Statut (les vedettes sont automatiques : la dernière musique publiée) -->
-      <section class="bg-surface p-5 rounded-[2rem] flex flex-col gap-4">
+      <section class="bg-surface p-5 rounded-xl flex flex-col gap-4">
         <h2 class="page-title page-title--subsection">Publication&nbsp;:</h2>
         <label class="flex flex-col gap-2">
           <span class="txt-s font-bold text-gris-clair">Statut</span>
@@ -28,7 +28,7 @@
       </section>
 
       <!-- 2. Informations -->
-      <section class="bg-surface p-5 rounded-[2rem] flex flex-col gap-4">
+      <section class="bg-surface p-5 rounded-xl flex flex-col gap-4">
         <h2 class="page-title page-title--subsection">Informations&nbsp;:</h2>
         <label class="flex flex-col gap-2">
           <span class="txt-s font-bold text-gris-clair">Titre</span>
@@ -47,7 +47,7 @@
       </section>
 
       <!-- 3. Fichiers -->
-      <section class="bg-surface p-5 rounded-[2rem] flex flex-col gap-6">
+      <section class="bg-surface p-5 rounded-xl flex flex-col gap-6">
         <h2 class="page-title page-title--subsection">Fichiers&nbsp;:</h2>
 
         <div class="flex flex-col gap-2">
@@ -108,7 +108,7 @@
       </section>
 
       <!-- 4. Statistiques -->
-      <section class="bg-surface p-5 rounded-[2rem] flex flex-col gap-4">
+      <section class="bg-surface p-5 rounded-xl flex flex-col gap-4">
         <h2 class="page-title page-title--subsection">Statistiques&nbsp;:</h2>
         <div class="grid grid-cols-2 gap-4">
           <label class="flex flex-col gap-2">
@@ -123,7 +123,7 @@
       </section>
 
       <!-- 5. Zone dangereuse -->
-      <section class="bg-rouge/10 p-5 rounded-[2rem] border border-rouge/30 flex flex-col sm:flex-row sm:items-center gap-4">
+      <section class="bg-rouge/10 p-5 rounded-xl border border-rouge/30 flex flex-col sm:flex-row sm:items-center gap-4">
         <div class="flex-1">
           <h2 class="page-title page-title--subsection text-rouge">Supprimer la musique&nbsp;:</h2>
           <p class="txt-s text-gris-clair mt-1">
@@ -247,7 +247,7 @@ onMounted(async () => {
     track.value = foundTrack
     editData.value = normalizeTrackData(foundTrack)
   } else {
-    router.push('/profil/moderation')
+    router.push('/moderation')
   }
 })
 
@@ -306,7 +306,9 @@ async function deleteTrack() {
   try {
     const res = await apiFetch(`/sons/${track.value.id}`, { method: 'DELETE' })
     if (!res.ok && res.status !== 404) throw new Error(`Erreur ${res.status}`)
-    router.push('/profil/moderation')
+    // Retour là d'où l'on vient (modération ou catalogue), à l'endroit quitté
+    if (window.history.state?.back) router.back()
+    else router.push('/moderation')
   } catch (error) {
     console.error(error)
     errorDialog('La suppression a échoué, réessaie plus tard.')

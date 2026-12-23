@@ -16,11 +16,22 @@
 
     <!-- 3. ZONE CENTRALE (Scrollable) -->
     <!-- Place de la barre de défilement toujours réservée : pas de décalage entre pages longues et courtes -->
-    <main ref="mainEl" class="flex-1 h-full overflow-y-auto [scrollbar-gutter:stable] relative md:pb-0" :class="mobileBottomSpace">
+    <main ref="mainEl" class="flex-1 h-full overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable] relative md:pb-0" :class="mobileBottomSpace">
       <router-view v-slot="{ Component, route: current }">
-        <!-- Fondu léger entre les pages ; on revient en haut de la nouvelle page -->
-        <Transition name="page" mode="out-in" @after-leave="scrollToTop">
-          <component :is="Component" :key="pageKey(current)" />
+        <!-- Fondu léger entre les pages ; dans la modération, la sous-page glisse par-dessus depuis la droite -->
+        <Transition
+          :name="pageTransition"
+          :mode="pageTransition === 'page' ? 'out-in' : undefined"
+          @before-enter="onPageBeforeEnter"
+          @enter="onPageEnter"
+          @after-enter="onPageAfterEnter"
+          @before-leave="onPageBeforeLeave"
+          @after-leave="onPageAfterLeave"
+        >
+          <!-- Modération et catalogue gardés en mémoire : au retour, on les retrouve à l'endroit quitté -->
+          <KeepAlive :include="keptPages">
+            <component :is="Component" :key="pageKey(current)" />
+          </KeepAlive>
         </Transition>
       </router-view>
     </main>
@@ -64,7 +75,7 @@ import LecteurComplet from './components/LecteurComplet.vue'
 import MiniPlayerMobile from './components/MiniPlayerMobile.vue'
 import SplashScreen from './components/SplashScreen.vue'
 import ConfirmDialog from './components/ui/ConfirmDialog.vue'
-import type { RouteLocationNormalizedLoaded } from 'vue-router'
+import { useRouter, type RouteLocationNormalizedLoaded } from 'vue-router'
 const musicStore = musicState()
 
 const isMobile = ref(false)
@@ -74,10 +85,56 @@ const mainEl = ref<HTMLElement | null>(null)
 function scrollToTop() {
   mainEl.value?.scrollTo({ top: 0 })
 }
-// Une sous-route « calque » (ex. /profil/moderation) garde la page du dessous : même clé
 function pageKey(route: RouteLocationNormalizedLoaded) {
   return `${route.matched[0]?.path ?? route.path}|${JSON.stringify(route.params)}`
 }
+// Modération : une page plus profonde (meta.depth) glisse par-dessus depuis la droite,
+// et repart vers la droite au retour. Les deux pages sont visibles pendant le glissement.
+const pageTransition = ref<'page' | 'slide-over' | 'slide-back'>('page')
+const router = useRouter()
+// Pages gardées en mémoire tant qu'on reste dans la modération (vidées en la quittant)
+const KEPT_IN_MODERATION = ['Moderation', 'CatalogueModeration']
+const keptPages = computed(() => (router.currentRoute.value.path.startsWith('/moderation') ? KEPT_IN_MODERATION : []))
+// Position de défilement de chaque page quittée, pour y revenir au retour
+const savedScroll = new Map<string, number>()
+let returnScroll = 0
+router.beforeEach((to, from) => {
+  savedScroll.set(from.fullPath, mainEl.value?.scrollTop ?? 0)
+  returnScroll = savedScroll.get(to.fullPath) ?? 0
+  const depth = (r: typeof to) => Number(r.meta.depth ?? 0)
+  if (!from.matched.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) pageTransition.value = 'page'
+  else if (depth(to) > depth(from)) pageTransition.value = 'slide-over'
+  else if (depth(to) < depth(from)) pageTransition.value = 'slide-back'
+  else pageTransition.value = 'page'
+})
+// La page qui glisse est posée par-dessus, à la hauteur où l'on est dans la page du dessous
+function onPageBeforeEnter(el: Element) {
+  if (pageTransition.value === 'slide-over') (el as HTMLElement).style.top = `${mainEl.value?.scrollTop ?? 0}px`
+}
+function onPageAfterEnter(el: Element) {
+  if (pageTransition.value !== 'slide-over') return
+  ;(el as HTMLElement).style.top = ''
+  scrollToTop()
+}
+// Au retour, la page qui repart garde sa position à l'écran, et celle du dessous
+// réapparaît à l'endroit où on l'avait quittée
+let leaving: { el: HTMLElement; scroll: number } | null = null
+function onPageBeforeLeave(el: Element) {
+  if (pageTransition.value !== 'slide-back') return
+  const scroll = mainEl.value?.scrollTop ?? 0
+  leaving = { el: el as HTMLElement, scroll }
+  leaving.el.style.top = `${-scroll}px`
+}
+function onPageEnter() {
+  if (pageTransition.value !== 'slide-back' || !mainEl.value) return
+  mainEl.value.scrollTop = returnScroll // la page du dessous est en place : on peut y défiler
+  if (leaving) leaving.el.style.top = `${mainEl.value.scrollTop - leaving.scroll}px`
+  leaving = null
+}
+function onPageAfterLeave() {
+  if (pageTransition.value === 'page') scrollToTop()
+}
+
 // Sur mobile, place libre en bas : barre de navigation, plus le mini-lecteur s'il est affiché
 const mobileBottomSpace = computed(() => (musicStore.currentTrack ? 'pb-[10rem]' : 'pb-[5rem]'))
 
@@ -185,6 +242,33 @@ onBeforeUnmount(() => {
 .page-enter-from,
 .page-leave-to {
   opacity: 0;
+}
+
+/* --- MODÉRATION : la sous-page recouvre la page de droite à gauche --- */
+.slide-over-enter-active,
+.slide-back-leave-active {
+  position: absolute;
+  left: 0;
+  right: 0;
+  min-height: 100%;
+  z-index: 2;
+  background: var(--color-fond);
+  box-shadow: -12px 0 32px rgb(0 0 0 / 0.45);
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.slide-over-enter-from,
+.slide-back-leave-to {
+  transform: translateX(100%);
+}
+/* La page du dessous recule légèrement et s'assombrit */
+.slide-over-leave-active,
+.slide-back-enter-active {
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.38s ease;
+}
+.slide-over-leave-to,
+.slide-back-enter-from {
+  transform: translateX(-12%);
+  opacity: 0.5;
 }
 
 /* --- TRANSITION LECTEUR PLEIN ÉCRAN --- */

@@ -16,7 +16,7 @@ from models.models import (
     User,
 )
 from services import uploads
-from services.organisations import TYPES_WITH_LOGO, HierarchyError, check_hierarchy
+from services.organisations import HierarchyError, can_have_logo, check_hierarchy
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/organisations", tags=["Organisations"])
@@ -140,20 +140,22 @@ def get_organisations_pour_formulaire(session: Session = Depends(get_session)):
     return session.exec(statement).all()
 
 
+_NO_LOGO = "Un(e) {} de club n'a pas de logo : celui de son parent s'affiche"
+
+
 @router.post("", response_model=Organisation, status_code=201)
 def create_organisation(
     nom: str = Form(..., min_length=2, max_length=60),
     type: TypeOrganisation = Form(...),
     parent_id: int | None = Form(None),
     lien: str | None = Form(None, max_length=300),
-    elue: bool = Form(False),
     logo_file: UploadFile | None = File(None),
     session: Session = Depends(get_session),
     _admin: User = Depends(require_admin),
 ):
     """
     Ajoute une organisation (admin) : asso, club, liste, mandat ou crew, avec son parent.
-    Seuls les assos, clubs et listes ont un logo ; mandats et crews affichent celui de leur parent.
+    Mandats de club et crews n'ont pas de logo : celui de leur parent s'affiche.
     """
     nom = nom.strip()
     if len(nom) < 2:
@@ -171,15 +173,15 @@ def create_organisation(
     if lien and not lien.startswith(("https://", "http://")):
         raise HTTPException(status_code=422, detail="Le lien doit commencer par https://")
 
-    org = Organisation(nom=nom, type=type, parent_id=parent_id, lien=lien, elue=elue)
+    org = Organisation(nom=nom, type=type, parent_id=parent_id, lien=lien)
     try:
         check_hierarchy(org, parent)
     except HierarchyError as error:
         raise HTTPException(status_code=400, detail=str(error))
 
     if logo_file is not None and logo_file.filename:
-        if type not in TYPES_WITH_LOGO:
-            raise HTTPException(status_code=400, detail=f"Un(e) {type.value} n'a pas de logo : celui de son parent s'affiche")
+        if not can_have_logo(type, parent.type if parent else None):
+            raise HTTPException(status_code=400, detail=_NO_LOGO.format(type.value))
         org.logo = uploads.save_logo(logo_file)
 
     session.add(org)
@@ -199,14 +201,33 @@ def replace_logo(
     org = session.get(Organisation, org_id)
     if org is None or org.date_suppression is not None:
         raise HTTPException(status_code=404, detail="Organisation introuvable")
-    if org.type not in TYPES_WITH_LOGO:
-        raise HTTPException(status_code=400, detail=f"Un(e) {org.type.value} n'a pas de logo : celui de son parent s'affiche")
+    if not can_have_logo(org.type, org.parent.type if org.parent else None):
+        raise HTTPException(status_code=400, detail=_NO_LOGO.format(org.type.value))
     old_logo = org.logo
     org.logo = uploads.save_logo(logo_file)
     session.add(org)
     session.commit()
     session.refresh(org)
     uploads.delete_logo(old_logo)
+    return org
+
+
+@router.post("/{org_id}/elire", response_model=Organisation)
+def elire_liste(
+    org_id: int,
+    session: Session = Depends(get_session),
+    _admin: User = Depends(require_admin),
+):
+    """Après l'élection : la liste gagnante devient le mandat de son asso (elle garde son nom, son logo et ses sons)."""
+    org = session.get(Organisation, org_id)
+    if org is None or org.date_suppression is not None:
+        raise HTTPException(status_code=404, detail="Organisation introuvable")
+    if org.type != TypeOrganisation.liste:
+        raise HTTPException(status_code=400, detail="Seule une liste de campagne peut être élue")
+    org.type = TypeOrganisation.mandat
+    session.add(org)
+    session.commit()
+    session.refresh(org)
     return org
 
 

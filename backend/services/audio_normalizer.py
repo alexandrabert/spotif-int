@@ -32,6 +32,19 @@ def _loudnorm(extra: str = "") -> str:
     return f"loudnorm=I={TARGET_I}:TP={TARGET_TP}:LRA={TARGET_LRA}{extra}"
 
 
+def probe_duration(path: Path) -> float | None:
+    """Durée du son en secondes (lecture de l'en-tête par ffprobe, rapide) ; None si illisible."""
+    try:
+        result = subprocess.run(
+            ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)],
+            capture_output=True, text=True, timeout=30, check=False,
+        )
+        duration = float(result.stdout.strip())
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return None
+    return round(duration, 2) if duration > 0 else None
+
+
 def measure(path: Path) -> dict[str, str] | None:
     """Mesure le volume ; None si le fichier est silencieux (rien à corriger)."""
     result = subprocess.run(

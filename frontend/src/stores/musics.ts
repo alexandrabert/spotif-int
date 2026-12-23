@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import type { Musique } from '@/types'
 import { apihost } from '@/utils/api'
+import { beginListen, cancelListen, finishListen } from '@/utils/listens'
 
 export const musicState = defineStore('musicstate', () => {
     // --- ÉTAT AUDIO ---
@@ -52,9 +53,20 @@ export const musicState = defineStore('musicstate', () => {
     audio.ontimeupdate = () => {
         if (!frame) syncTime()
     }
+    // Vue : le ticket d'écoute est demandé quand le son démarre vraiment (pas au simple chargement)
+    let listenPending = false
+    const setVues = (trackId: number, vues: number) => {
+        for (const track of [currentTrack.value, ...queue.value]) {
+            if (track?.id === trackId) track.vues = vues
+        }
+    }
     audio.onplaying = () => {
         isPlaying.value = true
         failuresInARow = 0
+        if (listenPending && currentTrack.value) {
+            listenPending = false
+            beginListen(currentTrack.value)
+        }
         cancelAnimationFrame(frame)
         frame = requestAnimationFrame(followPlayback)
     }
@@ -89,10 +101,18 @@ export const musicState = defineStore('musicstate', () => {
         skipUnplayable('Cette musique est illisible, passage à la suivante.')
     }
     audio.onloadedmetadata = () => {
-        duration.value = audio.duration
+        // Durée mesurée une fois par le serveur ; celle du fichier seulement si elle manque encore
+        duration.value = currentTrack.value?.duree || audio.duration
     }
     audio.onended = () => {
+        const finished = currentTrack.value
+        if (finished) {
+            finishListen(finished).then((vues) => {
+                if (vues !== null) setVues(finished.id, vues)
+            })
+        }
         if (repeatMode.value === 'one') {
+            listenPending = true // chaque écoute en boucle est une nouvelle écoute
             audio.currentTime = 0
             safePlay()
             return
@@ -247,6 +267,8 @@ export const musicState = defineStore('musicstate', () => {
     const openAndPlayTrack = (track: Musique, openFull = true) => {
         clearTimeout(skipTimer)
         playbackError.value = ''
+        cancelListen() // la musique précédente n'est pas allée au bout
+        listenPending = false
         const audioPath = buildAudioSource(track)
         if (!audioPath) {
             currentTrack.value = track
@@ -259,6 +281,8 @@ export const musicState = defineStore('musicstate', () => {
         }
 
         currentTrack.value = track
+        duration.value = track.duree ?? 0
+        listenPending = true
         audio.src = audioPath
         safePlay()
         isPlaying.value = true

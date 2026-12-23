@@ -34,6 +34,15 @@ export const TYPE_LABELS: Record<TypeOrganisation, string> = {
 
 export const PATH_SEPARATOR = ' › '
 
+/**
+ * Mêmes règles que le backend (services/organisations.py) : assos, clubs, listes et mandats d'asso
+ * (listes élues) ont un logo ; les mandats de club et les crews affichent celui de leur parent.
+ */
+export function canHaveLogo(type: TypeOrganisation, parentType: TypeOrganisation | null): boolean {
+  if (type === TypeOrganisation.MANDAT) return parentType === TypeOrganisation.ASSOCIATION
+  return type !== TypeOrganisation.CREW
+}
+
 // Organisations publiques (même sans son), chargées une seule fois par session
 let allCache: Promise<Organisation[]> | null = null
 
@@ -72,13 +81,12 @@ export function orgPath(org: Organisation, byId: Map<number, Organisation>): str
   return [...ancestors(org, byId), org].map((o) => o.nom).join(PATH_SEPARATOR)
 }
 
-// Ordre des sous-organisations : clubs, mandats, puis listes (gagnante d'abord, puis la plus récente)
+// Ordre des sous-organisations : clubs, mandats (le plus récent d'abord), puis listes de campagne
 const TYPE_ORDER = [TypeOrganisation.ASSOCIATION, TypeOrganisation.CLUB, TypeOrganisation.MANDAT, TypeOrganisation.LISTE, TypeOrganisation.CREW]
 
 export function compareSiblings(a: Organisation, b: Organisation): number {
   return (
     TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type) ||
-    Number(Boolean(b.elue)) - Number(Boolean(a.elue)) ||
     (a.type === TypeOrganisation.CLUB ? 0 : b.date_creation.localeCompare(a.date_creation)) ||
     a.nom.localeCompare(b.nom, 'fr')
   )

@@ -19,6 +19,11 @@ def org_id(type_: TypeOrganisation, index: int = 0) -> int:
         return orgs[index].id  # type: ignore[return-value]
 
 
+def org_named(nom: str) -> int:
+    with Session(db.engine) as session:
+        return session.exec(select(Organisation.id).where(Organisation.nom == nom)).one()  # type: ignore[return-value]
+
+
 @pytest.fixture
 def publish():
     """Publie des musiques de test (de la plus ancienne à la plus récente) et les retire ensuite."""
@@ -60,8 +65,14 @@ def test_la_derniere_musique_publiee_est_en_vedette(client, publish):
 
 
 def test_deux_musiques_de_listes_a_la_suite_sont_toutes_les_deux_en_vedette(client, publish):
-    avant, derniere = publish(org_id(TypeOrganisation.liste, 0), org_id(TypeOrganisation.liste, 1))
+    avant, derniere = publish(org_named("Hypnøs"), org_named("Irkall"))
     assert ids(client, "/sons/vedettes") == [derniere, avant]
+
+
+def test_les_mandats_de_club_ne_comptent_pas_comme_des_listes(client, publish):
+    """Le crew d'INTv a un mandat annuel, mais pas de campagne : une seule vedette."""
+    _, derniere = publish(org_named("Pinia Crewlada"), org_named("Irkall"))
+    assert [m["id"] for m in client.get("/sons/vedettes").json()] == [derniere]
 
 
 def test_une_seule_vedette_si_la_precedente_n_est_pas_une_liste(client, publish):
@@ -75,7 +86,7 @@ def test_une_seule_vedette_si_la_derniere_n_est_pas_une_liste(client, publish):
 
 
 def test_les_vedettes_ne_sont_pas_dans_les_derniers_ajouts(client, publish):
-    avant, derniere = publish(org_id(TypeOrganisation.liste, 0), org_id(TypeOrganisation.liste, 1))
+    avant, derniere = publish(org_named("Hypnøs"), org_named("Irkall"))
     recent = ids(client, "/sons/recent")
     assert avant not in recent and derniere not in recent
     assert len(recent) == 7

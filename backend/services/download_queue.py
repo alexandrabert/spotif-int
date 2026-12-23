@@ -25,7 +25,7 @@ from sqlmodel import Session, col, select
 from models.models import Musique, StatutMusique
 from services import uploads
 from services.audio_dowloader import DOWNLOAD_DIR, download_audio
-from services.audio_normalizer import normalize_to_mp3
+from services.audio_normalizer import normalize_to_mp3, probe_duration
 from services.links import is_downloadable_link
 
 logger = logging.getLogger(__name__)
@@ -84,6 +84,21 @@ def _local_audio_path(audio_url: str) -> Path | None:
     return path if path.is_file() else None
 
 
+def ensure_duration(session: Session, musique: Musique) -> float | None:
+    """Durée du son, mesurée une seule fois (puis lue en base). None si pas de fichier local."""
+    if musique.duree:
+        return musique.duree
+    path = _local_audio_path(musique.audio_url or "")
+    if path is None:
+        return None
+    duration = probe_duration(path)
+    if duration:
+        musique.duree = duration
+        session.add(musique)
+        session.commit()
+    return duration
+
+
 def _normalize(session: Session, musique_id: int) -> None:
     musique = session.get(Musique, musique_id)
     if musique is None or not needs_normalize(musique):
@@ -106,6 +121,7 @@ def _normalize(session: Session, musique_id: int) -> None:
         return
     if changed:
         musique.audio_url = f"media/uploads/audio/{destination.name}"
+        musique.duree = probe_duration(destination)  # le fichier vient d'être écrit : on en profite
     musique.audio_normalise = True  # silencieux : rien à corriger, on ne réessaie pas
     session.add(musique)
     session.commit()
@@ -150,6 +166,7 @@ def _download_step(session: Session, musique: Musique) -> None:
         return
     current.audio_url = f"media/uploads/audio/{filename}"
     current.audio_normalise = False  # nouveau fichier : volume à normaliser
+    current.duree = None  # et durée à mesurer
     session.add(current)
     session.commit()
     logger.info("MP3 téléchargé pour le son %s", musique_id)
@@ -195,6 +212,23 @@ def schedule_missing_downloads() -> None:
         ).all()
         for track in tracks:
             schedule_download(track)
+    _executor.submit(_fill_missing_durations)
+
+
+def _fill_missing_durations() -> None:
+    """Sons existants sans durée (ajoutés avant la mesure) : mesurés une fois, en arrière-plan."""
+    from core.db import engine
+
+    try:
+        with Session(engine) as session:
+            tracks = session.exec(
+                select(Musique).where(col(Musique.duree).is_(None), col(Musique.date_suppression).is_(None))
+            ).all()
+            for track in tracks:
+                if not needs_normalize(track):  # sinon la normalisation s'en charge
+                    ensure_duration(session, track)
+    except Exception as exc:  # noqa: BLE001 (tâche de fond : jamais d'arrêt du serveur)
+        logger.warning("Mesure des durées impossible : %s", exc)
 
 
 def shutdown() -> None:

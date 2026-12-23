@@ -1,6 +1,13 @@
-<!-- src/views/admin/Moderation.vue -->
+<!-- src/views/admin/Moderation.vue : page plein écran (les sous-pages glissent par-dessus depuis la droite) -->
 <template>
-  <div class="flex flex-col gap-10">
+  <div class="p-8 md:p-12 flex flex-col gap-10">
+    <header class="flex items-center gap-4 mt-5">
+      <BackButton fallback="/profil" />
+      <div class="page-heading">
+        <ShieldCheckIcon class="page-heading__icon page-heading__icon--gradient" />
+        <h1 class="page-title page-title--section">Modération&nbsp;:</h1>
+      </div>
+    </header>
     <p v-if="saveStatusMessage" class="txt-s text-white bg-vert rounded-xl px-4 py-2 self-start" role="status">{{ saveStatusMessage }}</p>
 
     <!-- NOTIFICATIONS (rappels annuels : logos des listes, INTv...) -->
@@ -111,33 +118,33 @@
 
     <!-- CATALOGUE COMPLET -->
     <section>
-      <h2 class="page-title page-title--subsection mb-4">Catalogue complet&nbsp;:</h2>
-      <Skeletons v-if="loadingTracks" variant="musique" :count="6" />
+      <div class="flex items-center gap-2 mb-4">
+        <h2 class="page-title page-title--subsection">Catalogue complet&nbsp;:</h2>
+        <button type="button" class="btn-secondary ml-auto" @click="router.push('/moderation/catalogue')">
+          <ListMusicIcon class="w-4 h-4" aria-hidden="true" /> Voir les musiques
+        </button>
+      </div>
+      <Skeletons v-if="loadingTracks" variant="musique" :count="CATALOGUE_PREVIEW" />
       <EmptyState v-else-if="allTracks.length === 0" title="Aucune musique pour le moment" />
-      <TransitionGroup v-else name="row" tag="div" class="relative flex flex-col gap-2">
-        <div v-for="track in allTracks" :key="track.id" class="bg-surface p-3 rounded-[1.5rem]">
-          <MusiqueLigne :track="track" compact>
-            <template #subtitle>
-              <span class="inline-block w-2 h-2 rounded-full mr-1.5 align-middle" :class="STATUS_DOT[track.status] ?? 'bg-gris'" :title="STATUS_TEXT[track.status]" />
-              {{ getNomByOrgId(track.organisation_id) }}
-            </template>
-            <button class="btn-icon p-1.5 text-blanc" :aria-label="`Modifier ${track.titre}`" @click="editTrack(track)">
-              <EditIcon class="w-[21px] h-[21px]" />
-            </button>
-          </MusiqueLigne>
-        </div>
-      </TransitionGroup>
+      
     </section>
 
-    <!-- CLUBS & ASSOS -->
+    <!-- CLUBS & ASSOS (leurs listes, mandats et logos : sur leur page) -->
     <section>
-      <div class="flex flex-wrap items-center gap-3 mb-4">
+      <div class="flex items-center gap-2 mb-4">
         <h2 class="page-title page-title--subsection">Clubs & Assos&nbsp;:</h2>
         <button v-if="!showOrgForm" class="btn-secondary ml-auto" @click="showOrgForm = true">
           <PlusIcon class="w-4 h-4" aria-hidden="true" /> Ajouter
         </button>
-        <button class="btn-primary" :class="showOrgForm ? 'ml-auto' : ''" :disabled="!hasOrganisationChanges" @click="saveOrganisationVisibility">
-          Sauvegarder
+        <button
+          class="btn-primary px-3"
+          :class="showOrgForm ? 'ml-auto' : ''"
+          :disabled="!hasOrganisationChanges"
+          aria-label="Sauvegarder la visibilité"
+          title="Sauvegarder"
+          @click="saveOrganisationVisibility"
+        >
+          <SaveIcon class="w-5 h-5" aria-hidden="true" />
         </button>
       </div>
       <Transition name="step">
@@ -149,58 +156,58 @@
           @cancel="showOrgForm = false"
         />
       </Transition>
-      <Skeletons v-if="loadingOrgs" variant="musique" :count="4" />
-      <div v-else class="flex flex-col gap-2">
-        <div
-          v-for="{ org, depth } in orgTree"
-          :key="org.id"
-          class="flex items-center justify-between gap-3 bg-surface p-3 px-4 rounded-[1.5rem]"
-          :style="{ marginLeft: `${depth * 0}rem` }"
-        >
-          <div class="flex items-center gap-3 min-w-0">
-            <!-- Logo : cliquable pour le changer (assos, clubs et listes seulement) -->
-            <button
-              v-if="hasOwnLogo(org)"
-              type="button"
-              class="relative shrink-0 rounded-xl group"
-              :aria-label="`Changer le logo de ${org.nom}`"
-              :disabled="busyLogoId === org.id"
-              @click="pickLogoFor(org)"
-            >
-              <OrgLogo :src="org.logo" class="w-12 h-12 object-contain" :class="org.status === STATUS_HIDDEN ? 'opacity-50' : ''" />
-              <span class="absolute -bottom-1 -right-1 bg-gris-fonce rounded-full p-1">
-                <EditIcon class="w-3 h-3" aria-hidden="true" />
-              </span>
-            </button>
-            <span v-else class="w-12 shrink-0" aria-hidden="true" />
-            <span class="font-bold txt-m truncate" :class="org.status === STATUS_HIDDEN ? 'text-gris-clair line-through' : 'text-white'">{{ org.nom }}</span>
-            <OrganisationTags :organisation="org" />
+      <Skeletons v-if="loadingOrgs" variant="carte" :count="8" />
+      <div v-else class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div v-for="org in structures" :key="org.id" class="flex flex-col gap-2 min-w-0">
+          <!-- Même carré que la page Catégories : logo centré -->
+          <div class="w-full aspect-square rounded-xl bg-surface flex items-center justify-center p-5 md:p-8 shadow-lg">
+            <OrgLogo
+              :src="org.logo"
+              :alt="org.nom"
+              class="w-full h-full object-contain transition-opacity"
+              :class="org.status === STATUS_HIDDEN ? 'opacity-30' : ''"
+            />
           </div>
-          <button
-            class="btn shrink-0"
-            :class="org.status === STATUS_HIDDEN ? 'bg-rouge/20 text-rouge' : 'bg-vert text-white'"
-            @click="toggleOrganisationVisibility(org.id)"
-          >
-            {{ org.status === STATUS_HIDDEN ? 'Masquée' : 'Affichée' }}
-          </button>
+          <div class="flex items-center gap-1 min-w-0">
+            <span class="flex-1 font-bold txt-s truncate" :class="org.status === STATUS_HIDDEN ? 'text-gris-clair line-through' : 'text-white'">
+              {{ org.nom }}
+            </span>
+            <button
+              class="btn-icon p-1.5 text-blanc shrink-0"
+              :aria-label="`Gérer ${org.nom} (logo, listes, mandats)`"
+              @click="router.push(`/moderation/organisation/${org.id}`)"
+            >
+              <EditIcon class="w-5 h-5" />
+            </button>
+            <button
+              class="btn-icon p-1.5 shrink-0"
+              :class="org.status === STATUS_HIDDEN ? 'text-rouge' : 'text-blanc'"
+              :aria-label="org.status === STATUS_HIDDEN ? `Afficher ${org.nom}` : `Masquer ${org.nom}`"
+              :aria-pressed="org.status !== STATUS_HIDDEN"
+              @click="toggleOrganisationVisibility(org.id)"
+            >
+              <EyeOffIcon v-if="org.status === STATUS_HIDDEN" class="w-5 h-5" />
+              <EyeIcon v-else class="w-5 h-5" />
+            </button>
+          </div>
         </div>
       </div>
-      <input ref="logoInput" type="file" accept=".svg,.png,.jpg,.jpeg,.webp" class="hidden" @change="uploadLogo" />
     </section>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, onActivated, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { Bell as BellIcon, Plus as PlusIcon, Edit as EditIcon, Check as CheckIcon, X as XIcon, Trash2 as Trash2Icon, Flag as FlagIcon, EyeOff as EyeOffIcon} from 'lucide-vue-next'
+import { Bell as BellIcon, Plus as PlusIcon, Edit as EditIcon, Check as CheckIcon, X as XIcon, Trash2 as Trash2Icon, Flag as FlagIcon, Eye as EyeIcon, EyeOff as EyeOffIcon, Save as SaveIcon, ListMusic as ListMusicIcon, ShieldCheck as ShieldCheckIcon } from 'lucide-vue-next'
 import MusiqueLigne from '@/components/MusiqueLigne.vue'
+import BackButton from '@/components/ui/BackButton.vue'
 import Skeletons from '@/components/ui/Skeletons.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import OrgLogo from '@/components/ui/OrgLogo.vue'
-import OrganisationTags from '@/components/OrganisationTags.vue'
 import OrganisationForm from '@/components/admin/OrganisationForm.vue'
 import { flattenTree } from '@/utils/organisations'
+import { STATUS_DOT, STATUS_TEXT } from '@/utils/moderation'
 import { confirmDialog, errorDialog } from '@/utils/dialog'
 import { apiErrorMessage } from '@/stores/playlists'
 import { apiFetch, mediaUrl } from '@/utils/api'
@@ -261,6 +268,19 @@ onMounted(() => {
   fetchReported()
   fetchAllTracks()
   fetchAllOrg()
+})
+
+// Page gardée en mémoire (App.vue) : au retour d'une sous-page, on rafraîchit sans tout recharger,
+// pour garder l'endroit où l'on était. Les changements de visibilité pas encore sauvegardés sont gardés.
+let firstActivation = true
+onActivated(() => {
+  if (firstActivation) {
+    firstActivation = false
+    return
+  }
+  fetchReported()
+  fetchAllTracks()
+  if (!hasOrganisationChanges.value) fetchAllOrg()
 })
 
 // --- Notifications des admins ---
@@ -331,18 +351,6 @@ interface SonSignale {
   signalements: { motif: string; libelle: string; commentaire: string | null; date: string }[]
 }
 const reported = ref<SonSignale[]>([])
-const STATUS_TEXT: Record<string, string> = {
-  [StatutMusique.VALIDEE]: 'en ligne',
-  [StatutMusique.MASQUEE]: 'masquée',
-  [StatutMusique.EN_ATTENTE]: 'en attente',
-  [StatutMusique.REFUSEE]: 'refusée',
-}
-const STATUS_DOT: Record<string, string> = {
-  [StatutMusique.VALIDEE]: 'bg-vert',
-  [StatutMusique.MASQUEE]: 'bg-gris',
-  [StatutMusique.EN_ATTENTE]: 'bg-orange',
-  [StatutMusique.REFUSEE]: 'bg-rouge',
-}
 
 async function fetchReported() {
   try {
@@ -473,7 +481,18 @@ function getNomByOrgId(orgId: number) {
 
 // --- Ajout d'organisations et logos ---
 const showOrgForm = ref(false)
-const orgTree = computed(() => flattenTree(allOrg.value))
+// Seulement les assos et les clubs : leurs logos, listes, mandats et crews sont sur leur page
+const structures = computed(() =>
+  flattenTree(allOrg.value)
+    .map(({ org }) => org)
+    .filter((org) => org.type === TypeOrganisation.ASSOCIATION || org.type === TypeOrganisation.CLUB),
+)
+
+// Catalogue : les 5 derniers ajouts ; « Voir les musiques » ouvre le catalogue complet
+const CATALOGUE_PREVIEW = 5
+const visibleCatalogue = computed(() =>
+  [...allTracks.value].sort((a, b) => b.date_creation.localeCompare(a.date_creation)).slice(0, CATALOGUE_PREVIEW),
+)
 
 function onOrganisationCreated(org: Organisation) {
   allOrg.value.push(org)
@@ -483,38 +502,6 @@ function onOrganisationCreated(org: Organisation) {
   setTimeout(() => (saveStatusMessage.value = ''), 3000)
 }
 
-// Mandats et crews n'ont pas de logo : celui de leur parent s'affiche
-const hasOwnLogo = (org: Organisation) =>
-  [TypeOrganisation.ASSOCIATION, TypeOrganisation.CLUB, TypeOrganisation.LISTE].includes(org.type)
-
-const logoInput = ref<HTMLInputElement | null>(null)
-const logoTarget = ref<Organisation | null>(null)
-const busyLogoId = ref<number | null>(null)
-
-function pickLogoFor(org: Organisation) {
-  logoTarget.value = org
-  logoInput.value?.click()
-}
-
-async function uploadLogo(event: Event) {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  const org = logoTarget.value
-  input.value = ''
-  if (!file || !org) return
-  busyLogoId.value = org.id
-  try {
-    const form = new FormData()
-    form.append('logo_file', file)
-    const res = await apiFetch(`/organisations/${org.id}/logo`, { method: 'PUT', body: form })
-    if (!res.ok) throw new Error(await apiErrorMessage(res))
-    org.logo = (await res.json()).logo
-  } catch (error) {
-    errorDialog((error as Error).message)
-  } finally {
-    busyLogoId.value = null
-  }
-}
 
 function toggleOrganisationVisibility(orgId: number) {
   const org = allOrg.value.find((o: any) => o.id === orgId)

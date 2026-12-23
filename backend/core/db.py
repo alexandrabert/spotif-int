@@ -92,11 +92,14 @@ def _add_boolean_column(table: str, column: str) -> None:
 
 def _migrate_organisation_table() -> None:
     """
-    Colonne `elue` (tag « Mandat » des listes gagnantes).
     Les sous-organisations d'INTv sont des crews (anciennement enregistrées comme mandats).
+    Une liste élue (ancien tag `elue`) devient le mandat de son asso.
     """
     _add_boolean_column("organisation", "elue")
     with engine.connect() as conn:
+        result = conn.exec_driver_sql("UPDATE organisation SET type = 'mandat', elue = 0 WHERE type = 'liste' AND elue = 1")
+        if result.rowcount:
+            logger.info("Migration : %s liste(s) élue(s) deviennent des mandats", result.rowcount)
         result = conn.exec_driver_sql(
             "UPDATE organisation SET type = 'crew' WHERE type = 'mandat'"
             " AND parent_id IN (SELECT id FROM organisation WHERE nom = 'INTv')"
@@ -116,13 +119,25 @@ def _add_datetime_column(table: str, column: str) -> None:
             conn.commit()
 
 
+def _add_real_column(table: str, column: str) -> None:
+    """Ajoute une colonne nombre décimal facultative (vide) à une base existante."""
+    with engine.connect() as conn:
+        columns = {row[1] for row in conn.exec_driver_sql(f"PRAGMA table_info({table})")}
+        if columns and column not in columns:
+            logger.info("Migration : ajout de %s.%s", table, column)
+            conn.exec_driver_sql(f"ALTER TABLE {table} ADD COLUMN {column} FLOAT")
+            conn.commit()
+
+
 def _migrate_musique_table() -> None:
     """
     `audio_normalise` : les sons existants seront normalisés au démarrage.
     `date_publication` : date de mise en ligne (ordre des derniers ajouts et vedettes).
+    `duree` : mesurée en arrière-plan au démarrage pour les sons existants.
     """
     _add_boolean_column("musique", "audio_normalise")
     _add_datetime_column("musique", "date_publication")
+    _add_real_column("musique", "duree")
 
 
 def _add_missing_fixture_organisations(session: Session, fixture_path: Path) -> None:
@@ -152,7 +167,6 @@ def _add_missing_fixture_organisations(session: Session, fixture_path: Path) -> 
             lien=data.get("lien"),
             logo=data.get("logo"),
             status=data.get("status", "public"),
-            elue=data.get("elue", False),
             color=data.get("color"),
             parent_id=parent.id if parent else None,
             date_creation=parse_utc(data["date_creation"]),

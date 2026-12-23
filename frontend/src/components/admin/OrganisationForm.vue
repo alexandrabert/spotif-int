@@ -1,8 +1,10 @@
 <!--
   Ajout d'une organisation (admin) : nom, rattachement, type et logo.
-  Mêmes règles que le backend (services/organisations.py) :
-    sans parent → asso ou club ; sous une asso → club, liste ou mandat ; sous un club → crew ou mandat.
-  Seuls les assos, clubs et listes ont un logo : mandats et crews sont cités comme auteurs avec le logo du parent.
+  Deux usages :
+    - modération (sans `parent`) : une asso, ou un club (indépendant ou rattaché à une asso) ;
+    - page d'une asso / d'un club (`parent` fixé) : ses listes et mandats (asso), ses crews ou mandats (club).
+  Mêmes règles que le backend (services/organisations.py). Mandats de club et crews n'ont pas de logo :
+  ils sont cités comme auteurs avec le logo du parent.
 -->
 <template>
   <form class="flex flex-col gap-4 bg-surface p-5 rounded-[1.75rem]" @submit.prevent="submit">
@@ -11,13 +13,13 @@
       <input :id="`${id}-nom`" v-model="nom" type="text" maxlength="60" required class="field" placeholder="Ex. Absinthe" />
     </div>
 
-    <div class="flex flex-col gap-2">
-      <label :for="`${id}-parent`" :class="LABEL_CLASS">Rattachée à (facultatif)</label>
+    <div v-if="!fixedParent" class="flex flex-col gap-2">
+      <label :for="`${id}-parent`" :class="LABEL_CLASS">Rattachée à une asso (facultatif)</label>
       <OrganisationPicker
         :id="`${id}-parent`"
         v-model="parentId"
         :organisations="parentCandidates"
-        placeholder="Aucune : organisation principale"
+        placeholder="Aucune : asso ou club indépendant"
         input-class="field"
       />
     </div>
@@ -27,13 +29,8 @@
       <select :id="`${id}-type`" v-model="type" class="field">
         <option v-for="t in allowedTypes" :key="t" :value="t">{{ TYPE_TEXT[t] }}</option>
       </select>
-      <p class="txt-xs text-gris-clair px-1">{{ TYPE_HELP[type] }}</p>
+      <p class="txt-xs text-gris-clair px-1">{{ typeHelp }}</p>
     </div>
-
-    <label v-if="type === TypeOrganisation.LISTE" class="flex items-center gap-3 txt-s cursor-pointer">
-      <input v-model="elue" type="checkbox" class="w-5 h-5 accent-bleu" />
-      Liste élue (tag « Mandat »)
-    </label>
 
     <div class="flex flex-col gap-2">
       <label :for="`${id}-lien`" :class="LABEL_CLASS">Lien (facultatif)</label>
@@ -74,9 +71,14 @@ import { Image as ImageIcon, Upload } from 'lucide-vue-next'
 import OrganisationPicker from '@/components/OrganisationPicker.vue'
 import { TypeOrganisation, type Organisation } from '@/types'
 import { apiFetch } from '@/utils/api'
+import { canHaveLogo } from '@/utils/organisations'
 import { apiErrorMessage } from '@/stores/playlists'
 
-const props = defineProps<{ organisations: Organisation[] }>()
+const props = defineProps<{
+  organisations: Organisation[]
+  /** Asso ou club dont on ajoute une liste / un mandat / un crew */
+  parent?: Organisation | null
+}>()
 const emit = defineEmits<{ created: [org: Organisation]; cancel: [] }>()
 
 const T = TypeOrganisation
@@ -88,46 +90,54 @@ const TYPE_TEXT: Record<TypeOrganisation, string> = {
   [T.MANDAT]: 'Mandat',
   [T.CREW]: 'Crew',
 }
-const TYPE_HELP: Record<TypeOrganisation, string> = {
-  [T.ASSOCIATION]: 'Association principale, avec son logo.',
-  [T.CLUB]: 'Club, indépendant ou rattaché à une asso, avec son logo.',
-  [T.LISTE]: 'Liste de campagne (BDE), chacune avec son logo.',
-  [T.MANDAT]: "Pas de logo : seulement cité comme auteur, avec le logo de l'organisation parente.",
-  [T.CREW]: "Crew d'INTv. Pas de logo : seulement cité comme auteur, avec le logo d'INTv.",
-}
-const WITH_LOGO = [T.ASSOCIATION, T.CLUB, T.LISTE]
 
 const id = `org-form-${useId()}`
 const nom = ref('')
-const parentId = ref<number | null>(null)
+const fixedParent = props.parent ?? null
+const parentId = ref<number | null>(fixedParent?.id ?? null)
 const type = ref<TypeOrganisation>(T.ASSOCIATION)
-const elue = ref(false)
 const lien = ref('')
 const logoFile = ref<File | null>(null)
 const logoInput = ref<HTMLInputElement | null>(null)
 const busy = ref(false)
 const error = ref('')
 
-// Seuls les assos et clubs peuvent avoir des sous-organisations
-const parentCandidates = computed(() => props.organisations.filter((o) => o.type === T.ASSOCIATION || o.type === T.CLUB))
-const parent = computed(() => props.organisations.find((o) => o.id === parentId.value) ?? null)
+// Dans la modération, un club peut être rattaché à une asso (ex. INTv au BDE)
+const parentCandidates = computed(() => props.organisations.filter((o) => o.type === T.ASSOCIATION))
+const parent = computed(() => fixedParent ?? props.organisations.find((o) => o.id === parentId.value) ?? null)
 
 const allowedTypes = computed<TypeOrganisation[]>(() => {
-  if (!parent.value) return [T.ASSOCIATION, T.CLUB]
-  if (parent.value.type === T.ASSOCIATION) return [T.LISTE, T.MANDAT, T.CLUB]
+  if (!fixedParent) return parent.value ? [T.CLUB] : [T.ASSOCIATION, T.CLUB]
+  if (fixedParent.type === T.ASSOCIATION) return [T.LISTE, T.MANDAT]
   return [T.CREW, T.MANDAT]
 })
 
-// Type proposé : celui des autres sous-organisations du parent (listes du BDE, crews d'INTv), sinon mandat
-watch(parentId, () => {
-  const siblings = props.organisations.filter((o) => o.parent_id === parentId.value && o.type !== T.CLUB)
-  const usual = siblings[0]?.type
-  type.value = usual && allowedTypes.value.includes(usual) ? usual : parent.value ? T.MANDAT : T.ASSOCIATION
-})
+// Type proposé : liste si l'asso a des campagnes (BDE, ASINT), crew sous INTv, sinon mandat
+function suggestType(): TypeOrganisation {
+  if (!fixedParent) return parent.value ? T.CLUB : T.ASSOCIATION
+  const has = (t: TypeOrganisation) => props.organisations.some((o) => o.parent_id === fixedParent.id && o.type === t)
+  if (fixedParent.type === T.ASSOCIATION) return has(T.LISTE) || !has(T.MANDAT) ? T.LISTE : T.MANDAT
+  return has(T.CREW) ? T.CREW : T.MANDAT
+}
+type.value = suggestType()
+watch(parentId, () => (type.value = suggestType()))
 
-const hasLogo = computed(() => WITH_LOGO.includes(type.value))
-watch(type, () => {
-  if (type.value !== T.LISTE) elue.value = false
+const hasLogo = computed(() => canHaveLogo(type.value, parent.value?.type ?? null))
+const typeHelp = computed(() => {
+  switch (type.value) {
+    case T.ASSOCIATION:
+      return 'Association principale (BDE et Listes, ASINT, MiNET…), avec son logo.'
+    case T.CLUB:
+      return 'Club (indépendant ou rattaché à une asso), avec son logo.'
+    case T.LISTE:
+      return "Liste de campagne, avec son logo. Après l'élection, choisis laquelle est devenue le mandat."
+    case T.CREW:
+      return "Crew de l'année d'INTv. Pas de logo : cité comme auteur, avec le logo d'INTv."
+    default:
+      return hasLogo.value
+        ? "Mandat de l'année de l'asso (ex. la liste élue), avec son logo."
+        : "Mandat de l'année du club. Pas de logo : cité comme auteur, avec le logo du club."
+  }
 })
 
 const logoPreview = ref('')
@@ -155,7 +165,6 @@ async function submit() {
   form.append('type', type.value)
   if (parentId.value !== null) form.append('parent_id', String(parentId.value))
   if (lien.value.trim()) form.append('lien', lien.value.trim())
-  if (elue.value) form.append('elue', 'true')
   if (hasLogo.value && logoFile.value) form.append('logo_file', logoFile.value)
   try {
     const res = await apiFetch('/organisations', { method: 'POST', body: form })

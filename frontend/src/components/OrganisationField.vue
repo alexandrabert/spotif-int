@@ -29,7 +29,7 @@
         >
           <option value="">{{ structureLabel ? 'Aucun' : mandatPlaceholder }}</option>
           <option v-for="mandat in mandats" :key="mandat.id" :value="mandat.id">
-            {{ mandat.nom }}{{ mandat.elue ? ' (mandat)' : '' }}
+            {{ mandat.nom }}
           </option>
         </select>
       </div>
@@ -72,8 +72,9 @@ const mandats = computed(() =>
   structureId.value === null ? [] : childrenOf(structureId.value, props.organisations).filter(isSub),
 )
 const mandatPlaceholder = computed(() => {
-  if (mandats.value.every((m) => m.type === TypeOrganisation.LISTE)) return 'Liste (facultatif)'
-  if (mandats.value.every((m) => m.type === TypeOrganisation.CREW)) return 'Crew (facultatif)'
+  const types = new Set(mandats.value.map((m) => m.type))
+  if (types.has(TypeOrganisation.LISTE)) return types.size > 1 ? 'Mandat ou liste (facultatif)' : 'Liste (facultatif)'
+  if (types.has(TypeOrganisation.CREW) && types.size === 1) return 'Crew (facultatif)'
   return 'Mandat (facultatif)'
 })
 

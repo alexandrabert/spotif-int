@@ -9,6 +9,8 @@ import Profil from '../views/Profil.vue'
 import PlaylistDetail from '../views/PlaylistDetail.vue'
 import Moderation from '../views/admin/Moderation.vue'
 import ModificationMusique from '../views/admin/ModifMusique.vue'
+import ModificationOrganisation from '../views/admin/ModifOrganisation.vue'
+import CatalogueModeration from '../views/admin/CatalogueModeration.vue'
 import { useAuthStore } from '../stores/user'
 
 const router = createRouter({
@@ -54,15 +56,6 @@ const router = createRouter({
       meta: { requiresAuth: true },
       name: 'profil',
       component: Profil,
-      children: [
-        {
-          // La modération est un calque qui remonte par-dessus le profil
-          path: 'moderation',
-          meta: { requiresAdmin: true },
-          name: 'moderation',
-          component: Moderation,
-        },
-      ],
     },
     {
       path: '/playlist/:id',
@@ -70,15 +63,36 @@ const router = createRouter({
       name: 'playlist-detail',
       component: PlaylistDetail,
     },
+    // Modération en plein écran ; `depth` : une page plus profonde glisse par-dessus depuis la droite (App.vue).
+    // modération (1) › catalogue, asso / club (2) › modification d'une musique (3)
     {
       path: '/moderation',
-      redirect: '/profil/moderation',
+      meta: { requiresAdmin: true, depth: 1 },
+      name: 'moderation',
+      component: Moderation,
+    },
+    {
+      path: '/profil/moderation', // ancienne adresse
+      redirect: '/moderation',
+    },
+    {
+      path: '/moderation/catalogue',
+      meta: { requiresAdmin: true, depth: 2 },
+      name: 'catalogue-moderation',
+      component: CatalogueModeration,
     },
     {
       path: '/moderation/edit/:id',
-      meta: { requiresAdmin: true },
+      meta: { requiresAdmin: true, depth: 3 }, // ouverte depuis la modération ou le catalogue
       name: 'modification-musique',
       component: ModificationMusique,
+    },
+    {
+      // Page d'une asso / d'un club : ses listes, mandats et crews
+      path: '/moderation/organisation/:id',
+      meta: { requiresAdmin: true, depth: 2 },
+      name: 'modification-organisation',
+      component: ModificationOrganisation,
     },
   ],
 })

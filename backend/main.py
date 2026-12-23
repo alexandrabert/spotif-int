@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session
 
-from api import auth, notifications, playlist, signalements, sons, user
+from api import auth, ecoutes, notifications, playlist, signalements, sons, user
 from api import organisations as org
 from core.db import (
     engine,
@@ -80,6 +80,7 @@ app.mount("/media", StaticFiles(directory=media_path), name="media")
 
 app.include_router(auth.router)
 app.include_router(sons.router)
+app.include_router(ecoutes.router)
 app.include_router(org.router)
 app.include_router(user.router)
 app.include_router(playlist.router)

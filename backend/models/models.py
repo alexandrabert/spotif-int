@@ -46,7 +46,7 @@ class Organisation(SQLModel, table=True):
 
     logo: str | None = Field(default=None)
     status: StatutOrganisation = Field(default=StatutOrganisation.PUBLIC)
-    # Liste de campagne qui a gagné l'élection : affichée avec le tag « Mandat »
+    # Ancien tag « liste élue » : la liste élue est maintenant de type « mandat » (colonne gardée, inutilisée)
     elue: bool = Field(default=False)
 
     @property
@@ -111,7 +111,10 @@ class Musique(SQLModel, table=True):
     uploadeur: Optional[User] = Relationship(back_populates="musiques_proposees")
 
     liked: int = Field(default=0)
+    # Écoutes complètes de comptes MiNET (voir api/ecoutes.py)
     vues: int = Field(default=0)
+    # Durée en secondes, mesurée une seule fois sur le serveur (ffprobe) ; vide tant que pas mesurée
+    duree: float | None = None
 
     date_creation: datetime = Field(default_factory=utc_now)
     # Première mise en ligne par la modération (masquer puis republier ne la change pas).
@@ -188,6 +191,18 @@ class ListenHistory(SQLModel, table=True):
 
     user: Optional[User] = Relationship(back_populates="listen_history")
     musique: Optional[Musique] = Relationship(back_populates="history_links")
+
+
+class EcouteEnCours(SQLModel, table=True):
+    """
+    Ticket d'une écoute commencée par un compte MiNET (un seul à la fois par personne).
+    La vue n'est comptée qu'au retour du ticket, si le temps réellement écoulé le permet.
+    """
+
+    id: str = Field(primary_key=True)  # jeton aléatoire, à usage unique
+    user_id: int = Field(foreign_key="user.id", unique=True)
+    musique_id: int = Field(foreign_key="musique.id", index=True)
+    debut: datetime = Field(default_factory=utc_now)
 
 
 class Signalement(SQLModel, table=True):

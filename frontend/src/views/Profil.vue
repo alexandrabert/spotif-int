@@ -20,7 +20,7 @@
       </header>
 
       <!-- Modération : ouvre un calque par-dessus le profil -->
-      <button v-if="currentUser?.admin" type="button" class="btn-primary w-full py-3 mb-10 txt-m" @click="router.push('/profil/moderation')">
+      <button v-if="currentUser?.admin" type="button" class="btn-primary w-full py-3 mb-10 txt-m" @click="router.push('/moderation')">
         <ShieldCheck class="w-5 h-5" />
         Modération
         <span v-if="notificationCount" class="ml-1 inline-flex items-center gap-1 rounded-xl bg-white/25 px-2 py-0.5 txt-xs" :aria-label="`${notificationCount} notification(s)`">
@@ -87,14 +87,6 @@
       <FooterInfo />
     </footer>
 
-    <!-- Calque de modération (/profil/moderation) -->
-    <router-view v-slot="{ Component }">
-      <Transition name="layer">
-        <LayerSheet v-if="Component" title="Modération" :icon="ShieldCheck" @close="router.push('/profil')">
-          <component :is="Component" />
-        </LayerSheet>
-      </Transition>
-    </router-view>
   </div>
 </template>
 
@@ -103,7 +95,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { Bell, Heart as HeartIcon, Disc3, ShieldCheck, LogOut, Trash2, Plus } from 'lucide-vue-next'
 import FooterInfo from '../components/FooterInfo.vue'
 import PlaylistCard from '../components/PlaylistCard.vue'
-import LayerSheet from '../components/ui/LayerSheet.vue'
 import Skeletons from '../components/ui/Skeletons.vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { apiFetch } from '@/utils/api'

@@ -16,6 +16,7 @@ from core.db import get_session
 from services.audio_dowloader import LinkError, check_link
 from services.download_queue import schedule_download, schedule_missing_downloads
 from services.links import is_allowed_link
+from services.organisations import is_campaign_org
 from services.uploads import delete_audio, delete_cover, save_audio, save_cover
 
 logger = logging.getLogger(__name__)
@@ -23,6 +24,7 @@ router = APIRouter()
 
 # Import de tes modèles depuis ton fichier principal (à adapter selon l'arborescence)
 from models.models import (
+    EcouteEnCours,
     LikedMusique,
     ListenHistory,
     Musique,
@@ -206,8 +208,9 @@ def get_musiques_aleatoires(tracks: list[Musique] = Depends(get_all_sons)):
 
 
 def _is_list_song(musique: Musique) -> bool:
-    """Musique d'une liste de campagne (listes du BDE, de l'ASINT...)."""
-    return bool(musique.organisation and musique.organisation.type == TypeOrganisation.liste)
+    """Musique d'une liste de campagne ou du mandat qu'elle est devenue (BDE, ASINT...)."""
+    org = musique.organisation
+    return bool(org and is_campaign_org(org.type, org.parent.type if org.parent else None))
 
 
 def _pick_vedettes(latest: list[Musique]) -> list[Musique]:
@@ -445,6 +448,7 @@ def update_son(
     if audio_file is not None and audio_file.filename:
         db_son.audio_url = save_audio(audio_file)
         db_son.audio_normalise = False  # le nouveau fichier sera normalisé
+        db_son.duree = None  # et sa durée mesurée
     # Les utilisateurs ne peuvent pas changer la cover d'un son envoyé : seuls les admins, ici
     old_cover = db_son.cover
     if cover_file is not None and cover_file.filename:
@@ -482,7 +486,7 @@ def delete_son(
         raise HTTPException(status_code=404, detail="Musique introuvable")
     audio_url, cover = db_son.audio_url, db_son.cover
 
-    for link_table in (PlaylistMusique, LikedMusique, ListenHistory, Vedette, Signalement):
+    for link_table in (PlaylistMusique, LikedMusique, ListenHistory, EcouteEnCours, Vedette, Signalement):
         session.execute(sa_delete(link_table).where(col(link_table.musique_id) == son_id))
     session.delete(db_son)
     session.commit()
